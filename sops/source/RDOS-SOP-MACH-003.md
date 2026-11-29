@@ -4,6 +4,8 @@ dept: Machines
 style: Procedure
 owner: Cody Eves
 audience: Public
+version: 0.2
+date: Nov 28, 2026
 summary: The router cuts our plate parts in aluminum, polycarbonate and SRPP. Fusion CAM only, mentor-checked, with the operator watching every pass.
 
 ## At a glance
@@ -61,12 +63,28 @@ WARNING: **Fire risk.** Fine chips and a dull or rubbing bit can ignite. Never l
 4. Batch by material: today's goal is often all polycarbonate and SRPP first, then aluminum.
 
 ## Shutdown and cleanup
-1. Remove parts and skeleton; check tabs and deburr away from the machine.
+1. Remove parts and skeleton. Finish parts away from the machine (see Finishing parts).
 2. Vacuum the bed and gantry. Replace the vacuum filter when it's full. [Lead]
 3. Post finished parts in the manufacturing request thread (RDOS-SOP-MACH-010).
+
+## Finishing parts
+A router part isn't done until it's safe to handle. [Team rule]
+
+1. Break the tabs with a chisel and hammer, with the sheet supported.
+2. Sand the tab nubs flush on the belt sander.
+3. Deburr pockets and holes with a deburring tool; file the outside edges.
+4. Label each part with its part number and deliver it (see RDOS-SOP-MACH-010).
+
+Belt sander and hand tool rules are in RDOS-SOP-MACH-008.
 
 ## Training and sign-off
 1. Read this SOP; pass the router safety test
 2. Secures stock and zeros all axes correctly
 3. Supervised run of a checked program, including a tool change
 4. Pause and E-stop drill
+
+## Revision history
+| Version | Date | Change | By |
+|---|---|---|---|
+| 0.1 | Nov 21, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Added Finishing parts, from Team 581's router finishing training | Claude |

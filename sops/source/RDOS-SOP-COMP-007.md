@@ -18,10 +18,10 @@ summary: What every member does from arrival to the team photo after cleanup. Kn
 | Time | What happens |
 |---|---|
 | [EDIT: call time] | Everyone at the venue |
-| [EDIT] | Pit opens; robot inspection |
-| [EDIT] | Opening ceremonies |
-| [EDIT] | Matches |
-| [EDIT] | Pit closes; nightly strategy meeting |
+| [EDIT: time] | Pit opens; robot inspection |
+| [EDIT: time] | Opening ceremonies |
+| [EDIT: time] | Matches |
+| [EDIT: time] | Pit closes; nightly strategy meeting |
 
 ## Shifts
 1. Check the shift schedule the night before: pit, scouting, volunteering, spirit cart, Pod Squad.

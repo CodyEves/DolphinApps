@@ -27,4 +27,4 @@ summary: Requests for website changes go to the website lead with the exact text
 | Home, About, Team | Website Lead |
 | Sponsors | Business Lead |
 | SOP catalog | Cody Eves |
-| [EDIT: other pages] | [EDIT] |
+| [EDIT: other pages] | [EDIT: owner] |

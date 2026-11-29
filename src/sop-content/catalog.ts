@@ -18,7 +18,7 @@ export type SopEntry = {
   sections: string[];
 };
 
-export const sopBuiltAt = "2026-11-24T00:35Z";
+export const sopBuiltAt = "2026-11-29T04:25Z";
 
 export const sopStyles: Record<string, string> = {
   "Procedure": "Step-by-step instructions",
@@ -227,6 +227,107 @@ export const sopCatalog: SopEntry[] = [
     ]
   },
   {
+    "id": "RDOS-SOP-BUILD-007",
+    "shortId": "BUILD-007",
+    "title": "Assembly Standards: Fasteners, Rivets, Bearings and Tapping",
+    "dept": "Build Season",
+    "deptSlug": "build-season",
+    "style": "Standard",
+    "summary": "The team's rules for putting a robot together so it doesn't shake apart: standard bolts, how they're retained, washers and crush blocks, rivets, bearings, tapping, motor mounting and cutting tube.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Assembly Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 6,
+    "sections": [
+      "Bolts and retention",
+      "Washers and crush blocks",
+      "Rivets",
+      "Bearings and shafts",
+      "Chain, belts and gearboxes",
+      "Tapping",
+      "Mounting motors",
+      "Cutting tube",
+      "Saving material"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-BUILD-008",
+    "shortId": "BUILD-008",
+    "title": "Swerve Module Service and Calibration",
+    "dept": "Build Season",
+    "deptSlug": "build-season",
+    "style": "Procedure",
+    "summary": "Keep the swerve modules healthy: when to swap tread and wheels, how to do it without losing parts, how to regear, and how to recalibrate encoder offsets and wheel size after any service.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Swerve Squad Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 8,
+    "sections": [
+      "Our modules",
+      "When to service",
+      "Before you start",
+      "Tread swap",
+      "Wheel swap",
+      "Regearing",
+      "Calibration after service",
+      "Records"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-BUILD-009",
+    "shortId": "BUILD-009",
+    "title": "Robot Inspection, Maintenance and Triage",
+    "dept": "Build Season",
+    "deptSlug": "build-season",
+    "style": "Checklist",
+    "summary": "Most robot failures come from assembly and wiring, not design. This is the full-robot check we run after every practice and between matches, plus how to triage a problem fast.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Pit Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 2,
+    "sections": [
+      "Before you inspect",
+      "Preventive care",
+      "Mechanical check",
+      "Electrical check",
+      "Software check",
+      "Triage a problem",
+      "Schedule"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-BUILD-010",
+    "shortId": "BUILD-010",
+    "title": "Prototyping",
+    "dept": "Build Season",
+    "deptSlug": "build-season",
+    "style": "Procedure",
+    "summary": "A prototype exists to answer one question fast. Write the question down, build the cheapest thing that answers it against real field elements, record what happened, and decide.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Design Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 4,
+    "sections": [
+      "Kinds of prototype",
+      "Plan the prototype",
+      "Build it",
+      "Test it",
+      "Record and decide"
+    ]
+  },
+  {
     "id": "RDOS-SOP-BUS-001",
     "shortId": "BUS-001",
     "title": "Sponsorship and Grant Pipeline",
@@ -346,6 +447,29 @@ export const sopCatalog: SopEntry[] = [
     ]
   },
   {
+    "id": "RDOS-SOP-BUS-007",
+    "shortId": "BUS-007",
+    "title": "Awards and Judge Interviews",
+    "dept": "Business",
+    "deptSlug": "business",
+    "style": "Playbook",
+    "summary": "How we plan which awards to go for, prepare the submitted ones, and make sure any student in the pit can give judges a great two-minute answer.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Business Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 4,
+    "sections": [
+      "Choosing awards",
+      "Submitted awards",
+      "Judged awards",
+      "Judge interviews",
+      "After the event"
+    ]
+  },
+  {
     "id": "RDOS-SOP-COMP-001",
     "shortId": "COMP-001",
     "title": "Event Readiness Review and Packing",
@@ -417,16 +541,18 @@ export const sopCatalog: SopEntry[] = [
     "style": "Playbook",
     "summary": "Scout every match, meet each night to turn data into a pick list, and keep the stands feeding notes right up to alliance selection.",
     "status": "Draft",
-    "version": "0.1",
-    "date": "Nov 21, 2026",
+    "version": "0.2",
+    "date": "Nov 28, 2026",
     "owner": "Strategy Lead",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
     "sections": [
       "Before the event",
+      "Scout training and data quality",
       "During qualifications",
       "Nightly strategy meeting",
+      "Match strategy",
       "Pick list",
       "Alliance selection"
     ]
@@ -462,18 +588,19 @@ export const sopCatalog: SopEntry[] = [
     "style": "Playbook",
     "summary": "The Pod Squad helps other teams at events with parts, tools and hands. It runs from a stocked chest with a shift schedule and a log of every team helped.",
     "status": "Draft",
-    "version": "0.1",
-    "date": "Nov 21, 2026",
+    "version": "0.2",
+    "date": "Nov 28, 2026",
     "owner": "Pod Squad Lead",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
-    "blanks": 2,
+    "blanks": 3,
     "sections": [
       "Purpose",
       "The chest",
       "Setup",
       "Shifts",
       "Handling a request",
+      "Alliance partner check",
       "The log"
     ]
   },
@@ -491,7 +618,7 @@ export const sopCatalog: SopEntry[] = [
     "owner": "Operations Lead",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
-    "blanks": 1,
+    "blanks": 5,
     "sections": [
       "Daily schedule",
       "Shifts",
@@ -531,8 +658,8 @@ export const sopCatalog: SopEntry[] = [
     "style": "Standard",
     "summary": "One team Onshape, one folder structure, one naming scheme. Anyone should be able to open any document and know what it is, who owns it, and whether it's ready to make.",
     "status": "Draft",
-    "version": "0.1",
-    "date": "Nov 21, 2026",
+    "version": "0.2",
+    "date": "Nov 28, 2026",
     "owner": "CAD Lead",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
@@ -542,6 +669,7 @@ export const sopCatalog: SopEntry[] = [
       "Folders and naming",
       "Standard tools",
       "Design rules",
+      "Robot document structure",
       "Releasing a part"
     ]
   },
@@ -564,6 +692,27 @@ export const sopCatalog: SopEntry[] = [
       "Before you build",
       "Build",
       "Inspection check"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-DES-003",
+    "shortId": "DES-003",
+    "title": "Design Process and Design Reviews",
+    "dept": "Design",
+    "deptSlug": "design",
+    "style": "Phase-gate",
+    "summary": "How a mechanism goes from a line on the requirements list to released parts: concept, layout, detailed design and review, each with a deadline set at the start and a review before anything gets made.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Design Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 6,
+    "sections": [
+      "Roles",
+      "Design gates",
+      "Design meetings"
     ]
   },
   {
@@ -611,6 +760,53 @@ export const sopCatalog: SopEntry[] = [
       "Where it lives",
       "Keeping it current",
       "Pre-event check"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-ELEC-003",
+    "shortId": "ELEC-003",
+    "title": "Wiring Standards, Crimping and Robot Network",
+    "dept": "Electrical & Software",
+    "deptSlug": "electrical-software",
+    "style": "Standard",
+    "summary": "How we wire a robot so it never browns out or drops a connection: wire sizes, crimping and pull tests, color and polarity, routing, CAN bus checks, and the robot's network addresses.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Electrical Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 5,
+    "sections": [
+      "Standards",
+      "Wire size",
+      "Crimping",
+      "Routing",
+      "CAN bus",
+      "Robot network"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-ELEC-004",
+    "shortId": "ELEC-004",
+    "title": "Pneumatics",
+    "dept": "Electrical & Software",
+    "deptSlug": "electrical-software",
+    "style": "Procedure",
+    "summary": "Compressed air stores a lot of energy. How to build a legal pneumatic system, charge it, vent it, and work on a robot that has air in it.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Electrical Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 1,
+    "sections": [
+      "Pressure limits",
+      "Building the system",
+      "Charging",
+      "Working on a pressurized robot",
+      "Before each event"
     ]
   },
   {
@@ -724,8 +920,8 @@ export const sopCatalog: SopEntry[] = [
     "style": "Procedure",
     "summary": "The router cuts our plate parts in aluminum, polycarbonate and SRPP. Fusion CAM only, mentor-checked, with the operator watching every pass.",
     "status": "Draft",
-    "version": "0.1",
-    "date": "Nov 21, 2026",
+    "version": "0.2",
+    "date": "Nov 28, 2026",
     "owner": "Cody Eves",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
@@ -738,6 +934,7 @@ export const sopCatalog: SopEntry[] = [
       "Setup",
       "Cutting",
       "Shutdown and cleanup",
+      "Finishing parts",
       "Training and sign-off"
     ]
   },
@@ -797,17 +994,73 @@ export const sopCatalog: SopEntry[] = [
     "style": "Procedure",
     "summary": "Print robot parts in the right material, check the first layer, and never leave a print without someone checking on it.",
     "status": "Draft",
-    "version": "0.1",
-    "date": "Nov 21, 2026",
+    "version": "0.2",
+    "date": "Nov 28, 2026",
     "owner": "Cody Eves",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
-    "blanks": 8,
+    "blanks": 9,
     "sections": [
       "Know the printers",
+      "Choosing a material",
       "Starting a print",
       "During the print",
       "Finishing"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-MACH-007",
+    "shortId": "MACH-007",
+    "title": "xTool MetalFab CNC Laser Cutter (1200W)",
+    "dept": "Machines",
+    "deptSlug": "machines",
+    "style": "Procedure",
+    "summary": "Standard operating procedure for cutting sheet metal on the MetalFab CNC Cutter with the 1200W laser source. This is a Class 4 laser: only signed-off operators run it, inside a marked laser area, with the lid closed, watching until the job finishes. Laser welding has its own SOP.",
+    "status": "Draft",
+    "version": "1.0",
+    "date": "Nov 28, 2026",
+    "owner": "Cody Eves",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 11,
+    "sections": [
+      "Safety essentials",
+      "Who may use it",
+      "Know the machine",
+      "Set up the laser area",
+      "Pre-use check",
+      "Pick the gas and nozzle",
+      "Cut a part",
+      "Shutdown and cleanup",
+      "Maintenance schedule",
+      "Troubleshooting",
+      "Emergencies and incidents",
+      "Training and sign-off"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-MACH-008",
+    "shortId": "MACH-008",
+    "title": "Hand Tools and Benchtop Machines",
+    "dept": "Machines",
+    "deptSlug": "machines",
+    "style": "Procedure",
+    "summary": "How to pick and use the everyday tools: drivers, wrenches, cutters, measuring tools, the drill press, the arbor press and the belt sander. Plus how to finish a part so it's safe to handle.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Assembly Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 2,
+    "sections": [
+      "Drivers and wrenches",
+      "Cutting and measuring",
+      "Drill press",
+      "Arbor press",
+      "Belt sander",
+      "Finishing parts",
+      "Training and sign-off"
     ]
   },
   {
@@ -892,11 +1145,35 @@ export const sopCatalog: SopEntry[] = [
     "owner": "Website Lead",
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
-    "blanks": 1,
+    "blanks": 2,
     "sections": [
       "Requesting a change",
       "Making the change",
       "Page owners"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-MEDIA-003",
+    "shortId": "MEDIA-003",
+    "title": "Brand Standards",
+    "dept": "Media & Outreach",
+    "deptSlug": "media-outreach",
+    "style": "Standard",
+    "summary": "One look everywhere: the colors, fonts, logo rules and templates for anything the public sees, from social posts to sponsor panels, shirts and the pit.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Media Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 8,
+    "sections": [
+      "Colors",
+      "Type",
+      "Logo rules",
+      "Templates",
+      "Writing",
+      "Review"
     ]
   },
   {
@@ -1049,6 +1326,96 @@ export const sopCatalog: SopEntry[] = [
     ]
   },
   {
+    "id": "RDOS-SOP-ORG-009",
+    "shortId": "ORG-009",
+    "title": "New Member Onboarding",
+    "dept": "People & Program",
+    "deptSlug": "people-program",
+    "style": "Phase-gate",
+    "summary": "Everything a new member needs in their first month: what FRC is, how our meetings and Slack work, the safety basics, the expectations, picking a training track, and what happens at a first competition.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Team Captain",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 5,
+    "sections": [
+      "Onboarding gates",
+      "Event etiquette",
+      "Expectations"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-ORG-010",
+    "shortId": "ORG-010",
+    "title": "Slack and Communication Standards",
+    "dept": "People & Program",
+    "deptSlug": "people-program",
+    "style": "Standard",
+    "summary": "How the team talks: public channels by default, threads for detail, clear names, and youth-protection rules for every message between adults and students.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Cody Eves",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 9,
+    "sections": [
+      "Your profile",
+      "Channels",
+      "Posting",
+      "Youth protection",
+      "Expectations"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-ORG-011",
+    "shortId": "ORG-011",
+    "title": "Student Leadership Roles and Weekly Leadership Meeting",
+    "dept": "People & Program",
+    "deptSlug": "people-program",
+    "style": "Playbook",
+    "summary": "What every student leader is responsible for, the weekly leadership meeting that plans the team's next two weeks, and what happens when a leader can't keep up.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Team Captain",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 6,
+    "sections": [
+      "What every leader does",
+      "Leader roles",
+      "Weekly leadership meeting",
+      "Attendance and standing",
+      "Reflection"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-ORG-012",
+    "shortId": "ORG-012",
+    "title": "Goal Setting and Team Decisions",
+    "dept": "People & Program",
+    "deptSlug": "people-program",
+    "style": "Standard",
+    "summary": "Every big decision traces back to the mission. We set SMART goals, sort options into Must, Should, Could and Won't, decide by consensus rather than votes, and review mistakes without blame.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Cody Eves",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 2,
+    "sections": [
+      "How decisions connect",
+      "SMART goals",
+      "Prioritizing",
+      "Making a decision",
+      "After a failure"
+    ]
+  },
+  {
     "id": "RDOS-SOP-OUT-001",
     "shortId": "OUT-001",
     "title": "Outreach Event Lifecycle",
@@ -1172,6 +1539,103 @@ export const sopCatalog: SopEntry[] = [
     ]
   },
   {
+    "id": "RDOS-SOP-PROG-004",
+    "shortId": "PROG-004",
+    "title": "Robot Software Workflow",
+    "dept": "Electrical & Software",
+    "deptSlug": "electrical-software",
+    "style": "Standard",
+    "summary": "How the software subteam works day to day: setting up a laptop, picking a task from the board, keeping main working, testing on the robot, logging, simulation, and writing down the driver controls.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Software Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 9,
+    "sections": [
+      "Laptop setup",
+      "Tasks",
+      "Code practices",
+      "Version control",
+      "Testing",
+      "Driver controls map",
+      "Training path"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-PROG-005",
+    "shortId": "PROG-005",
+    "title": "Mechanism Bring-Up and Tuning",
+    "dept": "Electrical & Software",
+    "deptSlug": "electrical-software",
+    "style": "Procedure",
+    "summary": "The safe order for bringing a new mechanism to life: check the wiring, set limits, confirm directions at low power, zero it, then tune feedforward before feedback, using logs instead of guesses.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Software Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 1,
+    "sections": [
+      "Before first power",
+      "Set limits",
+      "First motion",
+      "Zeroing",
+      "Tuning",
+      "Records"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-PROG-006",
+    "shortId": "PROG-006",
+    "title": "Autonomous Development and Validation",
+    "dept": "Electrical & Software",
+    "deptSlug": "electrical-software",
+    "style": "Procedure",
+    "summary": "An auto is only competition-ready when it does the same thing ten runs in a row. Build it from reusable pieces, record every run, tune from logs, and cut scope before you cut reliability.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Software Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 1,
+    "sections": [
+      "Plan the auto",
+      "Build it",
+      "Test every run",
+      "Competition-ready check",
+      "Optimize"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-PROG-007",
+    "shortId": "PROG-007",
+    "title": "Vision Camera Setup and Calibration",
+    "dept": "Electrical & Software",
+    "deptSlug": "electrical-software",
+    "style": "Procedure",
+    "summary": "Cameras only help if they're mounted rigidly, measured exactly, calibrated at the resolution you run, and checked before every match. This is how we set up an AprilTag camera and keep it trustworthy.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Software Lead",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 5,
+    "sections": [
+      "Our cameras",
+      "Mounting",
+      "Camera settings",
+      "Calibration",
+      "Robot-to-camera pose",
+      "Using the data",
+      "Pit checklist"
+    ]
+  },
+  {
     "id": "RDOS-SOP-SAFE-001",
     "shortId": "SAFE-001",
     "title": "Safety Infraction Process",
@@ -1214,6 +1678,28 @@ export const sopCatalog: SopEntry[] = [
       "Purpose and scope",
       "Certification gates",
       "Keeping certification"
+    ]
+  },
+  {
+    "id": "RDOS-SOP-SAFE-003",
+    "shortId": "SAFE-003",
+    "title": "General Shop Safety and Injury Response",
+    "dept": "Shop & Safety",
+    "deptSlug": "shop-safety",
+    "style": "Standard",
+    "summary": "The rules everyone follows the moment they walk into the shop, plus what to do when someone gets hurt. Every member learns this page before touching a tool.",
+    "status": "Draft",
+    "version": "0.1",
+    "date": "Nov 28, 2026",
+    "owner": "Safety Captain",
+    "approver": "Cody Eves",
+    "applies": "Teams 5199 & 9271",
+    "blanks": 6,
+    "sections": [
+      "Dress code",
+      "Working rules",
+      "Keeping it clean",
+      "Injury response"
     ]
   },
   {

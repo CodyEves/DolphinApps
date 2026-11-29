@@ -18,9 +18,9 @@ summary: Team accounts, shared drives, email groups and the domain are owned by 
 | Domain and DNS (robotdolphins.org) | [EDIT: owner account] | [Mentor] |
 | Team Google accounts and groups | Team addresses (info@, business@) | [Mentor] |
 | Shared media drive | Media group | Media Lead and mentors |
-| Social media accounts | [EDIT] | Media Lead and mentors |
-| Fundraising platform | [EDIT] | Business mentor |
-| Chief Delphi account | [EDIT] | [EDIT] |
+| Social media accounts | [EDIT: account] | Media Lead and mentors |
+| Fundraising platform | [EDIT: account] | Business mentor |
+| Chief Delphi account | [EDIT: account] | [EDIT: owner] |
 
 ## Credentials
 1. KEY: Passwords, radio passwords and logins live only in [EDIT: protected credentials list]. Never post them in Slack, canvases, SOPs or documents shared with students. [Team rule]
