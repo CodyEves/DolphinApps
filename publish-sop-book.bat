@@ -8,7 +8,7 @@ echo.
 echo  [1/3] Updating the Convex backend (SOP suggestions table)...
 call bunx convex deploy -y || goto :fail
 
-set FILES=publish-sop-book.bat .gitignore convex/schema.ts convex/sopSuggestions.ts convex/_generated/api.d.ts src/main.tsx src/components/navigation.tsx src/components/app-launcher.tsx src/pages/home.tsx src/lib/sop-book.ts src/pages/sop-book.tsx src/pages/sop-page.tsx src/pages/sop-suggestions.tsx src/components/sop-book src/sop-content sops
+set FILES=publish-sop-book.bat .gitignore index.html convex/schema.ts convex/sopSuggestions.ts convex/_generated/api.d.ts src/main.tsx src/components/navigation.tsx src/components/app-launcher.tsx src/pages/home.tsx src/lib/sop-book.ts src/pages/sop-book.tsx src/pages/sop-page.tsx src/pages/sop-suggestions.tsx src/components/sop-book src/sop-content sops
 
 echo.
 echo  [2/3] Committing the SOP Book...

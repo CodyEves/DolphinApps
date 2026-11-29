@@ -106,7 +106,7 @@ function annotate(root: HTMLElement) {
   const counters = new Map<string, number>();
 
   for (const el of root.querySelectorAll(BLOCK_SELECTOR)) {
-    if (el.closest("nav.toc, .meter")) continue;
+    if (el.closest("nav.toc, .meter, .hazidx")) continue;
     if (el.parentElement?.closest(BLOCK_SELECTOR) && root.contains(el.parentElement.closest(BLOCK_SELECTOR))) continue;
 
     const section = el.closest("section[id], footer");
@@ -196,13 +196,41 @@ export const SopDocument = forwardRef<SopDocumentHandle, Props>(function SopDocu
     const root = rootRef.current;
     const header = document.querySelector<HTMLElement>("body header.sticky");
     if (!root || !header) return;
-    const apply = () => root.style.setProperty("--sop-top", `${header.offsetHeight}px`);
+    const apply = () => root.style.setProperty("--top", `${header.offsetHeight}px`);
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(header);
 
     return () => observer.disconnect();
   }, []);
+
+  // Highlight the section you're reading in the section bar, and keep it in view.
+  useEffect(() => {
+    const root = rootRef.current;
+    const bar = root?.querySelector<HTMLElement>("nav.toc .wrap");
+    if (!root || !bar || !("IntersectionObserver" in window)) return;
+    const links = [...bar.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
+    const byId = new Map(links.map((link) => [link.getAttribute("href")!.slice(1), link]));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const link = byId.get(entry.target.id);
+          if (!link) continue;
+          links.forEach((item) => item.removeAttribute("aria-current"));
+          link.setAttribute("aria-current", "true");
+          bar.scrollTo({ left: link.offsetLeft - bar.clientWidth / 3, behavior: "smooth" });
+        }
+      },
+      { rootMargin: "-25% 0px -65% 0px" },
+    );
+    byId.forEach((_, id) => {
+      const section = root.querySelector(`[id="${CSS.escape(id)}"]`);
+      if (section) observer.observe(section);
+    });
+
+    return () => observer.disconnect();
+  }, [html]);
 
   // Existing suggestions get a marker in suggest mode.
   useEffect(() => {

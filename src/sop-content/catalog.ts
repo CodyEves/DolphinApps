@@ -15,10 +15,11 @@ export type SopEntry = {
   approver: string;
   applies: string;
   blanks: number;
+  hazards: number;
   sections: string[];
 };
 
-export const sopBuiltAt = "2026-11-29T04:47Z";
+export const sopBuiltAt = "2026-11-29T23:30Z";
 
 export const sopStyles: Record<string, string> = {
   "Procedure": "Step-by-step instructions",
@@ -114,6 +115,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Purpose",
       "Kickoff gates",
@@ -135,6 +137,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Purpose",
       "Format",
@@ -156,6 +159,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "Before you request",
       "Submitting a request",
@@ -179,6 +183,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Plan B gates"
     ]
@@ -198,6 +203,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Build",
       "Verification",
@@ -219,6 +225,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Booking",
       "Before you go",
@@ -241,6 +248,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 7,
+    "hazards": 0,
     "sections": [
       "Bolts and retention",
       "Washers and crush blocks",
@@ -268,6 +276,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 8,
+    "hazards": 0,
     "sections": [
       "Our modules",
       "When to service",
@@ -294,6 +303,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Before you inspect",
       "Preventive care",
@@ -319,6 +329,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 4,
+    "hazards": 0,
     "sections": [
       "Kinds of prototype",
       "Plan the prototype",
@@ -342,6 +353,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "The tracker",
       "Pipeline gates"
@@ -362,6 +374,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Before the meeting",
       "Running the meeting",
@@ -383,6 +396,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Campaign gates"
     ]
@@ -402,6 +416,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Planning",
       "Drafting",
@@ -423,6 +438,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Merch gates"
     ]
@@ -442,6 +458,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Impact gates"
     ]
@@ -461,6 +478,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 5,
+    "hazards": 0,
     "sections": [
       "Choosing awards",
       "Submitted awards",
@@ -484,6 +502,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Readiness gates",
       "Packing lists",
@@ -505,6 +524,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Kit contents",
       "Rules",
@@ -526,6 +546,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Setting up",
       "During the event",
@@ -547,6 +568,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Before the event",
       "Scout training and data quality",
@@ -572,6 +594,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Roles",
       "Selection",
@@ -594,6 +617,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "Purpose",
       "The chest",
@@ -619,6 +643,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 5,
+    "hazards": 0,
     "sections": [
       "Daily schedule",
       "Shifts",
@@ -642,6 +667,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Layout",
       "Setup checklist",
@@ -664,6 +690,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Getting access",
       "Folders and naming",
@@ -688,6 +715,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Before you build",
       "Build",
@@ -709,6 +737,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 5,
+    "hazards": 0,
     "sections": [
       "Roles",
       "Design gates",
@@ -730,6 +759,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 1,
     "sections": [
       "Safety",
       "Receiving new batteries",
@@ -755,6 +785,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "What the diagram shows",
       "Where it lives",
@@ -777,6 +808,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 5,
+    "hazards": 0,
     "sections": [
       "What changes every season",
       "Standards",
@@ -802,6 +834,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 1,
     "sections": [
       "Pressure limits",
       "Building the system",
@@ -825,6 +858,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Purpose",
       "Hosting gates"
@@ -845,6 +879,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Signing up",
       "Before the event",
@@ -867,6 +902,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 4,
     "sections": [
       "Safety essentials",
       "Who may use it",
@@ -899,6 +935,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 11,
+    "hazards": 2,
     "sections": [
       "Safety essentials",
       "Who may use it",
@@ -927,6 +964,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 7,
+    "hazards": 1,
     "sections": [
       "Safety essentials",
       "Who may use it",
@@ -954,6 +992,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 1,
     "sections": [
       "Safety essentials",
       "Who may use it",
@@ -978,6 +1017,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 1,
     "sections": [
       "Safety essentials",
       "Who may use it",
@@ -1001,6 +1041,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 9,
+    "hazards": 1,
     "sections": [
       "Know the printers",
       "Choosing a material",
@@ -1024,6 +1065,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 11,
+    "hazards": 5,
     "sections": [
       "Safety essentials",
       "Who may use it",
@@ -1054,6 +1096,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 1,
     "sections": [
       "Drivers and wrenches",
       "Cutting and measuring",
@@ -1079,6 +1122,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Roles",
       "Requesting a part",
@@ -1102,6 +1146,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 5,
+    "hazards": 0,
     "sections": [
       "Approved CAM tools",
       "Programmer checklist",
@@ -1124,6 +1169,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Capturing",
       "Uploading",
@@ -1147,6 +1193,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Requesting a change",
       "Making the change",
@@ -1168,6 +1215,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 6,
+    "hazards": 0,
     "sections": [
       "Colors",
       "Type",
@@ -1192,6 +1240,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Why one locked copy",
       "Where things live",
@@ -1218,6 +1267,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Purpose",
       "Selection gates"
@@ -1238,6 +1288,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Tracks",
       "Training gates",
@@ -1259,6 +1310,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 7,
+    "hazards": 0,
     "sections": [
       "Requirements",
       "Weekly reporting",
@@ -1280,6 +1332,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Recruiting",
       "Clearances",
@@ -1302,6 +1355,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Registration checklist",
       "Event selection"
@@ -1322,6 +1376,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Debrief gates"
     ]
@@ -1341,6 +1396,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 4,
+    "hazards": 0,
     "sections": [
       "Onboarding gates",
       "Event conduct",
@@ -1362,6 +1418,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "Read and respond",
       "Where it goes",
@@ -1386,6 +1443,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 4,
+    "hazards": 0,
     "sections": [
       "What every leader does",
       "Leader roles",
@@ -1410,6 +1468,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "How decisions connect",
       "SMART goals",
@@ -1433,6 +1492,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Outreach gates",
       "Outreach packing list"
@@ -1453,6 +1513,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Readiness check",
       "Fixing problems"
@@ -1473,6 +1534,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Course gates"
     ]
@@ -1492,6 +1554,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "Find the required versions",
       "Robot and laptop checklist",
@@ -1515,6 +1578,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Pulling logs",
       "What to look at",
@@ -1536,6 +1600,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 0,
+    "hazards": 0,
     "sections": [
       "Transfer checklist",
       "Hand-off"
@@ -1556,6 +1621,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 9,
+    "hazards": 0,
     "sections": [
       "Laptop setup",
       "Tasks",
@@ -1581,6 +1647,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Before first power",
       "Set limits",
@@ -1605,6 +1672,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Plan the auto",
       "Build it",
@@ -1628,6 +1696,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 5,
+    "hazards": 0,
     "sections": [
       "Our cameras",
       "Mounting",
@@ -1653,6 +1722,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "Purpose and scope",
       "What counts as an infraction",
@@ -1677,6 +1747,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 0,
     "sections": [
       "Purpose and scope",
       "Certification gates",
@@ -1698,6 +1769,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 6,
+    "hazards": 2,
     "sections": [
       "Dress code",
       "Working rules",
@@ -1720,6 +1792,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 2,
+    "hazards": 1,
     "sections": [
       "Purpose and scope",
       "Rules",
@@ -1744,6 +1817,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 3,
+    "hazards": 0,
     "sections": [
       "Purpose and scope",
       "Signing in and out",
@@ -1767,6 +1841,7 @@ export const sopCatalog: SopEntry[] = [
     "approver": "Cody Eves",
     "applies": "Teams 5199 & 9271",
     "blanks": 1,
+    "hazards": 0,
     "sections": [
       "Purpose and scope",
       "Sorting hardware",

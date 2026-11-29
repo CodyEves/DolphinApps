@@ -11,6 +11,7 @@ import {
   Megaphone,
   PenTool,
   Search,
+  TriangleAlert,
   Trophy,
   Users,
   Zap,
@@ -83,6 +84,15 @@ function StatusBadges({ sop }: { sop: SopEntry }) {
 
   return (
     <span className="flex flex-wrap items-center gap-1.5">
+      {sop.hazards > 0 && (
+        <span
+          className="inline-flex items-center gap-1 rounded-full bg-[#f26a1b] px-2.5 py-0.5 text-xs font-semibold text-[#111]"
+          title="Danger, warning and caution messages on this SOP"
+        >
+          <TriangleAlert className="size-3" aria-hidden />
+          {sop.hazards} hazard{sop.hazards === 1 ? "" : "s"}
+        </span>
+      )}
       <Badge variant={approved ? "success" : "warning"}>{sop.status}</Badge>
       <Badge variant="secondary" title={sopStyles[sop.style]}>
         {sop.style}

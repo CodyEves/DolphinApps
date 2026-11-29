@@ -255,6 +255,8 @@ class Ctx:
         # href: function SOP ID -> link target
         self.href = href
         self.warnings = []
+        self.hazards = []  # (kind class, anchor id, short title)
+        self.gear = None
 
 
 def clean_h3(t):
@@ -314,6 +316,14 @@ def strip_lead_marker(item):
 CSS = open(os.path.join(ROOT, "sop.css"), encoding="utf-8").read()
 
 
+def hazard_title(text):
+    """Short name for a hazard message: its bold lead-in, or its first sentence."""
+    m = re.match(r"^\*\*(.+?)\*\*", text.strip())
+    s = plain(m.group(1) if m else re.split(r"(?<=[.!?])\s", plain(text), maxsplit=1)[0])
+    s = s.rstrip(".:")
+    return s if len(s) <= 80 else s[:77].rsplit(" ", 1)[0] + "…"
+
+
 def render_blocks(blks, ctx, state):
     out = []
     i = 0
@@ -354,15 +364,21 @@ def render_blocks(blks, ctx, state):
         elif t == "callout":
             k = b["kind"]
             cls = CALLOUTS[k]
-            label = "TIP" if k == "TIP" else k
-            out.append(f'<div class="hz {cls}"><div>{label}</div><p>{inline(b["text"], ctx)}</p></div>')
+            label = "Tip" if k == "TIP" else k
+            hid = ""
+            if k in ("DANGER", "WARNING", "CAUTION"):
+                n = len(ctx.hazards) + 1
+                hid = f' id="hazard-{n}"'
+                ctx.hazards.append((cls, f"hazard-{n}", hazard_title(b["text"])))
+            out.append(f'<div class="hz {cls}"{hid} role="note"><div>{label}</div><p>{inline(b["text"], ctx)}</p></div>')
         elif t == "ol":
             start = state["step"] + 1
             lis = []
             for it in b["items"]:
                 cls, body = strip_lead_marker(it)
                 state["step"] += 1
-                lis.append(f'<li{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}>{inline(body, ctx)}</li>')
+                flag = {"key": '<span class="flag">Key step</span>', "go": '<span class="flag">Motion starts</span>'}.get(cls, "")
+                lis.append(f'<li{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}>{flag}{inline(body, ctx)}</li>')
             out.append(f'<ol class="steps" start="{start}" style="counter-reset:s {start - 1}">' + "".join(lis) + "</ol>")
         elif t == "ul":
             items = b["items"]
@@ -393,7 +409,11 @@ def render_blocks(blks, ctx, state):
             for c in group:
                 lis = "".join(f"<li>{inline(x, ctx)}</li>" for x in c["items"])
                 cards.append(f'<div class="fact{" no" if c["no"] else ""}"><h3>{inline(c["title"], ctx)}</h3><ul>{lis}</ul></div>')
-            out.append(f'<div class="facts n{min(len(group),3)}">' + "".join(cards) + "</div>")
+            gid = ""
+            if not ctx.gear and any(re.match(r"^(wear|required gear|ppe)\b", c["title"], re.I) for c in group):
+                ctx.gear = "required-gear"
+                gid = ' id="required-gear"'
+            out.append(f'<div class="facts n{min(len(group),3)}"{gid}>' + "".join(cards) + "</div>")
         elif t == "table":
             head = b["head"]
             stack = len(head) >= 3
@@ -408,7 +428,7 @@ def render_blocks(blks, ctx, state):
     return "\n".join(out)
 
 
-def render_rail(sec, ctx, dept):
+def render_rail(sec, ctx, title):
     items, foot = [], []
     for b in sec["blocks"]:
         if b["t"] == "ol":
@@ -434,7 +454,8 @@ def render_rail(sec, ctx, dept):
         hattr = f' href="#{href}"' if href else ""
         sts.append(f'<{tagname} class="st"{hattr}><span class="{dotcls}"><em>{label}</em></span><b>{inline(name, ctx)}</b><small>{inline(desc, ctx)}</small></{tagname}>')
     cols = min(max(len(items), 1), 8)
-    blade = " blade" if dept == "Machines" else ""
+    # The saw-tooth track is only for saws.
+    blade = " blade" if re.search(r"\bsaw\b|bandsaw", title, re.I) else ""
     f = "".join(f'<p class="foot">{inline(x, ctx)}</p>' for x in foot)
     return (f'<section class="route band" aria-labelledby="route-h"><div class="wrap">'
             f'<h2 id="route-h">At a glance</h2>'
@@ -442,55 +463,10 @@ def render_rail(sec, ctx, dept):
 
 
 def page(doc, ctx, catalog_href, base_url=None, public=False):
+    """A standalone page for robotdolphins.org: the site header, the SOP body and the site footer bar."""
     m = doc["meta"]
-    secs = [s for s in doc["sections"] if s["key"] not in SPECIAL]
-    glance = next((s for s in doc["sections"] if s["key"] == "at a glance"), None)
-    sources = next((s for s in doc["sections"] if s["key"] == "sources"), None)
-    revs = next((s for s in doc["sections"] if s["key"] == "revision history"), None)
-    toc = "".join(f'<a href="#{s["anchor"]}">{html.escape(clean_h3(s["title"]))}</a>' for s in secs)
-    body = []
-    for n, s in enumerate(secs, 1):
-        state = {"step": 0, "check": 0, "first_p": True}
-        state["check"] = n * 10
-        tt = s["title"]
-        tm = re.match(r"^(.*?)\s*(\[[^\]]+\])\s*$", tt)
-        tag = ""
-        if tm:
-            tt, tag = tm.group(1), " " + inline(tm.group(2), ctx)
-        alt = " alt" if n % 2 == 1 else ""
-        body.append(f'<section id="{s["anchor"]}" class="band{alt}"><div class="wrap">'
-                    f'<h2><span class="n">{n:02d}</span>{inline(tt, ctx)}{tag}</h2>'
-                    f'{render_blocks(s["blocks"], ctx, state)}</div></section>')
-    rail = render_rail(glance, ctx, m.get("dept")) if glance else ""
-    first = secs[0]["anchor"] if secs else ""
-    chk = next((s["anchor"] for s in secs if any(b["t"] == "check" for b in s["blocks"])), None)
-    pills = [f'<a class="pill" href="#{chk or first}">{"Start the checklist" if chk else "Start reading"}</a>']
-    if m.get("link") and "|" in m["link"]:
-        lt, lu = [x.strip() for x in m["link"].split("|", 1)]
-        pills.append(f'<a class="pill o" href="{html.escape(lu)}">{html.escape(lt)}</a>')
-    pills.append(f'<a class="pill o" href="{catalog_href}">All SOPs</a>')
-    if base_url and not public:
-        pills.append(f'<a class="pill o edit" href="{base_url}">Edit the base copy</a>')
-    status = m.get("status", "Draft")
-    badges = f'<span class="badge {slug(status)}">{html.escape(status)}</span>'
-    if m.get("audience", "").lower() == "internal":
-        badges += '<span class="badge internal">Internal only</span>'
-    src_items = ""
-    if sources:
-        for b in sources["blocks"]:
-            if b["t"] in ("ul", "ol"):
-                src_items += "".join(f"<li>{inline(x, ctx)}</li>" for x in b["items"])
-    if not src_items:
-        src_items = '<li><a href="https://robotdolphins.org/index.php/program-handbook/">Robot Dolphin Family Program Handbook</a></li>'
-    rev_html = ""
-    if revs:
-        rows = [b for b in revs["blocks"] if b["t"] == "table"]
-        if rows:
-            rev_html = render_blocks(rows, ctx, {"step": 0, "check": 0, "first_p": False})
-    last_rev = f'v{html.escape(m.get("version"))} · {html.escape(m.get("date"))} · {html.escape(status)}'
-    blanks = len(re.findall(r'class="blank"', "".join(body) + rail))
-    blank_note = f'<p class="blanknote">{blanks} item{"s" if blanks != 1 else ""} on this page still need{"s" if blanks == 1 else ""} to be filled in. They are marked in yellow.</p>' if blanks else ""
-    style = m.get("style", "Procedure")
+    edit = f'<a class="pill o edit" href="{base_url}">Edit the base copy</a>' if base_url and not public else ""
+    body, _ = fragment(doc, ctx, catalog_href, "All SOPs", edit)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -504,42 +480,8 @@ def page(doc, ctx, catalog_href, base_url=None, public=False):
 </head>
 <body>
 {site_header(catalog_href)}
-<section class="hero">
- <div class="wrap">
-  <p class="eyebrow">{html.escape(m.get('dept', ''))} SOP · Team 5199 · Team 9271</p>
-  <div class="badges">{badges}<span class="badge style" title="{html.escape(STYLE_INFO.get(style, ''))}">{html.escape(style)}</span></div>
-  <h1>{html.escape(m['title'])}</h1>
-  <p class="sub">{inline(m.get('summary', ''), ctx)}</p>
-  <div class="pills">{''.join(pills)}</div>
-  <dl class="ctl">
-   <div><dt>SOP</dt><dd>{m['id']}</dd></div>
-   <div><dt>Version</dt><dd>{html.escape(m.get('version'))} · {html.escape(m.get('date'))}</dd></div>
-   <div><dt>Owner</dt><dd>{html.escape(m.get('owner', ''))}</dd></div>
-   <div><dt>Applies to</dt><dd>{html.escape(m.get('applies'))}</dd></div>
-  </dl>
-  {blank_note}
- </div>
-</section>
-<nav class="toc" aria-label="Sections"><div class="wrap">{toc}</div></nav>
-{rail}
-{''.join(body)}
-{f'<section class="band revs"><div class="wrap"><details><summary>Revision history</summary>{rev_html}</details></div></section>' if rev_html else ''}
-<footer class="sfoot">
- <div class="wrap">
-  <div>
-   <h4>Team 5199: Robot Dolphins from Outer Space</h4>
-   <p>Part of the Robot Dolphin Family with Team 9271, the Electromechanical Porpoises from the Upper Atmosphere. Other teams are welcome to copy and adapt this SOP.</p>
-  </div>
-  <div><h4>Sources</h4><ul>{src_items}</ul></div>
-  <div>
-   <h4>About this page</h4>
-   <ul><li><a href="{catalog_href}">SOP catalog</a></li><li><a href="https://robotdolphins.org/">robotdolphins.org</a></li></ul>
-   <p style="margin-top:12px">{last_rev}<br>Approver: {html.escape(m.get('approver', ''))}</p>
-   <p class="gen">Generated from the approved source. Suggest changes at apps.robotdolphins.org/SOP (RDOS-SOP-ORG-000).</p>
-  </div>
- </div>
- <div class="copy">Copyright © 2026 Team 5199: Robot Dolphins from Outer Space. All rights reserved.</div>
-</footer>
+{body}
+<div class="copy">Copyright © {datetime.date.today().year} Team 5199: Robot Dolphins from Outer Space. All rights reserved.</div>
 <script>{JS}</script>
 </body>
 </html>
@@ -549,7 +491,7 @@ def page(doc, ctx, catalog_href, base_url=None, public=False):
 def site_header(home):
     return f"""<header class="site">
  <div class="wrap">
-  <a class="logo" href="https://robotdolphins.org/"><i>5199</i><span>ROBOT<br>DOLPHINS</span></a>
+  <a class="logo" href="https://robotdolphins.org/"><img src="https://robotdolphins.org/wp-content/uploads/2021/05/Round-Profile-Picture-2.png" alt="Team 5199 Robot Dolphins" width="40" height="40"></a>
   <nav class="menu" aria-label="robotdolphins.org">
    <a href="https://robotdolphins.org/">Home</a>
    <a href="https://robotdolphins.org/index.php/about-us/">About</a>
@@ -569,6 +511,11 @@ document.querySelectorAll('.check').forEach(box=>{
   msg.textContent=done?'All clear.':n?(boxes.length-n)+' left.':'Work down the list.';};
  boxes.forEach(b=>b.addEventListener('change',update));box.querySelector('.reset').addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);update();});update();
 });
+(()=>{const bar=document.querySelector('nav.toc .wrap');if(!bar||!('IntersectionObserver' in window))return;
+ const links=[...bar.querySelectorAll('a')];const byId=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+ const io=new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;const a=byId.get(e.target.id);if(!a)return;
+  links.forEach(l=>l.removeAttribute('aria-current'));a.setAttribute('aria-current','true');bar.scrollTo({left:a.offsetLeft-bar.clientWidth/3,behavior:'smooth'});});},{rootMargin:'-25% 0px -65% 0px'});
+ byId.forEach((a,id)=>{const s=document.getElementById(id);if(s)io.observe(s);});})();
 """
 
 
@@ -601,6 +548,9 @@ def catalog(docs, public, base_urls):
                 meta_bits += '<span class="badge internal">Internal</span>'
             if b:
                 meta_bits += f'<span class="badge blanks">{b} to fill</span>'
+            hz = d.get("hazards", 0)
+            if hz:
+                meta_bits = f'<span class="badge hazards">{hz} hazard{"s" if hz != 1 else ""}</span>' + meta_bits
             edit = ""
             if not public and base_urls.get(m["id"]):
                 edit = f'<a class="editlink" href="{base_urls[m["id"]]}">Base copy</a>'
@@ -697,6 +647,7 @@ def cmd_export():
             ctx = Ctx(d["sections"], kept_ids, lambda s: f"{s}.html")
             htm = page(d, ctx, "../index.html", base_urls.get(d["meta"]["id"]), public)
             d["blanks"] = htm.count('class="blank"')
+            d["hazards"] = len(ctx.hazards)
             open(os.path.join(out, "sops", d["meta"]["id"] + ".html"), "w", encoding="utf-8").write(htm)
             if True:
                 for w in ctx.warnings:
@@ -756,9 +707,10 @@ def plain(text):
     return re.sub(r"\s+", " ", t).strip()
 
 
-def fragment(doc, ctx):
-    """The body of one SOP page for Dolphin Apps. No <html>, header, scripts or styles:
-    the app supplies the chrome, the styles (sop-doc.css) and the checklist behaviour."""
+def fragment(doc, ctx, all_href=None, all_label=None, extra_pills=""):
+    """The body of one SOP page: hero, hazard index, section bar, route, sections, footer.
+    Used as-is by Dolphin Apps and wrapped in the robotdolphins.org header by the export.
+    No scripts or styles: the host supplies the styles (sop.css) and the checklist behaviour."""
     m = doc["meta"]
     dept = m.get("dept", "Other")
     secs = [s for s in doc["sections"] if s["key"] not in SPECIAL]
@@ -778,18 +730,21 @@ def fragment(doc, ctx):
         body.append(f'<section id="{s["anchor"]}" class="band{alt}"><div class="wrap">'
                     f'<h2><span class="n">{n:02d}</span>{inline(tt, ctx)}{tag}</h2>'
                     f'{render_blocks(s["blocks"], ctx, state)}</div></section>')
-    rail = render_rail(glance, ctx, dept).replace('<section class="route band"', '<section id="at-a-glance" class="route band"', 1) if glance else ""
+    rail = render_rail(glance, ctx, m["title"]).replace('<section class="route band"', '<section id="at-a-glance" class="route band"', 1) if glance else ""
     first = secs[0]["anchor"] if secs else ""
     chk = next((s["anchor"] for s in secs if any(b["t"] == "check" for b in s["blocks"])), None)
     pills = [f'<a class="pill" href="#{chk or first}">{"Start the checklist" if chk else "Start reading"}</a>']
     if m.get("link") and "|" in m["link"]:
         lt, lu = [x.strip() for x in m["link"].split("|", 1)]
         pills.append(f'<a class="pill o" href="{html.escape(lu)}">{html.escape(lt)}</a>')
-    pills.append(f'<a class="pill o" href="/SOP/{dept_slug(dept)}">All {html.escape(dept)} SOPs</a>')
+    pills.append(f'<a class="pill o" href="{all_href or "/SOP/" + dept_slug(dept)}">{html.escape(all_label or "All " + dept + " SOPs")}</a>')
+    pills.append(extra_pills)
     status = m.get("status", "Draft")
     style = m.get("style", "Procedure")
     badges = (f'<span class="badge {slug(status)}">{html.escape(status)}</span>'
               f'<span class="badge style" title="{html.escape(STYLE_INFO.get(style, ""))}">{html.escape(style)}</span>')
+    if m.get("audience", "").lower() == "internal":
+        badges += '<span class="badge internal">Internal only</span>'
     src_items = ""
     if sources:
         for b in sources["blocks"]:
@@ -807,8 +762,21 @@ def fragment(doc, ctx):
                   f'need{"s" if blanks == 1 else ""} to be filled in. They are marked in yellow.</p>') if blanks else ""
     revs_html = (f'<section id="revision-history" class="band revs"><div class="wrap"><details><summary>Revision history</summary>'
                  f'{rev_html}</details></div></section>') if rev_html else ""
+    # Before you start: every hazard message on the page, plus the required gear.
+    safety = ""
+    if ctx.hazards or ctx.gear:
+        sig = {"d": "DANGER", "w": "WARNING", "c": "CAUTION"}
+        items = [f'<li><a href="#{hid}"><span class="sig {cls}">{sig[cls]}</span><span>{html.escape(title)}</span></a></li>'
+                 for cls, hid, title in ctx.hazards]
+        if ctx.gear:
+            items.insert(0, f'<li><a href="#{ctx.gear}"><span class="sig g">GEAR</span><span>Required gear and what to remove</span></a></li>')
+        count = len(ctx.hazards)
+        lead = (f"This SOP has {count} hazard warning{'s' if count != 1 else ''}. Read every one before you start."
+                if count else "Check your gear before you start.")
+        safety = (f'<section id="before-you-start" class="safety" aria-labelledby="hazidx-h"><div class="wrap"><div class="hazidx">'
+                  f'<h2 id="hazidx-h">Before you start</h2><p>{lead}</p><ul>{"".join(items)}</ul></div></div></section>')
     out = f"""<section id="summary" class="hero"><div class="wrap">
-<p class="eyebrow">{html.escape(dept)} SOP · Team 5199 · Team 9271</p>
+<p class="eyebrow">{html.escape(dept)} SOP</p>
 <div class="badges">{badges}</div>
 <h1>{html.escape(m['title'])}</h1>
 <p class="sub">{inline(m.get('summary', ''), ctx)}</p>
@@ -816,6 +784,7 @@ def fragment(doc, ctx):
 <dl class="ctl"><div><dt>SOP</dt><dd>{m['id']}</dd></div><div><dt>Version</dt><dd>{html.escape(m.get('version'))} · {html.escape(m.get('date'))}</dd></div><div><dt>Owner</dt><dd>{html.escape(m.get('owner', ''))}</dd></div><div><dt>Applies to</dt><dd>{html.escape(m.get('applies'))}</dd></div></dl>
 {blank_note}
 </div></section>
+{safety}
 <nav class="toc" aria-label="Sections"><div class="wrap">{toc}</div></nav>
 {rail}
 {''.join(body)}
@@ -832,8 +801,6 @@ def fragment(doc, ctx):
 def scope_css(css, scope=".sop-doc"):
     """Prefix every selector so the SOP styles only apply inside the SOP page."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    css = css.replace('Poppins,"Helvetica Neue",Arial,sans-serif', "var(--font-heading)").replace("Poppins,sans-serif", "var(--font-heading)")
-    css = css.replace("background:#fff", "background:var(--bg)")
     out, i = [], 0
     while i < len(css):
         j = css.find("{", i)
@@ -864,16 +831,14 @@ def scope_css(css, scope=".sop-doc"):
 
 
 APP_CSS = """
-/* Dolphin Apps additions: fit the page under the app bar and undo Tailwind's resets. */
-.sop-doc{font:400 16px/1.6 var(--font-sans);color:var(--text);background:var(--bg);--sop-top:64px;overflow-x:clip}
+/* Dolphin Apps additions: the SOP page keeps the robotdolphins.org look (light, Poppins) inside the app,
+   sits under the app bar, and undoes Tailwind's list resets. */
+.sop-doc{font:400 16px/1.7 var(--font);color:var(--text);background:var(--bg);overflow-x:clip;color-scheme:light}
 .sop-doc ul{list-style:disc}
 .sop-doc ol{list-style:decimal}
-.sop-doc ol.steps,.sop-doc .check ul,.sop-doc .sfoot ul{list-style:none}
-.sop-doc .eyebrow,.sop-doc .hero .sub,.sop-doc .pill,.sop-doc button{font-family:var(--font-sans)}
-.sop-doc section[id],.sop-doc .gate,.sop-doc h3[id],.sop-doc .phase[id]{scroll-margin-top:calc(var(--sop-top) + 64px)}
-.sop-doc nav.toc{top:var(--sop-top)}
-.sop-doc .meter{top:calc(var(--sop-top) + 70px)}
-.sop-doc .sfoot{border-top:1px solid var(--line)}
+.sop-doc ol.steps,.sop-doc .check ul,.sop-doc .sfoot ul,.sop-doc .hazidx ul{list-style:none}
+.sop-doc h1,.sop-doc h2,.sop-doc h3,.sop-doc h4{font-family:var(--font);letter-spacing:normal}
+.sop-doc section[id],.sop-doc .gate,.sop-doc h3[id],.sop-doc .phase[id],.sop-doc .hz[id],.sop-doc .facts[id]{scroll-margin-top:calc(var(--top) + 64px)}
 .sop-doc.suggesting [data-a]{cursor:text;border-radius:4px;transition:box-shadow .12s,background-color .12s}
 .sop-doc.suggesting [data-a]:hover{box-shadow:0 0 0 2px rgb(70 127 247/.45);background-color:rgb(70 127 247/.06)}
 .sop-doc.suggesting a,.sop-doc.suggesting label{cursor:text}
@@ -906,7 +871,7 @@ def cmd_web():
             "deptSlug": dept_slug(m.get("dept", "Other")), "style": m.get("style", "Procedure"),
             "summary": plain(m.get("summary", "")), "status": m.get("status", "Draft"),
             "version": m.get("version"), "date": m.get("date"), "owner": m.get("owner", ""),
-            "approver": m.get("approver", ""), "applies": m.get("applies", ""), "blanks": blanks, "sections": secs,
+            "approver": m.get("approver", ""), "applies": m.get("applies", ""), "blanks": blanks, "hazards": len(ctx.hazards), "sections": secs,
         })
     present = {e["dept"] for e in entries}
     depts = [{"slug": dept_slug(n), "name": n, "blurb": b, "number": k}
@@ -919,7 +884,7 @@ def cmd_web():
         "export type SopDepartment = { slug: string; name: string; blurb: string; number: number };\n"
         "export type SopEntry = {\n  id: string;\n  shortId: string;\n  title: string;\n  dept: string;\n  deptSlug: string;\n"
         "  style: string;\n  summary: string;\n  status: string;\n  version: string;\n  date: string;\n  owner: string;\n"
-        "  approver: string;\n  applies: string;\n  blanks: number;\n  sections: string[];\n};\n\n"
+        "  approver: string;\n  applies: string;\n  blanks: number;\n  hazards: number;\n  sections: string[];\n};\n\n"
         f"export const sopBuiltAt = {json.dumps(stamp)};\n\n"
         f"export const sopStyles: Record<string, string> = {json.dumps(STYLE_INFO, indent=2)};\n\n"
         f"export const sopDepartments: SopDepartment[] = {json.dumps(depts, indent=2, ensure_ascii=False)};\n\n"
