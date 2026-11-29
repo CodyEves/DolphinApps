@@ -20,14 +20,14 @@ summary: Lock the robot's software to the versions the event allows, load offlin
 ## Robot and laptop checklist
 - [ ] Robot controller on the event's required image
 - [ ] WPILib on every programming laptop matches
-- [ ] Driver Station version allowed by the event
+- [ ] Driver station software version allowed by the event
 - [ ] All vendor libraries at the minimum version or newer
-- [ ] Motor controllers, PDH and sensors on current firmware
+- [ ] Motor controllers, power distribution and sensors on current firmware
 - [ ] Camera firmware updated
 - [ ] Code builds and deploys from the driver laptop
 
 ## Pack for load-in
-- [ ] Offline installers on a USB stick (image, WPILib, Driver Station); don't rely on venue Wi-Fi
+- [ ] Offline installers on a USB stick (controller image, WPILib, driver station, vendor tools); don't rely on venue Wi-Fi
 - [ ] Driver and programming laptops with chargers
 - [ ] USB and ethernet cables
 - [ ] Controllers plus a backup

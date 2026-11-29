@@ -13,8 +13,8 @@ summary: Every robot has a current wiring diagram in the shop and online. Update
 4. **Check:** before each event (see Pre-event check)
 
 ## What the diagram shows
-- Power path: battery, main breaker, PDH or PDP channel and breaker size for each device
-- CAN bus order from the controller to the terminating device, and which bus (for example a CANivore)
+- Power path: battery, main breaker, power distribution channel and breaker or fuse size for each device
+- CAN bus order from the robot controller to the terminating device, and which bus each device is on if there is more than one
 - Device IDs for every motor controller, encoder and sensor
 - Cameras, coprocessors and radio power
 - Wire gauge for each branch

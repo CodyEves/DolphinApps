@@ -20,9 +20,10 @@ summary: The Impact submission is built over months: story first, then each sect
 2. Build a schedule working back from FIRST's submission deadline: [EDIT: this year's deadline].
 
 ### Gate 2: Sections
-1. Assign each information section an owner.
-2. Write to the current rubric. Judges use it first to shortlist teams, so every answer should clearly meet a criterion. [Source: Impact judges]
-3. Focus on facts and evidence first; polish wording later.
+1. Read the current Submitted Awards page. The parts of the submission and their limits change (for 2027 FIRST replaced the executive summaries with three essay questions), so plan around this season's format.
+2. Assign each part an owner.
+3. Write to the current judging guidelines and the Impact Award definitions. Judges use it first to shortlist teams, so every answer should clearly meet a criterion. [Source: Impact judges]
+4. Focus on facts and evidence first; polish wording later. Keep the documentation form current so judges can check every claim.
 
 ### Gate 3: Essay
 1. Write the rough draft with the story built in.

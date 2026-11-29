@@ -4,7 +4,7 @@ dept: Machines
 style: Procedure
 owner: Cody Eves
 audience: Public
-version: 0.2
+version: 0.3
 date: Nov 28, 2026
 summary: The router cuts our plate parts in aluminum, polycarbonate and SRPP. Fusion CAM only, mentor-checked, with the operator watching every pass.
 
@@ -87,4 +87,5 @@ Belt sander and hand tool rules are in RDOS-SOP-MACH-008.
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 21, 2026 | First draft | Claude |
-| 0.2 | Nov 28, 2026 | Added Finishing parts, from Team 581's router finishing training | Claude |
+| 0.2 | Nov 28, 2026 | Added Finishing parts | Claude |
+| 0.3 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |

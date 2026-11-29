@@ -2,9 +2,9 @@ id: BUILD-007
 title: Assembly Standards: Fasteners, Rivets, Bearings and Tapping
 dept: Build Season
 style: Standard
-owner: Assembly Lead
+owner: Manufacturing Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: The team's rules for putting a robot together so it doesn't shake apart: standard bolts, how they're retained, washers and crush blocks, rivets, bearings, tapping, motor mounting and cutting tube.
 
@@ -41,7 +41,7 @@ summary: The team's rules for putting a robot together so it doesn't shake apart
 
 ## Bearings and shafts
 - Press bearings with the arbor press, pushing on the **outer race only**, with the press tool for that size (see RDOS-SOP-MACH-008).
-- Hex shaft is standard: 1/2 in. hex (thunderhex for bearings that need it). Retain every shaft with collars, a bolt and washer in a tapped end, or a clip.
+- Hex shaft is standard: [EDIT: our sizes, e.g. 1/2 in. hex and the rounded-hex version for bearings that need it]. Retain every shaft with collars, a bolt and washer in a tapped end, or a clip.
 - Take the shortest shaft that works, and cut to length; don't leave long stubs.
 - Handle bearings gently and keep them out of chips.
 
@@ -49,7 +49,7 @@ summary: The team's rules for putting a robot together so it doesn't shake apart
 1. **Chain:** break and rejoin with a chain breaker; tension with a tensioner or turnbuckle so it can't jump a sprocket.
 2. **Belts:** use the belt size from CAD; never stretch a belt over a flange.
 3. **Planetary gearboxes:** read the vendor guide first. Put the biggest reduction stage next to the motor, threadlocker on set screws, and add a belt or chain stage after the gearbox for arms that take shock loads. Avoid three stages when you can.
-4. **Lubricate:** a few drops of light oil (for example Tri-Flow) on planetary gears and chain; dry PTFE spray on gearbox teeth while turning the gearbox. [EDIT: our lubricants]
+4. **Lubricate:** a few drops of light oil on planetary gears and chain; dry PTFE spray on gearbox teeth while turning the gearbox. [EDIT: our lubricants]
 
 ## Tapping
 1. Drill the correct tap drill size (check the chart). [EDIT: chart location]
@@ -73,13 +73,9 @@ summary: The team's rules for putting a robot together so it doesn't shake apart
 - Use old pre-drilled tube, bearings and spare shaft first.
 - When taking something apart, save all COTS parts in labeled bins. Ask before throwing anything away. [Team rule]
 
-## Sources
-- [Team 581 Assembly Training & Standards](https://www.team581.com/resources)
-- [Team 581 2025 Summer Assembly Pathways](https://www.team581.com/resources)
-- [Spectrum 3847 Build training (B-series)](https://spectrum3847.org/resources/training/)
-- [Spectrum 3847 D2.1 Kit Drivetrain, D2.2 Greyt Elevator and D2.10 Versaplanetary Gearboxes](https://spectrum3847.org/resources/training/)
-
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

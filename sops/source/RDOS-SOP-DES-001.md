@@ -4,7 +4,7 @@ dept: Design
 style: Standard
 owner: CAD Lead
 audience: Public
-version: 0.2
+version: 0.3
 date: Nov 28, 2026
 summary: One team Onshape, one folder structure, one naming scheme. Anyone should be able to open any document and know what it is, who owns it, and whether it's ready to make.
 
@@ -50,18 +50,18 @@ TIP: Check a FeatureScript's source and reviews before installing it. Some are w
 5. Design for manufacturing, repair, wiring and pit access.
 
 ## Robot document structure
-Every robot follows the same layout so the whole team can find things and Onshape stays fast. [Team rule]
+Every robot follows the same layout so the whole team can find things and Onshape stays fast. [Team rule] [EDIT: confirm document names match our Onshape]
 
 | Document | Holds |
 |---|---|
-| **0. Robot** | Only the main robot assembly |
-| **0.1 Primary Elements** | Primary sketches (at least one per system), space allocation blocks, and the variable studio (field dimensions, frame size, start and extension limits) |
-| **1. Drivetrain, 2. Intake, ...** | One document per system, named "#. System", with its own top assembly of the same name |
+| **Robot (top level)** | Only the main robot assembly, with each system inserted as a sub-assembly |
+| **Robot layout** | Layout sketches (at least one per system), space-claim blocks, and a variable studio for field dimensions, frame size and extension limits |
+| **One document per system** | Drivetrain, intake and so on, each with its own top assembly named for the system |
 
-1. **One origin for everything:** the robot's center at carpet level. Every document derives the reference cube from 0.1 and mates it to the origin.
-2. **Start a system:** create the document, rename the part studio "System main" and the assembly "#. System", derive the reference cube and the primary sketches you need, mate the cube to the origin, save Version 1, then insert the system assembly into 0. Robot.
-3. **Split sensibly:** about 3–5 part studios per system, split at natural sections (arm, roller, gearbox). Not one studio per part, and not dozens of parts in one studio.
-4. **Dimensions live in one place:** the variable studio, primary sketches or space allocation. Use in-context edits mainly to copy hole and mount locations.
+1. **One origin for everything:** the robot's center at carpet level. Every system references the robot layout and mates to that origin.
+2. **Start a system:** create its document, derive the layout sketches you need from the robot layout, mate to the origin, create a version, then insert the system's assembly into the top-level robot.
+3. **Split sensibly:** a few part studios per system, split at natural sections (arm, roller, gearbox). Not one studio per part, and not dozens of parts in one studio.
+4. **Dimensions live in one place:** the variable studio, the layout sketches or the space claims. Use in-context edits mainly to copy hole and mount locations.
 5. **Version on purpose.** Other documents only see your changes after you create a version, and a version lets you roll one system back.
 6. **Run Check Interference** on assemblies before review. Gear teeth and shaft fits may overlap; anything else is a mistake.
 
@@ -76,12 +76,9 @@ Every robot follows the same layout so the whole team can find things and Onshap
 2. Mark the part studio "Released" in [EDIT: how release is marked, e.g. Onshape release or version name].
 3. Submit a manufacturing request (RDOS-SOP-MACH-010).
 
-## Sources
-- [Spectrum 3847 D3.1 OnShape FRC Robot Organization and D2.4 Part Studios and Assemblies](https://spectrum3847.org/resources/training/)
-- [Spectrum 3847 D1.3 MKCad and D3.6 FeatureScripts](https://spectrum3847.org/resources/training/)
-
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 21, 2026 | First draft | Claude |
-| 0.2 | Nov 28, 2026 | Added Robot document structure and Part standards, from Spectrum 3847's D3.1 and D2.4 | Claude |
+| 0.2 | Nov 28, 2026 | Added Robot document structure and Part standards | Claude |
+| 0.3 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |

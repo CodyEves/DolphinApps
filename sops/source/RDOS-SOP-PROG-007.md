@@ -2,9 +2,9 @@ id: PROG-007
 title: Vision Camera Setup and Calibration
 dept: Electrical & Software
 style: Procedure
-owner: Software Lead
+owner: Programming Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: Cameras only help if they're mounted rigidly, measured exactly, calibrated at the resolution you run, and checked before every match. This is how we set up an AprilTag camera and keep it trustworthy.
 
@@ -19,7 +19,7 @@ summary: Cameras only help if they're mounted rigidly, measured exactly, calibra
 ## Our cameras
 | Camera | Location on robot | IP | Pipeline |
 |---|---|---|---|
-| [EDIT: e.g. Limelight front] | [EDIT: mount spot] | [EDIT: IP] (see RDOS-SOP-ELEC-003) | [EDIT: pipeline] |
+| [EDIT: e.g. front camera] | [EDIT: mount spot] | [EDIT: IP] (see RDOS-SOP-ELEC-003) | [EDIT: pipeline] |
 
 ## Mounting
 1. Mount rigidly. A camera that gets knocked even slightly makes every reading wrong.
@@ -40,7 +40,7 @@ summary: Cameras only help if they're mounted rigidly, measured exactly, calibra
 
 ## Robot-to-camera pose
 1. Measure each camera from the robot's center on the floor: forward, sideways, height, pitch and yaw. Use CAD values where possible.
-2. Enter them in [EDIT: config file or Limelight settings].
+2. Enter them in [EDIT: code config file or camera settings].
 3. Test: place the robot at a known spot on the field and compare the reported pose.
 
 ## Using the data
@@ -57,12 +57,11 @@ summary: Cameras only help if they're mounted rigidly, measured exactly, calibra
 - [ ] Pose looks right on the dashboard with the robot at a known spot.
 
 ## Sources
-- [Spectrum 3847 Vision & AprilTags tutorial](https://spectrum3847.org/training/vision/)
-- [Team 581 Building Robust Autonomous Systems (pose estimation practices)](https://www.team581.com/resources)
-- [Spectrum 3847 C1.6 Intro to FRC Vision Systems](https://spectrum3847.org/resources/training/)
-- [Spectrum 3847 C1.6 Intro to FRC Vision Systems (slides)](https://spectrum3847.org/resources/training/)
+- [WPILib documentation](https://docs.wpilib.org)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

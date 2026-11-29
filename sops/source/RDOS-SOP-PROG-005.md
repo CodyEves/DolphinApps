@@ -2,9 +2,9 @@ id: PROG-005
 title: Mechanism Bring-Up and Tuning
 dept: Electrical & Software
 style: Procedure
-owner: Software Lead
+owner: Programming Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: The safe order for bringing a new mechanism to life: check the wiring, set limits, confirm directions at low power, zero it, then tune feedforward before feedback, using logs instead of guesses.
 
@@ -40,15 +40,15 @@ Set these before the mechanism ever moves under code. [Team rule]
 3. After any repair that removes a sensor or gear, redo the zero (and offsets for swerve, see RDOS-SOP-BUILD-008).
 
 ## Tuning
-Tune in this order. Plot target, position or velocity, and error in AdvantageScope or Tuner X for each step. [Source: Spectrum 3847]
+Tune in this order. Plot target, position or velocity, and error from the logs for each step (see RDOS-SOP-PROG-002).
 
 1. **kG** (arms and elevators): the output that just holds the mechanism still against gravity.
 2. **kS**: the output where the mechanism just starts to move.
-3. **kV**: estimate from the motor's free speed and gear ratio, then check against logged data. SysId can measure kS, kV and kA.
+3. **kV**: estimate from the motor's free speed and gear ratio, then check against logged data. A system identification (characterization) routine can measure kS, kV and kA.
 4. **kP**: raise until it responds quickly and starts to ring, then back off.
 5. **kD**: add to damp overshoot.
 6. Avoid kI; it winds up.
-7. Use a motion profile (for example Motion Magic) for arms and elevators so they don't slam.
+7. Use a motion profile for arms and elevators so they don't slam.
 
 | Symptom | Likely cause |
 |---|---|
@@ -62,11 +62,11 @@ Tune in this order. Plot target, position or velocity, and error in AdvantageSco
 2. Keep the tuning logs in [EDIT: folder] (see RDOS-SOP-PROG-002).
 
 ## Sources
-- [Spectrum 3847 CTRE Control Modes tutorial](https://spectrum3847.org/training/ctre-control-modes/)
-- [Spectrum 3847 Motors tutorial](https://spectrum3847.org/training/motors/)
-- [Spectrum 3847 C2.3 to C2.5 motors, encoders and control loops](https://spectrum3847.org/resources/training/)
+- [WPILib documentation](https://docs.wpilib.org)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

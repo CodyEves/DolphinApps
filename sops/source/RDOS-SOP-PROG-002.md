@@ -13,7 +13,7 @@ summary: Pull robot logs after every event, store them by event, and review them
 4. **Report:** findings to the team (see Reporting)
 
 ## Pulling logs
-1. Within [EDIT: days] of an event, copy all logs (for example Hoot logs and Driver Station logs) off the robot.
+1. Within [EDIT: days] of an event, copy all logs (robot code logs, motor controller logs and driver station logs) off the robot.
 2. Save them to [EDIT: log folder] as event-year/match.
 3. Free space on the robot only after the copy is verified.
 

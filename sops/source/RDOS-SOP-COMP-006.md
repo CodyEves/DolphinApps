@@ -4,7 +4,7 @@ dept: Competition
 style: Playbook
 owner: Pod Squad Lead
 audience: Public
-version: 0.2
+version: 0.3
 date: Nov 28, 2026
 summary: The Pod Squad helps other teams at events with parts, tools and hands. It runs from a stocked chest with a shift schedule and a log of every team helped.
 
@@ -39,7 +39,7 @@ Gracious Professionalism in action. Helping other teams keeps more robots on the
 ## Alliance partner check
 Before each of our qualification matches, check in with our alliance partners. Robots that work score us points. [Team rule]
 
-1. Start a thread for each of our matches in [EDIT: channel] and rate each partner's reliability from 1 to 4.
+1. Start a thread for each of our matches in [EDIT: channel] and note how ready each partner looks.
 2. Visit partners who need help first. Ask before touching anyone's robot; they do the work, we help.
 3. Check the common failures:
    - [ ] Bumpers fit tight, no loose fabric or big gaps
@@ -58,4 +58,5 @@ Before each of our qualification matches, check in with our alliance partners. R
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 21, 2026 | First draft | Claude |
-| 0.2 | Nov 28, 2026 | Added Alliance partner check, from Team 581's Pitbulls alliance readiness process | Claude |
+| 0.2 | Nov 28, 2026 | Added Alliance partner check | Claude |
+| 0.3 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |

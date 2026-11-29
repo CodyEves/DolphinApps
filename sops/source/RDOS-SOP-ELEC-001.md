@@ -4,12 +4,12 @@ dept: Electrical & Software
 style: Procedure
 owner: Electrical Lead
 audience: Public
-summary: Every battery is tested, numbered and tracked. Break new batteries in before competition, check internal resistance with a Battery Beak, and retire the weakest ones each year.
+summary: Every battery is tested, numbered and tracked. Break new batteries in before competition, check internal resistance with a battery tester, and retire the weakest ones each year.
 
 ## At a glance
 1. **Number:** every battery labeled (see Receiving new batteries)
 2. **Break in:** 4 cycles before competition (see Receiving new batteries)
-3. **Test:** Beak before use (see Testing before use)
+3. **Test:** internal resistance before use (see Testing before use)
 4. **Charge:** on the cart, rotated (see Charging)
 5. **Retire:** highest IR out (see Retiring batteries)
 
@@ -18,18 +18,18 @@ WARNING: Robot batteries can deliver hundreds of amps. Never short the terminals
 
 ## Receiving new batteries
 1. Label each new battery with a team number and ID, for example 5199-B14.
-2. Break it in: run it down to 10.5 V on the computerized battery analyzer (CBA) four times before it is used at a competition. [Source: Chief Delphi battery threads]
+2. Break it in: discharge it to 10.5 V on a battery analyzer four times before it is used at a competition. [Source: Chief Delphi battery threads]
 3. Expect a new battery to settle after its first few matches.
 
 ## Moving leads to new batteries
 When new batteries arrive, move leads from the worst old batteries:
-1. Fully charge every existing battery (over 100 percent on the Beak).
+1. Fully charge every existing battery (100 percent or more on the tester).
 2. Note each battery's internal resistance (IR).
 3. Pick the batteries with the highest IR, unscrew their leads and move them to the new batteries.
 4. If a battery's screen or indicator doesn't work after the move, tell a mentor.
 
 ## Testing before use
-1. Check every battery with the Battery Beak before it goes on the robot.
+1. Check every battery with the battery tester before it goes on the robot. [EDIT: our tester and analyzer]
 2. Target internal resistance below 0.02 Ω. [Source: Chief Delphi battery threads]
 3. For a load test: plug into the load tester, hold the button for under a second, photograph the needle while held and after release, and send both to the Electrical Lead.
 

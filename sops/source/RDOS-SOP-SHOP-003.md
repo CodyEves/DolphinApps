@@ -28,14 +28,14 @@ Lost hardware costs build time and money. This SOP covers fastener storage, elec
 3. Comp-bot-only parts are labeled "COMP BOT ONLY" and stored with the competition robot's spares.
 
 ## Working rules
-- Put small screws in a magnetic dish while you work. Kraken motors ship with exactly one set of cap and tensioning screws; every lost screw comes out of a small spare supply. [Team rule]
+- Put small screws in a magnetic dish while you work. Many motors and modules ship with exactly one set of small screws; every lost screw comes out of a small spare supply. [Team rule]
 - Never take the last of anything without telling the Operations Lead.
 - Unknown parts go in the "to identify" bin, not back in a random drawer.
 
 ## Mentor cabinet
 High-value electronics (motors, controllers, sensors, radios) live in the mentor cabinet. [Mentor]
 1. Count the cabinet at the start of each term and before each competition.
-2. Record counts by item: motors by model, roboRIO or SystemCore units, PDP or PDH, breakers, CANcoders, CANivores, gyros, sensors, radios.
+2. Record counts by item: motors and motor controllers by model, robot controllers, power distribution devices, breakers, encoders, CAN adapters, gyros, cameras, sensors and radios.
 3. Sign out any item taken for a robot in [EDIT: where items are signed out].
 
 ## Reordering

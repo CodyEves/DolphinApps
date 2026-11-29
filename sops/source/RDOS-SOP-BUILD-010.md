@@ -2,9 +2,9 @@ id: BUILD-010
 title: Prototyping
 dept: Build Season
 style: Procedure
-owner: Design Lead
+owner: CAD Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: A prototype exists to answer one question fast. Write the question down, build the cheapest thing that answers it against real field elements, record what happened, and decide.
 
@@ -29,7 +29,7 @@ Skip prototyping when the design is already well known, like a COTS elevator or 
 ## Plan the prototype
 1. Write the question on the prototype card: "Can a roller intake pick up the game piece from the floor at full drive speed?" [Team rule]
 2. Write what a pass looks like, with a number: "8 of 10 pickups at 3 ft/s."
-3. Check whether someone has already answered it: past robots, Open Alliance build threads, Ri3D, vendor robots.
+3. Check whether someone has already answered it: our past robots, other teams' public build blogs, quick-build robots made right after kickoff, and vendor reference designs.
 4. List the constraints: game rules, space on the robot, weight, motors and air available, schedule.
 5. Get a Lead to approve before cutting material.
 
@@ -51,15 +51,12 @@ TIP: A poor prototype can be worse than none, because it gives you a confident w
 1. Video every test from the side and the front. Use slow motion (120 fps or more) to see flex and slip.
 2. Fill in the prototype card: question, setup (dimensions, compression, speed), results, photos, decision.
 3. Post a summary in [EDIT: channel] and file the card in [EDIT: Drive or Onshape folder].
-4. Decide with the Design Lead: keep, change and retest, or kill. A killed idea is a result, not a failure.
+4. Decide with the CAD Lead: keep, change and retest, or kill. A killed idea is a result, not a failure.
 5. Put the learned numbers into CAD before detailed design starts (see RDOS-SOP-DES-003).
-
-## Sources
-- [Spectrum 3847 D3.2 FRC Prototyping](https://spectrum3847.org/resources/training/)
-- [Team 581 Basics of Strategic Design (kickoff step 8: prototype)](https://www.team581.com/resources)
-- [Spectrum 3847 D3.2 FRC Prototyping (full deck)](https://spectrum3847.org/resources/training/)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

@@ -4,7 +4,7 @@ dept: Electrical & Software
 style: Procedure
 owner: Electrical Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: Compressed air stores a lot of energy. How to build a legal pneumatic system, charge it, vent it, and work on a robot that has air in it.
 
@@ -15,7 +15,7 @@ summary: Compressed air stores a lot of energy. How to build a legal pneumatic s
 4. **Check relief valve:** 125 psi (see Before each event)
 
 ## Pressure limits
-These are FRC rules. Check the current Game Manual every season; the numbers rarely change but the rule numbers do. [Source: FIRST]
+These numbers have stayed the same for many seasons, but they are FRC rules: check the current Game Manual every season, because the rule numbers, the legal parts and how the compressor is controlled do change. [Source: FIRST]
 
 | Side | Limit |
 |---|---|
@@ -59,11 +59,11 @@ DANGER: **Cylinders can fire without warning while there's air in the system.** 
 
 ## Sources
 - [FIRST FRC Pneumatics Manual](https://www.firstinspires.org/hubfs/web/program/frc/resources/pneumatics-manual.pdf)
-- [2025 FRC Inspection Checklist](https://firstfrc.blob.core.windows.net/frc2025/Manual/2025FRCInspectionChecklist.pdf)
-- [Spectrum 3847 C1.4 Intro to Pneumatics](https://spectrum3847.org/resources/training/)
-- [Spectrum 3847 C1.4 Intro to Pneumatics (slides)](https://spectrum3847.org/resources/training/)
+- [FRC Season Materials: Game Manual, Team Updates and Inspection Checklist](https://www.firstinspires.org/resources/library/frc/season-materials)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

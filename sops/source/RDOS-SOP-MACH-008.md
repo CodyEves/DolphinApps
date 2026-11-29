@@ -2,9 +2,9 @@ id: MACH-008
 title: Hand Tools and Benchtop Machines
 dept: Machines
 style: Procedure
-owner: Assembly Lead
+owner: Manufacturing Lead
 audience: Public
-version: 0.1
+version: 0.2
 date: Nov 28, 2026
 summary: How to pick and use the everyday tools: drivers, wrenches, cutters, measuring tools, the drill press, the arbor press and the belt sander. Plus how to finish a part so it's safe to handle.
 
@@ -15,6 +15,8 @@ summary: How to pick and use the everyday tools: drivers, wrenches, cutters, mea
 4. **Arbor press:** square and supported (see Arbor press)
 5. **Belt sander:** pliers for small parts (see Belt sander)
 6. **Finish the part:** break tabs, sand, deburr (see Finishing parts)
+
+[EDIT: confirm which benchtop machines we have (drill press, arbor press, belt sander) and the room each is in]
 
 ## Drivers and wrenches
 | Tool | Use it for | Watch out |
@@ -56,7 +58,7 @@ CAUTION: The belt grabs small parts and makes them hot fast. Hold small parts wi
 1. Glasses on, sleeves rolled up, hair tied back, nothing hanging, no gloves.
 2. Sand on the downward side of the belt, with the part resting on the table.
 3. Keep the part moving so it doesn't overheat. Cool it before touching it.
-4. Aluminum and steel only unless the Assembly Lead says otherwise. [EDIT: confirm which materials our sander allows]
+4. Aluminum and steel only unless the Manufacturing Lead says otherwise. [EDIT: confirm which materials our sander allows]
 5. When done: vacuum and put tools away.
 
 ## Finishing parts
@@ -67,7 +69,7 @@ Router and laser parts aren't done until they're safe to handle. [Team rule]
 3. Deburr internal holes and pockets with a deburring tool. Use a file on outside edges.
 4. Check the part against the drawing, label it with its part number, and put it in the right bin (see RDOS-SOP-MACH-010).
 
-NOTICE: A coach or Lead must be in the room whenever these machines are in use, and untrained members must be supervised. [Team rule]
+NOTICE: An instructor, mentor or Lead must be in the room whenever these machines are in use, and untrained members must be supervised. [Team rule]
 
 ## Training and sign-off
 Sign-offs are tracked in the team's training tool. [Team rule]
@@ -78,12 +80,8 @@ Sign-offs are tracked in the team's training tool. [Team rule]
 4. Presses a bearing on the arbor press
 5. Finishes a router part: tabs broken, sanded, deburred
 
-## Sources
-- [Team 581 Basic Shop Training: Safety & Assembly](https://www.team581.com/resources)
-- [Team 581 Router Training: Fully Finishing Parts](https://www.team581.com/resources)
-- [Spectrum 3847 B1.1 Intro to Spectrum Shop](https://spectrum3847.org/resources/training/)
-
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |

@@ -35,7 +35,7 @@ WARNING: If any room is not fully clean when we leave, shop access is removed fo
 | [Mentor] Closing mentor | Does the final walk and locks the rooms |
 
 ## Closing procedure
-1. At [EDIT: time, e.g. 20 minutes before close], the closing Lead announces cleanup in every room.
+1. At [EDIT: time, e.g. 15 minutes before close for the Clean 15], the closing Lead announces cleanup in every room.
 2. Stop all machines and run each machine's own shutdown steps (see the machine SOPs).
 3. Return every tool to its labeled spot. Missing tool? Tell the Safety Captain before you leave.
 4. Put parts in a labeled bin: subteam, mechanism, owner, next step. Bins go in cabinets or on the B9 shelf.

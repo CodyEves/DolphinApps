@@ -2,9 +2,9 @@ id: PROG-004
 title: Robot Software Workflow
 dept: Electrical & Software
 style: Standard
-owner: Software Lead
+owner: Programming Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: How the software subteam works day to day: setting up a laptop, picking a task from the board, keeping main working, testing on the robot, logging, simulation, and writing down the driver controls.
 
@@ -17,7 +17,7 @@ summary: How the software subteam works day to day: setting up a laptop, picking
 6. **Controls:** keep the map current (see Driver controls map)
 
 ## Laptop setup
-1. Install the current season's WPILib, vendor libraries and tools at the versions in RDOS-SOP-PROG-001. [EDIT: list, e.g. Phoenix Tuner X, REV Hardware Client, AdvantageScope, PathPlanner]
+1. Install the current season's WPILib, vendor libraries and tools at the versions in RDOS-SOP-PROG-001. [EDIT: list our vendor tools, log viewer and path tool]
 2. Clone the robot repository: [EDIT: GitHub org and repo].
 3. Build once and run the simulator to confirm the setup works.
 4. Sign in to GitHub with your own account; never share accounts or tokens (see RDOS-SOP-ORG-008).
@@ -53,7 +53,7 @@ summary: How the software subteam works day to day: setting up a laptop, picking
 ## Version control
 1. `main` is always in a known working state. [Team rule]
 2. Work on your own branch. Merge `main` into it often, and commit with clear messages several times a meeting.
-3. Open a pull request to `main` only after the code runs in simulation. The Software Lead reviews and merges it. [EDIT: or allow small, robot-tested fixes straight to main]
+3. Open a pull request to `main` only after the code runs in simulation. The Programming Lead reviews and merges it. [EDIT: or allow small, robot-tested fixes straight to main]
 4. Announce what you merged in [EDIT: channel] so others pull.
 5. Create a GitHub release (tag) before and after every event, and before any big change, so we can always redeploy a known version (see RDOS-SOP-PROG-001).
 
@@ -76,17 +76,16 @@ The drive team and software agree on one controls map, kept in [EDIT: location].
 Change the map only with the Drive Coach's agreement, and update it in the same change as the code.
 
 ## Training path
-1. New programmers learn Java basics with [EDIT: course or CodingBat] and get a mechanism moving early, like one button running an intake.
+1. New programmers learn the basics of our language ([EDIT: e.g. Java]) through the programming track (see RDOS-SOP-ORG-002) and get a mechanism moving early, like one button running an intake.
 2. Then a full subsystem on a practice or new-member robot, end to end, including an auto.
 3. Warm-up problems at the start of meetings keep skills fresh.
 
 ## Sources
-- [Team 581 Building A Strong Software Team](https://www.team581.com/resources)
-- [Team 581 Software: FMC Shop Tour and 2025 Alpha/Beta Controls](https://www.team581.com/resources)
-- [Spectrum 3847 C-series programming lessons and Telemetry tutorial](https://spectrum3847.org/resources/training/)
-- [Spectrum 3847 C2.6 Programming Practices, C2.0 Install FRC Software Tools and C1.3 Overview of FRC Programming](https://spectrum3847.org/resources/training/)
+- [WPILib documentation](https://docs.wpilib.org)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

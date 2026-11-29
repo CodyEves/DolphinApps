@@ -22,7 +22,7 @@ summary: All parts are requested through the Slack purchase workflow with a link
 Use the bookmarked workflow in #purchase-requests. Fill in every field: [Team rule]
 - **Team:** choose 5199 or 9271 (or the B-team number) from the list, not free text
 - **Item:** full description
-- **Part number:** vendor part number (for example a McMaster or WCP number)
+- **Part number:** vendor part number (the exact catalog number from the vendor's site)
 - **Quantity:** how many packs or pieces
 - **Link:** direct product link
 - **Notes:** what it's for, for example "hopper floor, Oil Rig"; mark comp-bot-only parts

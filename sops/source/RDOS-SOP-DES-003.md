@@ -2,9 +2,9 @@ id: DES-003
 title: Design Process and Design Reviews
 dept: Design
 style: Phase-gate
-owner: Design Lead
+owner: CAD Lead
 audience: Public
-version: 0.1
+version: 0.2
 date: Nov 28, 2026
 summary: How a mechanism goes from a line on the requirements list to released parts: concept, layout, detailed design and review, each with a deadline set at the start and a review before anything gets made.
 
@@ -19,20 +19,20 @@ summary: How a mechanism goes from a line on the requirements list to released p
 | Role | Does |
 |---|---|
 | Designer | Owns one subsystem from concept to release |
-| Design Lead | Sets deadlines, runs reviews, keeps the master assembly integrated |
-| Reviewers | Design Lead or a mentor, plus someone from manufacturing, electrical and software |
+| CAD Lead | Sets deadlines, runs reviews, keeps the master assembly integrated |
+| Reviewers | CAD Lead or a mentor, plus someone from manufacturing, electrical and software |
 
 ## Design gates
 ### Gate 1: Requirements
-1. Start from the Must / Could / Won't list from kickoff (see RDOS-SOP-BUILD-001). Every mechanism traces back to a Must or Could. [Team rule]
+1. Start from the Will Do and Might Do lists from kickoff (see RDOS-SOP-BUILD-001). Every mechanism traces back to an item on one of them. [Team rule]
 2. Write the subsystem's requirements: what it does, how fast, envelope, weight budget.
-3. Set the deadline for each gate with the Design Lead **at the start**, and coordinate with the subsystems next to yours.
+3. Set the deadline for each gate with the CAD Lead **at the start**, and coordinate with the subsystems next to yours.
 
 ### Gate 2: Concept and layout
 1. Sketch 2–3 concepts. Prefer fewer degrees of freedom, multi-purpose mechanisms and easy driver pickup.
 2. Use prototype results (see RDOS-SOP-BUILD-010).
 3. Draw a layout sketch in the master assembly: envelope, pivot points, key dimensions.
-4. Check with the Design Lead before detailing.
+4. Check with the CAD Lead before detailing.
 
 ### Gate 3: Detailed design
 1. Model in the team Onshape following RDOS-SOP-DES-001.
@@ -47,8 +47,10 @@ summary: How a mechanism goes from a line on the requirements list to released p
 |---|---|
 | Router (RDOS-SOP-MACH-003) | Fillet all 2D corners; every slot and feature wider than the cutter ([EDIT: e.g. 4 mm]); dogbone inside corners that must be sharp |
 | Laser (RDOS-SOP-MACH-007) | Fillet 2D corners; model the real sheet thickness; metal only |
+| Sheet metal bends (shear, box brake, press brake) | Use Onshape sheet metal with our brakes' bend radius and minimum flange: [EDIT: values for the box brake and the press brake]. Keep holes away from bend lines |
+| Bandsaw (RDOS-SOP-MACH-001) | Tube and bar cut to length; dimension lengths from a whole hole (see RDOS-SOP-BUILD-007) |
 | 3D printer (RDOS-SOP-MACH-006) | Chamfer edges on the build plate (about 0.6 mm); keep overhangs near 45° or less; avoid supports |
-| Lathe and mill | Make a drawing (see Gate 5: Release) |
+| Mill (RDOS-SOP-MACH-002 and RDOS-SOP-MACH-005) and lathe | Make a drawing (see Gate 5: Release); CNC mill parts also need a CAM review (see RDOS-SOP-MACH-011) |
 
 **Choosing material**
 | Use | For |
@@ -83,16 +85,10 @@ Record the action items in the review notes. Big changes go back to Gate 3.
 
 ## Design meetings
 1. Weekly design meeting [EDIT: day and time]: each designer shows progress, blockers and next steps.
-2. In season, design work happens at the design meeting or at home, so shop time is for building. [EDIT: confirm this rule fits our schedule]
-3. Post questions in [EDIT: channel] between meetings.
-
-## Sources
-- [Team 581 Design: FMC Shop Tour](https://www.team581.com/resources)
-- [Team 581 Basics of Strategic Design](https://www.team581.com/resources)
-- [Spectrum 3847 D3.5 Part Design Process and D2.7 Engineering Drawings](https://spectrum3847.org/resources/training/)
-- [Spectrum 3847 D3.5 Part Design Process, D2.6 Mechanical Advantage, D2.8 Beginner Materials and D3.7 Climbers](https://spectrum3847.org/resources/training/)
+2. Post questions in #cad between meetings.
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |

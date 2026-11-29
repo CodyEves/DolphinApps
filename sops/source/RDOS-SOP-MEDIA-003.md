@@ -4,7 +4,7 @@ dept: Media & Outreach
 style: Standard
 owner: Media Lead
 audience: Public
-version: 0.1
+version: 0.2
 date: Nov 28, 2026
 summary: One look everywhere: the colors, fonts, logo rules and templates for anything the public sees, from social posts to sponsor panels, shirts and the pit.
 
@@ -47,7 +47,8 @@ Start every design from a team template in [EDIT: Canva brand kit or Drive folde
 - Pit banners and signs (see RDOS-SOP-COMP-008)
 
 ## Writing
-- Our names: Team 5199 [EDIT: full team name], Team 9271 [EDIT: full team name], and the Robot Dolphin Family for the whole program.
+- Our names: FRC Team 5199 Robot Dolphins from Outer Space, FRC Team 9271 Electromechanical Porpoises from the Upper Atmosphere, and the Robot Dolphin Family for the whole program. Present 9271 as a full part of the family, never as a lesser team.
+- Tagline: Competing with Purpose, Growing with Character.
 - Plain, friendly language. Spell out FRC terms for the public.
 
 ## Review
@@ -56,11 +57,11 @@ Start every design from a team template in [EDIT: Canva brand kit or Drive folde
 3. Never post photos of students who don't have a photo release on file.
 
 ## Sources
-- [Team 581 Marketing Pathway Training 1 (brand rules and Canva)](https://www.team581.com/resources)
-- [Spectrum 3847 M1.1 Intro to Spectrum Media and Communications](https://spectrum3847.org/resources/training/)
 - [robotdolphins.org](https://robotdolphins.org)
+- [Robot Dolphin Family Program Handbook](https://robotdolphins.org/index.php/program-handbook/)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |

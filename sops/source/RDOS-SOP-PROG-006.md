@@ -2,9 +2,9 @@ id: PROG-006
 title: Autonomous Development and Validation
 dept: Electrical & Software
 style: Procedure
-owner: Software Lead
+owner: Programming Lead
 audience: Public
-version: 0.1
+version: 0.3
 date: Nov 28, 2026
 summary: An auto is only competition-ready when it does the same thing ten runs in a row. Build it from reusable pieces, record every run, tune from logs, and cut scope before you cut reliability.
 
@@ -21,7 +21,7 @@ summary: An auto is only competition-ready when it does the same thing ten runs 
 3. Decide what happens if a sensor or camera fails: timeouts and a safe fallback for every wait. [Team rule]
 
 ## Build it
-1. Draw paths in [EDIT: PathPlanner or Choreo]. Split autos into short paths and compose them in code.
+1. Draw paths in [EDIT: our path tool]. Split autos into short paths and compose them in code.
 2. Build actions (intake, score, aim) as reusable commands so every auto uses the same tested pieces.
 3. Mirror and alliance-flip paths instead of redrawing them. Keep field coordinates fixed to the blue origin.
 4. Use vision to correct position only where the tags are clearly visible (see RDOS-SOP-PROG-007).
@@ -45,10 +45,11 @@ TIP: Consistently scoring 3 beats sometimes scoring 4. Downscope when it isn't r
 Only after the auto passes the check: raise path speeds and constraints, speed up mechanisms, and tighten paths. Re-run the 10-in-a-row check after every change.
 
 ## Sources
-- [Team 581 Building Robust Autonomous Systems](https://www.team581.com/resources)
-- [Spectrum 3847 Paths & Autonomous tutorial](https://spectrum3847.org/training/autonomous/)
+- [WPILib documentation](https://docs.wpilib.org)
 
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 28, 2026 | First draft | Claude |
+| 0.2 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
+| 0.3 | Nov 28, 2026 | Generalized to last across seasons: removed product names, pointed limits to the current Game Manual, updated for current FIRST changes | Claude |

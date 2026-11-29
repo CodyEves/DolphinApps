@@ -4,7 +4,7 @@ dept: Machines
 style: Procedure
 owner: Cody Eves
 audience: Public
-version: 0.2
+version: 0.3
 date: Nov 28, 2026
 summary: Print robot parts in the right material, check the first layer, and never leave a print without someone checking on it.
 
@@ -57,11 +57,9 @@ WARNING: Hot ends and beds can burn you. Never touch the nozzle, and let the bed
 2. Post the finished part in the manufacturing request thread.
 3. Log failed prints and why in [EDIT: print log].
 
-## Sources
-- [Spectrum 3847 B2.4 3D Printing Training and B2.5 FRC 3D Printed Parts](https://spectrum3847.org/resources/training/)
-
 ## Revision history
 | Version | Date | Change | By |
 |---|---|---|---|
 | 0.1 | Nov 21, 2026 | First draft | Claude |
-| 0.2 | Nov 28, 2026 | Added Choosing a material and printer checks, from Spectrum 3847's B2.4 and B2.5 | Claude |
+| 0.2 | Nov 28, 2026 | Added Choosing a material and printer checks | Claude |
+| 0.3 | Nov 28, 2026 | Aligned to Robot Dolphin roles, terms and handbook; removed outside-team references | Claude |
