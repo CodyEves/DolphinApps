@@ -5,7 +5,7 @@
   },
   "display_information": {
     "name": "Dolphin Apps",
-    "description": "Shop sign-in, hours, leaderboard, and tool sign-offs for the Robot Dolphins program.",
+    "description": "Shop sign-in, hours, tool sign-offs, batteries, and purchase requests for the Robot Dolphins program.",
     "background_color": "#16478e"
   },
   "features": {
@@ -35,6 +35,71 @@
       }
     ]
   },
+  "functions": {
+    "send_purchase_request": {
+      "title": "Send to Dolphin Apps",
+      "description": "Saves a purchase request in Dolphin Apps Orders and posts it (no approve buttons) in a channel. Mentors approve in Dolphin Apps.",
+      "input_parameters": {
+        "requester": {
+          "type": "slack#/types/user_id",
+          "title": "Requested by",
+          "description": "Who submitted the form",
+          "is_required": true,
+          "hint": "Use: Person who used this workflow"
+        },
+        "team": {
+          "type": "string",
+          "title": "Team",
+          "description": "Team from the form (5199, 9271 or 9199)",
+          "is_required": true
+        },
+        "item": {
+          "type": "string",
+          "title": "Item",
+          "description": "Item description from the form",
+          "is_required": true
+        },
+        "part_number": {
+          "type": "string",
+          "title": "Part number",
+          "description": "Vendor part number",
+          "is_required": false
+        },
+        "quantity": {
+          "type": "string",
+          "title": "Quantity",
+          "description": "How many",
+          "is_required": false
+        },
+        "link": {
+          "type": "string",
+          "title": "Link",
+          "description": "Product link",
+          "is_required": false
+        },
+        "notes": {
+          "type": "string",
+          "title": "Notes",
+          "description": "What it's for",
+          "is_required": false
+        },
+        "post_channel": {
+          "type": "slack#/types/channel_id",
+          "title": "Post in channel",
+          "description": "Where to post the request card (#purchase-requests)",
+          "is_required": false
+        }
+      },
+      "output_parameters": {
+        "request_url": {
+          "type": "string",
+          "title": "Dolphin Apps link",
+          "description": "Link to the request in Dolphin Apps",
+          "is_required": true
+        }
+      }
+    }
+  },
   "oauth_config": {
     "redirect_urls": [
       "https://outgoing-bear-194.convex.site/api/auth/callback/slack"
@@ -43,7 +108,8 @@
       "bot": [
         "commands",
         "chat:write",
-        "users:read"
+        "users:read",
+        "chat:write.public"
       ],
       "user": [
         "openid",
@@ -55,15 +121,17 @@
     "event_subscriptions": {
       "request_url": "https://outgoing-bear-194.convex.site/slack/events",
       "bot_events": [
-        "app_home_opened"
+        "app_home_opened",
+        "function_executed"
       ]
     },
     "interactivity": {
       "is_enabled": true,
       "request_url": "https://outgoing-bear-194.convex.site/slack/interactions"
     },
-    "org_deploy_enabled": false,
+    "org_deploy_enabled": true,
     "socket_mode_enabled": false,
-    "token_rotation_enabled": false
+    "token_rotation_enabled": false,
+    "function_runtime": "remote"
   }
 }

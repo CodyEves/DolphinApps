@@ -2,7 +2,7 @@
 // into one cart per vendor, mark the cart placed with what it really cost,
 // and whoever opens the box marks it received.
 //
-// Slack side (approval buttons in a mentor channel, DMs to the requester) is in
+// Slack side (approval buttons in #purchase-approvals, the status card in #purchase-requests) is in
 // convex/orderSlack.ts. Pure rules (cost split, vendor detection) are in
 // convex/lib/orderDomain.ts so the web app uses the same ones.
 
@@ -14,11 +14,14 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { canApproveOrders, requireActiveProfile, requireProfile, requireSeasonAccess } from "./lib/authz";
 import {
+  linkFromForm,
   lineEstimate,
   mcmasterPartNumberFromUrl,
+  quantityFromForm,
   roundCents,
   shippingLooksMissing,
   splitTotal,
+  teamForWorkflow,
   vendorFromUrl,
   vendorKey,
 } from "./lib/orderDomain";
@@ -124,6 +127,21 @@ async function slackUserIdsForProfile(ctx: Ctx, profileId: Id<"profiles">) {
       .withIndex("by_user", (q) => q.eq("userId", profile.userId))
       .take(5)
   ).map((link) => link.slackUserId);
+}
+
+/** The requester's Slack accounts (linked ones plus the workflow's), used to @mention them in the card. */
+async function requesterSlackUserIds(ctx: Ctx, order: Doc<"orderRequests">) {
+  const ids = new Set<string>(order.requestedByProfileId ? await slackUserIdsForProfile(ctx, order.requestedByProfileId) : []);
+
+  if (order.requesterSlackUserId) {
+    ids.add(order.requesterSlackUserId);
+  }
+
+  return [...ids];
+}
+
+async function requesterNameFor(ctx: Ctx, order: Doc<"orderRequests">) {
+  return (await nameForProfile(ctx, order.requestedByProfileId)) ?? order.requesterName ?? "Team member";
 }
 
 async function nameForProfile(ctx: Ctx, profileId: Id<"profiles"> | null | undefined) {
@@ -247,7 +265,7 @@ export const board = query({
     const profileIds = new Set<Id<"profiles">>();
 
     for (const order of orders) {
-      profileIds.add(order.requestedByProfileId);
+      if (order.requestedByProfileId) profileIds.add(order.requestedByProfileId);
       if (order.approvedByProfileId) profileIds.add(order.approvedByProfileId);
       if (order.deniedByProfileId) profileIds.add(order.deniedByProfileId);
     }
@@ -386,6 +404,8 @@ export const submit = mutation({
 
     await logEvent(ctx, orderRequestId, "requested", profile._id);
     await ctx.scheduler.runAfter(0, internal.orderSlack.postForApproval, { orderRequestId });
+    // Website requests show up in #purchase-requests too (SLACK_PURCHASE_REQUESTS_CHANNEL_ID).
+    await ctx.scheduler.runAfter(0, internal.orderSlack.postPublicCard, { orderRequestId, channel: "" });
 
     return orderRequestId;
   },
@@ -883,6 +903,20 @@ export type OrderSlackDetails = {
   slackChannelId?: string;
   slackMessageTs?: string;
   requesterSlackUserIds: string[];
+  // For the read-only card in #purchase-requests.
+  sku?: string;
+  notes: string;
+  flags: string[];
+  requestedTeam?: string;
+  requesterSlackUserId?: string;
+  /** True when the request belongs to a Dolphin Apps account (not just a Slack user). */
+  requesterLinked: boolean;
+  publicChannelId?: string;
+  publicMessageTs?: string;
+  orderedVendor?: string;
+  orderedAt: number | null;
+  deliveredAt: number | null;
+  receivedQuantity?: number;
 };
 
 export const slackDetails = internalQuery({
@@ -911,12 +945,24 @@ export const slackDetails = internalQuery({
       needBy: order.needBy,
       reason: order.reason,
       categoryName: category?.name ?? null,
-      requesterName: (await nameForProfile(ctx, order.requestedByProfileId)) ?? "Team member",
+      requesterName: await requesterNameFor(ctx, order),
       deciderName: await nameForProfile(ctx, deciderId),
       denialReason: order.denialReason,
       slackChannelId: order.slackChannelId,
       slackMessageTs: order.slackMessageTs,
-      requesterSlackUserIds: await slackUserIdsForProfile(ctx, order.requestedByProfileId),
+      requesterSlackUserIds: await requesterSlackUserIds(ctx, order),
+      sku: order.sku,
+      notes: order.notes,
+      flags: order.flags ?? [],
+      requestedTeam: order.requestedTeam,
+      requesterSlackUserId: order.requesterSlackUserId,
+      requesterLinked: order.requestedByProfileId !== null,
+      publicChannelId: order.publicChannelId,
+      publicMessageTs: order.publicMessageTs,
+      orderedVendor: order.purchaseOrderId ? (await ctx.db.get(order.purchaseOrderId))?.vendor : undefined,
+      orderedAt: order.orderedAt,
+      deliveredAt: order.deliveredAt,
+      receivedQuantity: order.receivedQuantity,
     };
   },
 });
@@ -934,23 +980,10 @@ export const purchaseOrderDetails = internalQuery({
       .query("orderRequests")
       .withIndex("by_purchaseOrderId", (q) => q.eq("purchaseOrderId", args.purchaseOrderId))
       .take(100);
-    const requesters = new Map<Id<"profiles">, string[]>();
-
-    for (const line of lines) {
-      const items = requesters.get(line.requestedByProfileId) ?? [];
-      items.push(line.itemName);
-      requesters.set(line.requestedByProfileId, items);
-    }
-
     return {
       vendor: purchaseOrder.vendor,
       placedBy: (await nameForProfile(ctx, purchaseOrder.placedByProfileId)) ?? "A mentor",
-      requesters: await Promise.all(
-        [...requesters.entries()].map(async ([profileId, items]) => ({
-          items,
-          slackUserIds: await slackUserIdsForProfile(ctx, profileId),
-        })),
-      ),
+      orderRequestIds: lines.map((line) => line._id),
     };
   },
 });
@@ -1004,5 +1037,167 @@ export const slackDecide = internalMutation({
       : await applyDeny(ctx, order, reviewer, args.reason ?? "");
 
     return { alreadyDecided: !changed, status: args.approve ? "approved" : "denied" };
+  },
+});
+
+export const savePublicMessage = internalMutation({
+  args: { orderRequestId: v.id("orderRequests"), channel: v.string(), ts: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.orderRequestId, { publicChannelId: args.channel, publicMessageTs: args.ts });
+  },
+});
+
+// ---------------------------------------------------------------------------
+// The #purchase-requests Slack workflow ("Send to Dolphin Apps" step)
+// ---------------------------------------------------------------------------
+
+async function activeSeasonForTeam(ctx: MutationCtx, teamNumber: "5199" | "9271") {
+  const season = await ctx.db
+    .query("seasons")
+    .withIndex("by_teamNumber_and_isActive", (q) => q.eq("teamNumber", teamNumber).eq("isActive", true))
+    .first();
+
+  if (season || teamNumber === "9271") {
+    return season;
+  }
+
+  // Older 5199 seasons were created before seasons had a team number.
+  const active = await ctx.db
+    .query("seasons")
+    .withIndex("by_isActive", (q) => q.eq("isActive", true))
+    .take(20);
+  return active.find((item) => item.teamNumber === undefined) ?? null;
+}
+
+/**
+ * Creates an order request from the Slack workflow's form answers. Safe to
+ * call twice for the same workflow run (Slack retries events).
+ */
+export const createFromWorkflow = internalMutation({
+  args: {
+    workflowExecutionId: v.string(),
+    requesterSlackUserId: v.string(),
+    requesterName: v.string(),
+    team: v.string(),
+    item: v.string(),
+    partNumber: v.string(),
+    quantity: v.string(),
+    link: v.string(),
+    notes: v.string(),
+    /** Where to post the read-only card (#purchase-requests). Empty: don't post one. */
+    postChannel: v.string(),
+  },
+  handler: async (ctx, args): Promise<{ orderRequestId: Id<"orderRequests">; created: boolean }> => {
+    const existing = await ctx.db
+      .query("orderRequests")
+      .withIndex("by_workflowExecutionId", (q) => q.eq("workflowExecutionId", args.workflowExecutionId))
+      .first();
+
+    if (existing) {
+      return { orderRequestId: existing._id, created: false };
+    }
+
+    const teamNumber = teamForWorkflow(args.team);
+    const season = await activeSeasonForTeam(ctx, teamNumber);
+
+    if (!season) {
+      throw new Error(`There's no active ${teamNumber} season in Dolphin Apps. A mentor needs to start one.`);
+    }
+
+    const itemName = clean(args.item, 200);
+
+    if (!itemName) {
+      throw new Error("The request needs an item name.");
+    }
+
+    const flags: string[] = [];
+    const quantity = quantityFromForm(args.quantity);
+    const url = linkFromForm(args.link);
+    const partNumber = clean(args.partNumber, 60);
+    const mcmasterSku = mcmasterPartNumberFromUrl(url);
+
+    if (quantity === null) {
+      flags.push(args.quantity.trim() ? `Quantity "${clean(args.quantity, 40)}" isn't a number; assumed 1` : "No quantity given; assumed 1");
+    }
+
+    if (!url) {
+      flags.push(args.link.trim() ? `"${clean(args.link, 80)}" isn't a link` : "No product link");
+    }
+
+    // Students sometimes put a description ("2 pack", "6061 Aluminum Tubing") in Part Number.
+    // Keep it as a note when it doesn't look like a catalog number.
+    const looksLikeSku = /^[A-Z0-9][A-Z0-9-./]{2,}$/i.test(partNumber) && /\d/.test(partNumber);
+    const sku = mcmasterSku || (looksLikeSku ? partNumber : "");
+    const notes = [clean(args.notes), partNumber && !looksLikeSku ? `Part number field: ${partNumber}` : ""]
+      .filter(Boolean)
+      .join("\n");
+
+    const link = await slackLinkForSlackUser(ctx, args.requesterSlackUserId);
+    const requester = link ? await ctx.db.get(link.profileId) : null;
+    const now = Date.now();
+
+    const orderRequestId = await ctx.db.insert("orderRequests", {
+      seasonId: season._id,
+      subsystemId: null,
+      partId: null,
+      itemName,
+      vendor: vendorFromUrl(url),
+      url,
+      quantity: quantity ?? 1,
+      estimatedCost: null,
+      reason: "",
+      notes: clean(notes),
+      status: "requested",
+      requestedByProfileId: requester?._id ?? null,
+      approvedByProfileId: null,
+      orderedByProfileId: null,
+      requestedAt: now,
+      approvedAt: null,
+      orderedAt: null,
+      deliveredAt: null,
+      priority: "normal",
+      sku: sku || undefined,
+      updatedAt: now,
+      source: "slackWorkflow",
+      requesterSlackUserId: args.requesterSlackUserId,
+      requesterName: clean(args.requesterName, 100) || undefined,
+      requestedTeam: clean(args.team, 40) || undefined,
+      flags: flags.length > 0 ? flags : undefined,
+      workflowExecutionId: args.workflowExecutionId,
+    });
+
+    await logEvent(ctx, orderRequestId, "requested", requester?._id ?? null, "From the #purchase-requests Slack form");
+    await ctx.scheduler.runAfter(0, internal.orderSlack.postForApproval, { orderRequestId });
+    await ctx.scheduler.runAfter(0, internal.orderLookup.fillFromLink, { orderRequestId });
+
+    if (args.postChannel) {
+      await ctx.scheduler.runAfter(0, internal.orderSlack.postPublicCard, { orderRequestId, channel: args.postChannel });
+    }
+
+    return { orderRequestId, created: true };
+  },
+});
+
+/** Called after a product-link lookup: fills in what the form didn't have. */
+export const applyLookup = internalMutation({
+  args: {
+    orderRequestId: v.id("orderRequests"),
+    unitPrice: v.optional(v.number()),
+    sku: v.optional(v.string()),
+    vendor: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const order = await ctx.db.get(args.orderRequestId);
+
+    if (!order || order.status !== "requested") {
+      return;
+    }
+
+    await ctx.db.patch(order._id, {
+      unitPrice: order.unitPrice ?? (args.unitPrice !== undefined ? roundCents(args.unitPrice) : undefined),
+      sku: order.sku || args.sku || undefined,
+      vendor: order.vendor || args.vendor || "",
+    });
+    await ctx.scheduler.runAfter(0, internal.orderSlack.refreshCard, { orderRequestId: order._id });
   },
 });

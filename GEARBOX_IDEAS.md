@@ -19,7 +19,8 @@ or Dolphin Apps would have to be published under the AGPL too.
   free-shipping gap, Copy list / McMaster paste format, Mark placed with real cost split across
   lines and a $0-shipping check), Deliveries (partial receive, tracking, backordered, send back to
   cart), and Budget (categories per season, spent/committed/pending, CSV). Slack: Approve/Deny in
-  `SLACK_ORDERS_CHANNEL_ID`, DMs to requesters. Every change logged to `orderEvents`.
+  #purchase-approvals (mentors only); the #purchase-requests form feeds Orders through a "Send to Dolphin
+  Apps" workflow step, with a read-only status card per request (no student DMs). Every change logged to `orderEvents`.
   Follow-ups: import last season's order sheet (CSV), a wishlist, named lists ("Swerve rebuild").
 
 - [ ] **2. Onshape releases flow into Parts automatically.** Webhook route in `convex/http.ts`

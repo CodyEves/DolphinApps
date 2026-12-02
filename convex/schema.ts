@@ -566,7 +566,8 @@ export default defineSchema({
     estimatedCost: v.union(v.number(), v.null()),
     reason: v.string(),
     status: orderStatusValidator,
-    requestedByProfileId: v.id("profiles"),
+    /** Null when the request came from the Slack workflow and the student hasn't linked Slack yet. */
+    requestedByProfileId: v.union(v.id("profiles"), v.null()),
     approvedByProfileId: v.union(v.id("profiles"), v.null()),
     orderedByProfileId: v.union(v.id("profiles"), v.null()),
     requestedAt: v.number(),
@@ -592,11 +593,25 @@ export default defineSchema({
     slackChannelId: v.optional(v.string()),
     slackMessageTs: v.optional(v.string()),
     updatedAt: v.optional(v.number()),
+    // From the #purchase-requests Slack workflow ("Send to Dolphin Apps" step).
+    source: v.optional(v.union(v.literal("web"), v.literal("slackWorkflow"))),
+    requesterSlackUserId: v.optional(v.string()),
+    requesterName: v.optional(v.string()),
+    /** Team the student picked on the form (5199, 9271, 9199...). */
+    requestedTeam: v.optional(v.string()),
+    /** Things the form left out, shown to mentors ("No quantity given; assumed 1"). */
+    flags: v.optional(v.array(v.string())),
+    workflowExecutionId: v.optional(v.string()),
+    /** The read-only card in #purchase-requests that shows this request's status. */
+    publicChannelId: v.optional(v.string()),
+    publicMessageTs: v.optional(v.string()),
   })
     .index("by_seasonId", ["seasonId"])
     .index("by_seasonId_and_status", ["seasonId", "status"])
     .index("by_requestedByProfileId", ["requestedByProfileId"])
-    .index("by_purchaseOrderId", ["purchaseOrderId"]),
+    .index("by_purchaseOrderId", ["purchaseOrderId"])
+    .index("by_requesterSlackUserId", ["requesterSlackUserId"])
+    .index("by_workflowExecutionId", ["workflowExecutionId"]),
 
   /** Every change to an order request, newest last. Shown as its History. */
   orderEvents: defineTable({

@@ -3,7 +3,13 @@ import { httpAction } from "./_generated/server";
 import { friendlyAttendanceError, jsonResponse, slackApi, verifySlackRequest } from "./lib/slack";
 import { ACTION_CORRECTION_APPROVE, ACTION_CORRECTION_DENY } from "./attendanceCorrections";
 import { handleBatteryInteraction, type BatteryInteractionPayload } from "./batterySlack";
-import { handleOrderInteraction, type OrderInteractionPayload } from "./orderSlack";
+import {
+  PURCHASE_REQUEST_STEP,
+  handleOrderInteraction,
+  handleWorkflowStep,
+  type FunctionExecutedEvent,
+  type OrderInteractionPayload,
+} from "./orderSlack";
 import {
   ACTION_FIX_TIME,
   ACTION_HOME_REFRESH,
@@ -44,7 +50,7 @@ export const slackEvents = httpAction(async (ctx, request) => {
   let body: {
     type?: string;
     challenge?: string;
-    event?: { type?: string; user?: string; tab?: string };
+    event?: { type?: string; user?: string; tab?: string; function?: { callback_id?: string } };
   };
 
   try {
@@ -55,6 +61,16 @@ export const slackEvents = httpAction(async (ctx, request) => {
 
   if (body.type === "url_verification") {
     return jsonResponse({ challenge: body.challenge });
+  }
+
+  // "Send to Dolphin Apps" step in the #purchase-requests workflow.
+  if (
+    body.type === "event_callback" &&
+    body.event?.type === "function_executed" &&
+    body.event.function?.callback_id === PURCHASE_REQUEST_STEP
+  ) {
+    await handleWorkflowStep(ctx, body.event as FunctionExecutedEvent);
+    return ok();
   }
 
   if (body.type === "event_callback" && body.event?.type === "app_home_opened") {

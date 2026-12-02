@@ -78,6 +78,10 @@ function errorText(error: unknown) {
   return (uncaught?.[1] ?? message).trim();
 }
 
+function requesterName(board: Board, order: Order) {
+  return (order.requestedByProfileId && board.names[order.requestedByProfileId]) || order.requesterName || "Team member";
+}
+
 function money(value: number) {
   return formatMoney(value);
 }
@@ -160,6 +164,24 @@ function PriorityBadge({ order }: { order: Pick<Order, "priority" | "needBy" | "
   }
 
   return null;
+}
+
+/** What the Slack form left out, so a mentor can check before approving. */
+function OrderFlags({ order }: { order: Order }) {
+  if (!order.flags?.length && order.source !== "slackWorkflow") {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-xs">
+      {order.source === "slackWorkflow" && (
+        <Badge variant="secondary">Slack form{order.requestedTeam ? ` · ${order.requestedTeam}` : ""}</Badge>
+      )}
+      {order.flags?.map((flag) => (
+        <Badge key={flag} variant="warning">{flag}</Badge>
+      ))}
+    </div>
+  );
 }
 
 function sortForAction(a: Order, b: Order) {
@@ -302,7 +324,9 @@ function RequestsTab({ board, canApprove }: { board: Board; canApprove: boolean 
   const group = searchParams.get("group") ?? "all";
   const mine = searchParams.get("mine") === "1";
   const search = searchParams.get("q") ?? "";
-  const [openId, setOpenId] = useState<Id<"orderRequests"> | null>(null);
+  const [openId, setOpenId] = useState<Id<"orderRequests"> | null>(
+    () => (searchParams.get("order") as Id<"orderRequests"> | null) ?? null,
+  );
 
   function setParam(key: string, value: string | null) {
     const next = new URLSearchParams(searchParams);
@@ -324,7 +348,7 @@ function RequestsTab({ board, canApprove }: { board: Board; canApprove: boolean 
     .filter(
       (order) =>
         !term ||
-        [order.itemName, order.vendor, order.sku ?? "", board.names[order.requestedByProfileId] ?? ""]
+        [order.itemName, order.vendor, order.sku ?? "", requesterName(board, order)]
           .join(" ")
           .toLowerCase()
           .includes(term),
@@ -405,7 +429,7 @@ function OrderCard({
               {order.quantity} × {order.itemName}
             </p>
             <p className="text-sm text-muted-foreground">
-              {[order.vendor || "No vendor", order.sku, category?.name, board.names[order.requestedByProfileId]]
+              {[order.vendor || "No vendor", order.sku, category?.name, requesterName(board, order)]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -423,6 +447,7 @@ function OrderCard({
         {order.status === "denied" && order.denialReason && (
           <p className="text-sm text-destructive">Denied: {order.denialReason}</p>
         )}
+        <OrderFlags order={order} />
       </button>
       {open && <OrderDetail order={order} board={board} canApprove={canApprove} />}
     </div>
@@ -449,6 +474,7 @@ function OrderDetail({ order, board, canApprove }: { order: Order; board: Board;
   return (
     <div className="grid gap-3 border-t p-3">
       {order.reason && <p className="text-sm"><span className="font-medium">Why:</span> {order.reason}</p>}
+      {order.notes && <p className="text-sm whitespace-pre-line"><span className="font-medium">Notes:</span> {order.notes}</p>}
       <div className="flex flex-wrap gap-2">
         {order.url && (
           <Button asChild size="sm" variant="outline">
@@ -907,11 +933,15 @@ function ApprovalsTab({ board }: { board: Board }) {
                   <PriorityBadge order={order} />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {[order.vendor || "No vendor", estimate > 0 ? money(estimate) : "no price", category?.name ?? "no category", board.names[order.requestedByProfileId]]
+                  {[order.vendor || "No vendor", estimate > 0 ? money(estimate) : "no price", category?.name ?? "no category", requesterName(board, order)]
                     .join(" · ")}
                   {order.needBy ? ` · need by ${shortDate(order.needBy)}` : ""}
                 </p>
                 {order.reason && <p className="mt-1 text-sm">{order.reason}</p>}
+                {order.notes && <p className="mt-1 text-sm text-muted-foreground whitespace-pre-line">{order.notes}</p>}
+                <div className="mt-1">
+                  <OrderFlags order={order} />
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2 pl-8">
@@ -1413,7 +1443,7 @@ function exportCsv(board: Board, teamNumber: string) {
     board.categories.find((category) => category._id === order.budgetCategoryId)?.name ?? "",
     orderPriorityLabels[order.priority ?? "normal"],
     order.needBy ? new Date(order.needBy).toISOString().slice(0, 10) : "",
-    board.names[order.requestedByProfileId] ?? "",
+    requesterName(board, order),
     order.url,
     order.reason,
   ]);

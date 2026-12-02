@@ -237,12 +237,17 @@ high 20 mΩ, charged ≥ 95%) live in `convex/lib/batteryDomain.ts`.
 Every change is in the request's **History**. The data lives in `orderRequests`, `orderEvents`,
 `orderBudgetCategories`, `orderVendors` and `purchaseOrders`; shared rules are in `convex/lib/orderDomain.ts`.
 
-Slack (optional): set `SLACK_ORDERS_CHANNEL_ID` to a mentor channel the app is in. New requests post there
-with **Approve** / **Deny** buttons (only mentors with a trusted Slack link can decide), and requesters get a DM
-when their request is approved, denied, ordered and delivered.
+Students can also keep using the #purchase-requests Slack form: its **Send to Dolphin Apps** workflow step saves
+each submission here and posts a read-only status card in the channel (setup in `slack/README.md`).
+
+Slack (optional): set `SLACK_ORDERS_CHANNEL_ID` to the private mentor channel (#purchase-approvals). New requests
+post there with **Approve** / **Deny** buttons (only mentors with a trusted Slack link can decide). Set
+`SLACK_PURCHASE_REQUESTS_CHANNEL_ID` to #purchase-requests so every request, including website ones, gets a
+read-only status card there. Students get no DMs about purchases.
 
 ```bash
-bunx convex env set SLACK_ORDERS_CHANNEL_ID "C0123456789"   # add --prod for production
+bunx convex env set SLACK_ORDERS_CHANNEL_ID "C0123456789"            # #purchase-approvals; add --prod for production
+bunx convex env set SLACK_PURCHASE_REQUESTS_CHANNEL_ID "C0730Q4BMU1" # #purchase-requests
 ```
 
 ## Authentication and Roles
@@ -300,7 +305,7 @@ convex/
   shopAttendance.ts Shop sessions, attendance, reports, and events
   parts.ts       Robot part records and lifecycle events
   orderRequests.ts  Order requests, approvals, carts, deliveries, budgets
-  orderSlack.ts  Order approval buttons and DMs in Slack
+  orderSlack.ts  Purchase approval buttons, #purchase-requests cards, workflow step
   orderLookup.ts Product link lookup (name, price, SKU)
 
 src/

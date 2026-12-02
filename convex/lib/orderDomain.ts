@@ -246,6 +246,8 @@ export type ProductLookup = {
   vendor?: string;
   /** A one-line note to show under the link box. */
   message: string;
+  /** The page sells several options and the link doesn't say which, so the price is a guess. */
+  priceIsGuess?: boolean;
 };
 
 function parsePrice(value: unknown) {
@@ -294,11 +296,14 @@ export function parseShopifyProduct(json: ShopifyProduct, variantId?: string): O
   const optionTitle =
     variant?.title && variant.title !== "Default Title" && variants.length > 1 ? ` (${variant.title})` : "";
 
+  const prices = new Set(variants.map((item) => item.price));
+
   return {
     found: true,
     itemName: `${product.title}${optionTitle}`.slice(0, 200),
     unitPrice: parsePrice(variant?.price),
     sku: variant?.sku?.trim() || undefined,
+    priceIsGuess: !variantId && prices.size > 1 ? true : undefined,
   };
 }
 
@@ -421,3 +426,33 @@ export function isLookupAllowed(url: string) {
     return false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// The #purchase-requests Slack form
+// ---------------------------------------------------------------------------
+
+/** "5199", "Team 9271", "9199 (B team)" → which Dolphin Apps team's season gets it. 9199 shares 5199's budget. */
+export function teamForWorkflow(team: string): "5199" | "9271" {
+  return /9271/.test(team) ? "9271" : "5199";
+}
+
+/** Parses the form's quantity ("2", " 3 ", "2 packs", "") into a whole number, or null. */
+export function quantityFromForm(value: string) {
+  const match = value.match(/\d+/);
+  const parsed = match ? Number.parseInt(match[0], 10) : Number.NaN;
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 10000 ? parsed : null;
+}
+
+/** First http(s) link in the form's link field. Bare "mcmaster.com/8978K301/" gets https:// added. */
+export function linkFromForm(value: string) {
+  const text = value.trim();
+  const full = text.match(/https?:\/\/[^\s<>|]+/i)?.[0];
+
+  if (full) {
+    return full;
+  }
+
+  const bare = text.match(/^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/\S*$/i)?.[0];
+  return bare ? `https://${bare}` : "";
+}
+

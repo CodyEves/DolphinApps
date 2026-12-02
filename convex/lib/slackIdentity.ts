@@ -1,4 +1,4 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 /**
@@ -60,9 +60,12 @@ export async function upsertSlackLink(
       ...(movedAccounts ? { trustedForStaffSignIn: false } : {}),
       updatedAt: now,
     });
+    await claimSlackRequests(ctx, args.slackUserId, args.profile._id);
 
     return existingBySlack._id;
   }
+
+  await claimSlackRequests(ctx, args.slackUserId, args.profile._id);
 
   return await ctx.db.insert("slackAccountLinks", {
     slackUserId: args.slackUserId,
@@ -140,4 +143,18 @@ export async function resolveSlackSignIn(ctx: MutationCtx, profile: SlackOidcPro
   });
 
   return dolphinProfile.userId;
+}
+
+/** When a student links Slack to Dolphin Apps, their earlier Slack-form requests become theirs. */
+export async function claimSlackRequests(ctx: MutationCtx, slackUserId: string, profileId: Id<"profiles">) {
+  const orphans = await ctx.db
+    .query("orderRequests")
+    .withIndex("by_requesterSlackUserId", (q) => q.eq("requesterSlackUserId", slackUserId))
+    .take(200);
+
+  for (const order of orphans) {
+    if (order.requestedByProfileId === null) {
+      await ctx.db.patch(order._id, { requestedByProfileId: profileId });
+    }
+  }
 }

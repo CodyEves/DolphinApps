@@ -18,6 +18,7 @@ All Slack traffic goes to Convex HTTP actions. There is no extra server.
 | Sign in with Slack (OIDC) | `/api/auth/callback/slack` | `convex/auth.ts`, `convex/lib/slackIdentity.ts` |
 | Home tab content | (none) | `convex/slackHome.ts` |
 | Order Approve / Deny buttons | `/slack/interactions` | `convex/orderSlack.ts` |
+| "Send to Dolphin Apps" workflow step | `/slack/events` (`function_executed`) | `convex/orderSlack.ts` |
 | Link backfill | (CLI / dashboard) | `convex/slackAdmin.ts` |
 
 ## Your existing links carry over
@@ -164,19 +165,60 @@ The Home tab shows the 5199 fleet to everyone with the same four buttons.
 2. Deploy Convex (`bun run deploy:convex`).
 3. Optional: post every into/out/analyzer log to a channel. Invite the app to it, then set `SLACK_BATTERY_CHANNEL_ID`.
 
-## Order approvals
+## Purchase approvals (mentors only)
 
-New order requests can post to a mentor channel with **Approve** and **Deny** buttons.
+New purchase requests post to a private mentor channel, **#purchase-approvals**, with **Approve** and **Deny**
+buttons. Students never see these buttons.
 
-1. Create or pick a private channel (for example `#orders`) and invite the app: `/invite @Dolphin Apps`.
+1. Create a private channel (for example `#purchase-approvals`) and invite the app: `/invite @Dolphin Apps`.
 2. Set its ID: `bunx convex env set SLACK_ORDERS_CHANNEL_ID "C0123456789"` (add `--prod` for production).
-3. Deploy Convex. No manifest change or reinstall is needed: it uses the same interactivity URL and scopes.
+3. Set the student-facing channel too: `bunx convex env set SLACK_PURCHASE_REQUESTS_CHANNEL_ID "C0730Q4BMU1"`
+   so requests made on the website also get a card in #purchase-requests.
 
-- **Approve** approves it right away. **Deny** opens a short form for the reason, which the requester sees.
+- **Approve** approves it right away. **Deny** opens a short form for the reason.
 - The message updates to show who decided. Only staff with a **trusted** Slack link (step 6 above) can decide.
-- Requesters get a DM when their request is approved, denied, ordered (Mark placed) and delivered.
+- Students get **no DMs**. Everything they see is the card in #purchase-requests (below).
 
 If `SLACK_ORDERS_CHANNEL_ID` isn't set, nothing posts; approvals still work on the website.
+
+## #purchase-requests workflow ("Send to Dolphin Apps" step)
+
+Students keep using the bookmarked purchase request form in #purchase-requests. A custom workflow step,
+**Send to Dolphin Apps**, saves each submission as an Orders request and posts a **read-only** card in the channel:
+the request, its status, a link, and "Questions? Reply in this thread". There are no approve buttons on it.
+Mentors approve in #purchase-approvals (`SLACK_ORDERS_CHANNEL_ID`) or on the website.
+
+What happens to each submission:
+
+- The team on the form picks the season: `9271` goes to 9271; `5199` and `9199` (B-team) go to 5199's budget.
+- A blank or non-numeric quantity becomes 1, and a missing or non-link "link" is flagged for the mentor.
+  A description typed into Part Number ("2 pack") is moved to the notes. McMaster part numbers come from the link.
+- The link is looked up for vendor, price and SKU (skipped when the page sells several options and the link
+  doesn't say which one).
+- The card updates as the request is approved, denied (with the reason), ordered and delivered. A denial or
+  an arrival also gets a thread reply that tags the requester. Students get no DMs about purchases.
+- Students don't need a Dolphin Apps account to request. When they sign in with Slack later, their earlier
+  requests become theirs.
+
+### Setup (once)
+
+1. **App settings → App Manifest:** paste `slack/manifest.json` and save. It adds the `send_purchase_request`
+   step, the `function_executed` event, `function_runtime: remote`, `org_deploy_enabled: true` (Slack requires
+   apps with workflow steps to be org-ready) and the `chat:write.public` scope (to post in #purchase-requests
+   without being invited). Reinstall the app when Slack asks.
+2. **Deploy Convex** so `/slack/events` knows the new step.
+3. **Workflow Builder → the purchase request workflow → Edit:**
+   - Keep the form step.
+   - Add a step: search **Dolphin Apps → Send to Dolphin Apps**. Fill each input with the form's answer
+     (insert variable): Requested by = *Person who used this workflow*, Team, Item, Part number, Quantity,
+     Link, Notes. Set **Post in channel** to #purchase-requests.
+   - Delete the old "Send a message to #purchase-requests" step (otherwise each request is posted twice).
+   - Publish.
+4. Submit a test request. You should see the card in #purchase-requests, and an Approve/Deny card in
+   #purchase-approvals.
+
+If the step fails, Workflow Builder shows the step's error (for example "There's no active 9271 season in Dolphin
+Apps"). Convex logs show the details.
 
 ## How Sign in with Slack decides who you are
 
