@@ -48,20 +48,20 @@ export function mustPlaceToday(
 // Vendors
 // ---------------------------------------------------------------------------
 
-type KnownVendor = { name: string; hosts: string[] };
+type KnownVendor = { name: string; hosts: string[]; aliases?: string[] };
 
 /** Common FRC vendors, matched by the link's host name. */
 export const knownVendors: KnownVendor[] = [
-  { name: "REV Robotics", hosts: ["revrobotics.com"] },
-  { name: "WCP", hosts: ["wcproducts.com"] },
+  { name: "REV Robotics", hosts: ["revrobotics.com"], aliases: ["REV"] },
+  { name: "WCP", hosts: ["wcproducts.com"], aliases: ["West Coast Products", "West Coast"] },
   { name: "AndyMark", hosts: ["andymark.com"] },
-  { name: "The Thrifty Bot", hosts: ["thethriftybot.com"] },
-  { name: "CTRE", hosts: ["ctr-electronics.com"] },
-  { name: "Swerve Drive Specialties", hosts: ["swervedrivespecialties.com"] },
-  { name: "McMaster-Carr", hosts: ["mcmaster.com"] },
+  { name: "The Thrifty Bot", hosts: ["thethriftybot.com"], aliases: ["Thrifty Bot", "TTB"] },
+  { name: "CTRE", hosts: ["ctr-electronics.com"], aliases: ["CTR Electronics", "Cross The Road Electronics"] },
+  { name: "Swerve Drive Specialties", hosts: ["swervedrivespecialties.com"], aliases: ["SDS"] },
+  { name: "McMaster-Carr", hosts: ["mcmaster.com"], aliases: ["McMaster", "McMaster Carr"] },
   { name: "Amazon", hosts: ["amazon.com", "a.co", "amzn.to"] },
   { name: "DigiKey", hosts: ["digikey.com"] },
-  { name: "VEXpro", hosts: ["vexrobotics.com"] },
+  { name: "VEXpro", hosts: ["vexrobotics.com"], aliases: ["VEX", "VEX Robotics"] },
   { name: "goBILDA", hosts: ["gobilda.com"] },
   { name: "Redux Robotics", hosts: ["reduxrobotics.com"] },
   { name: "Limelight", hosts: ["limelightvision.io"] },
@@ -91,6 +91,19 @@ export function vendorFromUrl(url: string) {
   );
 
   return match?.name ?? "";
+}
+
+/** "West Coast Products" → "WCP", so the form's dropdown and a pasted link land in the same cart. */
+export function canonicalVendorName(name: string) {
+  const squash = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const key = squash(name);
+
+  if (!key) {
+    return "";
+  }
+
+  const match = knownVendors.find((vendor) => [vendor.name, ...(vendor.aliases ?? [])].some((alias) => squash(alias) === key));
+  return match?.name ?? name.trim();
 }
 
 /** Cart key: vendors group case- and space-insensitively ("wcp " and "WCP" share a cart). */
@@ -368,13 +381,17 @@ export function parseProductHtml(html: string): Omit<ProductLookup, "message" | 
 
   if (product) {
     const offersValue = product.offers;
-    const offers = (Array.isArray(offersValue) ? offersValue[0] : offersValue) as JsonLdNode | undefined;
+    const offerList = (Array.isArray(offersValue) ? offersValue : offersValue ? [offersValue] : []) as JsonLdNode[];
+    const offers = offerList[0];
     const price = parsePrice(offers?.price ?? offers?.lowPrice);
     const name = typeof product.name === "string" ? decodeEntities(product.name) : undefined;
     const sku = typeof product.sku === "string" ? product.sku.trim() : undefined;
+    // Several prices (sizes, lengths) or a price range: the first one is only a guess.
+    const prices = new Set(offerList.map((offer) => String(offer.price ?? offer.lowPrice)));
+    const priceIsGuess = prices.size > 1 || (offers?.lowPrice !== undefined && offers?.highPrice !== offers?.lowPrice) ? true : undefined;
 
     if (name) {
-      return { found: true, itemName: name.slice(0, 200), unitPrice: price, sku: sku || undefined };
+      return { found: true, itemName: name.slice(0, 200), unitPrice: price, sku: sku || undefined, priceIsGuess };
     }
   }
 
@@ -456,3 +473,9 @@ export function linkFromForm(value: string) {
   return bare ? `https://${bare}` : "";
 }
 
+
+/** "$12.50", "12.5", "" → 12.5 or undefined. */
+export function priceFromForm(value: string) {
+  const parsed = Number.parseFloat(value.replace(/[^0-9.]/g, ""));
+  return Number.isFinite(parsed) && parsed > 0 && parsed < 100000 ? roundCents(parsed) : undefined;
+}

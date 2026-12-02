@@ -14,9 +14,11 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { canApproveOrders, requireActiveProfile, requireProfile, requireSeasonAccess } from "./lib/authz";
 import {
+  canonicalVendorName,
   linkFromForm,
   lineEstimate,
   mcmasterPartNumberFromUrl,
+  priceFromForm,
   quantityFromForm,
   roundCents,
   shippingLooksMissing,
@@ -1084,6 +1086,9 @@ export const createFromWorkflow = internalMutation({
     quantity: v.string(),
     link: v.string(),
     notes: v.string(),
+    /** Form's Vendor dropdown and Cost per Item (both optional; empty strings when missing). */
+    vendor: v.optional(v.string()),
+    costPerItem: v.optional(v.string()),
     /** Where to post the read-only card (#purchase-requests). Empty: don't post one. */
     postChannel: v.string(),
   },
@@ -1132,6 +1137,8 @@ export const createFromWorkflow = internalMutation({
       .filter(Boolean)
       .join("\n");
 
+    // "Other" / "N/A" in the Vendor dropdown means the link decides.
+    const formVendor = /^(other|n\/?a|none|-)?$/i.test((args.vendor ?? "").trim()) ? "" : canonicalVendorName(clean(args.vendor ?? "", 100));
     const link = await slackLinkForSlackUser(ctx, args.requesterSlackUserId);
     const requester = link ? await ctx.db.get(link.profileId) : null;
     const now = Date.now();
@@ -1141,9 +1148,10 @@ export const createFromWorkflow = internalMutation({
       subsystemId: null,
       partId: null,
       itemName,
-      vendor: vendorFromUrl(url),
+      vendor: formVendor || vendorFromUrl(url),
       url,
       quantity: quantity ?? 1,
+      unitPrice: priceFromForm(args.costPerItem ?? ""),
       estimatedCost: null,
       reason: "",
       notes: clean(notes),

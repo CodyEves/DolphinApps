@@ -252,7 +252,7 @@ export const postPublicCard = internalAction({
   },
 });
 
-/** Re-render the public card after the link lookup filled in vendor or price. */
+/** Re-render both cards after the link lookup filled in vendor or price. */
 export const refreshCard = internalAction({
   args: { orderRequestId: v.id("orderRequests") },
   handler: async (ctx, args) => {
@@ -262,8 +262,23 @@ export const refreshCard = internalAction({
 
     const order = await details(ctx, args.orderRequestId);
 
-    if (order) {
-      await refreshPublicCard(order);
+    if (!order) {
+      return;
+    }
+
+    await refreshPublicCard(order);
+
+    if (order.slackChannelId && order.slackMessageTs) {
+      const updated = await slackApi("chat.update", {
+        channel: order.slackChannelId,
+        ts: order.slackMessageTs,
+        text: `Order request from ${order.requesterName}: ${order.quantity} × ${order.itemName}`,
+        blocks: approvalBlocks(order),
+      });
+
+      if (!updated.ok) {
+        console.error("chat.update (order) failed", updated.error);
+      }
     }
   },
 });
@@ -643,6 +658,8 @@ export async function handleWorkflowStep(ctx: ActionCtx, event: FunctionExecuted
         quantity: inputText(inputs, "quantity"),
         link: inputText(inputs, "link"),
         notes: inputText(inputs, "notes"),
+        vendor: inputText(inputs, "vendor"),
+        costPerItem: inputText(inputs, "cost_per_item"),
         postChannel: channel,
       },
     );

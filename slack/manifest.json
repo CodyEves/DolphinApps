@@ -83,6 +83,18 @@
           "description": "What it's for",
           "is_required": false
         },
+        "vendor": {
+          "type": "string",
+          "title": "Vendor",
+          "description": "Vendor from the form (optional; the link is used if blank)",
+          "is_required": false
+        },
+        "cost_per_item": {
+          "type": "string",
+          "title": "Cost per item",
+          "description": "Price for one, from the form (optional)",
+          "is_required": false
+        },
         "post_channel": {
           "type": "slack#/types/channel_id",
           "title": "Post in channel",
