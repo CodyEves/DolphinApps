@@ -26,12 +26,10 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  canAdvanceOrders,
   canApproveParts,
   canManageAdmin,
   nextPartNumberPreview,
   orderStatusLabel,
-  orderStatuses,
   partStatusLabel,
   partStatuses,
   priorities,
@@ -58,9 +56,9 @@ type ActiveContext = {
   season: Doc<"seasons"> | null;
 };
 
-type ReadyActiveContext = ActiveContext & { profile: Doc<"profiles"> };
+export type ReadyActiveContext = ActiveContext & { profile: Doc<"profiles"> };
 
-type OverviewData = {
+export type OverviewData = {
   profile: Doc<"profiles">;
   season: Doc<"seasons"> | null;
   subsystems: Doc<"subsystems">[];
@@ -106,7 +104,7 @@ function useActiveContext(teamNumber: "5199" | "9271", canLoad: boolean) {
     | undefined;
 }
 
-function PageHeader({
+export function PageHeader({
   title,
   description,
   action,
@@ -126,7 +124,7 @@ function LoadingState() {
   );
 }
 
-function EmptyState({ children }: { children: React.ReactNode }) {
+export function EmptyState({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
       {children}
@@ -237,7 +235,7 @@ function SetupSeasonCallout({
   );
 }
 
-function RequireSeason({
+export function RequireSeason({
   children,
 }: {
   children: (
@@ -368,7 +366,7 @@ export function DashboardRoute() {
       {(overview) => {
         const activeParts = overview.parts.filter((part) => part.status !== "deprecated");
         const openOrders = overview.orders.filter(
-          (order) => order.status !== "delivered" && order.status !== "canceled",
+          (order) => order.status !== "delivered" && order.status !== "canceled" && order.status !== "denied",
         );
 
         return (
@@ -1826,100 +1824,6 @@ export function TransmissionsRoute() {
                 </section>
               ))}
               {overview.transmissions.length === 0 && <EmptyState>No transmissions have been added.</EmptyState>}
-            </div>
-          </>
-        );
-      }}
-    </RequireSeason>
-  );
-}
-
-export function OrdersRoute() {
-  const submit = useMutation(api.orderRequests.submit);
-  const updateStatus = useMutation(api.orderRequests.updateStatus);
-  const { effectiveRoleView } = useUiStore();
-
-  return (
-    <RequireSeason>
-      {(overview, active) => {
-        const effectiveRole = resolveEffectiveRole(
-          active.profile.role,
-          effectiveRoleView,
-        );
-
-        async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-          event.preventDefault();
-          const formData = new FormData(event.currentTarget);
-
-          try {
-            await submit({
-              seasonId: active.season!._id,
-              subsystemId: overview.subsystems[0]?._id ?? null,
-              partId: null,
-              itemName: String(formData.get("itemName") ?? ""),
-              vendor: String(formData.get("vendor") ?? ""),
-              url: String(formData.get("url") ?? ""),
-              quantity: Number(formData.get("quantity") ?? 1),
-              estimatedCost: Number(formData.get("estimatedCost") || 0) || null,
-              reason: String(formData.get("reason") ?? ""),
-              notes: "",
-            });
-            event.currentTarget.reset();
-            toast.success("Order request submitted");
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not submit order");
-          }
-        }
-
-        async function advance(orderRequestId: Id<"orderRequests">, status: OrderStatus, notes: string) {
-          try {
-            await updateStatus({ orderRequestId, status, notes });
-            toast.success("Order updated");
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Order update failed");
-          }
-        }
-
-        return (
-          <>
-            <PageHeader title="Orders" description="Student requests tracked from requested to delivered." />
-            <form className="mb-4 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5" onSubmit={handleSubmit}>
-              <Input name="itemName" placeholder="Item name" required />
-              <Input name="vendor" placeholder="Vendor" />
-              <Input name="url" type="url" placeholder="Product URL" />
-              <Input name="quantity" type="number" min={1} defaultValue={1} required />
-              <Input name="estimatedCost" type="number" min={0} step="0.01" placeholder="Est. cost" />
-              <Textarea name="reason" placeholder="Why do we need this?" className="sm:col-span-2 lg:col-span-4" />
-              <Button type="submit">
-                <ShoppingCartIcon data-icon="inline-start" aria-hidden="true" />
-                Request
-              </Button>
-            </form>
-            <div className="grid gap-3">
-              {overview.orders.map((order) => (
-                <div key={order._id} className="rounded-lg border bg-card p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-semibold">{order.itemName}</h2>
-                      <p className="text-sm text-muted-foreground">
-                        {order.vendor || "No vendor"} / Qty {order.quantity}
-                      </p>
-                    </div>
-                    <StatusPill status={order.status} />
-                  </div>
-                  <p className="mt-2 text-sm text-muted-foreground">{order.reason}</p>
-                  {canAdvanceOrders(effectiveRole) && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {orderStatuses.filter((status) => status !== order.status).map((status) => (
-                        <Button key={status} size="sm" variant="outline" onClick={() => advance(order._id, status, order.notes)}>
-                          {orderStatusLabel(status)}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-              {overview.orders.length === 0 && <EmptyState>No order requests yet.</EmptyState>}
             </div>
           </>
         );

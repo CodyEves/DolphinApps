@@ -13,7 +13,8 @@ Dolphin Apps is the shared operations suite for robotics teams. It combines stud
 - Shop attendance with live sessions, check-in codes, event attendance, corrections, reports, and Slack linking
 - Slack app: Sign in with Slack, a Home tab with shop sign-in/out, hours, leaderboard, and sign-offs (setup: `slack/README.md`)
 - Battery tracking: which battery ran which match, Battery Beak readings, analyzer runs, and lifetime full cycles (web + `/battery` in Slack)
-- Robot parts workspace with part numbers, BOMs, manufacturing status, transmissions, and order requests
+- Robot parts workspace with part numbers, BOMs, manufacturing status, and transmissions
+- Orders: paste-a-link part requests, mentor approvals (web or Slack), one cart per vendor with free-shipping hints, "Mark placed" with real costs, deliveries, and season budgets
 - Mentor dashboard for team learning progress, missing work, pending reviews, and student next actions
 - Admin tools for users, learning content, badge definitions, reviews, and progress resets
 - Admin-provisioned username/password accounts with one-time setup and reset links
@@ -107,6 +108,7 @@ bun run preview
 | `/badges/awards` | Admin badge award records |
 | `/parts` | Robot parts workspace |
 | `/parts/dashboard` | Parts, fab, order, and transmission overview |
+| `/parts/orders` | Orders: requests, new request, approvals, vendor carts, deliveries, budget (`?tab=` picks one) |
 | `/batteries` | Battery fleet status, logging, CSV export (no sign-in to view) |
 | `/batteries/:batteryId` | One battery: last analyzer run, IR trend, full history |
 | `/interviews` | Interview scheduling board for mentors (no sign-in: mentor link `#key=` from `INTERVIEW_KEY`, or a mentor account) |
@@ -212,6 +214,37 @@ Then set nicknames from each battery's **Edit battery** button, and use **Adjust
 to enter each battery's history from before the app. Health thresholds (IR watch 15 mΩ,
 high 20 mΩ, charged ≥ 95%) live in `convex/lib/batteryDomain.ts`.
 
+## Orders
+
+`/parts/orders` replaces the order spreadsheet. A request goes
+**requested → approved → ordered → delivered**, or denied (with a reason the requester sees), or canceled.
+
+- **New request:** paste a product link. Shopify stores (WCP, AndyMark, The Thrifty Bot, SDS and most FRC
+  vendors) fill in the name, price and SKU; other pages are read from their JSON-LD/Open Graph tags. Amazon,
+  McMaster and DigiKey block lookups, so students type those in. McMaster part numbers are pulled from the link.
+  Each request has a priority (Blocking / High / Normal / Nice to have), an optional need-by date and a budget category.
+- **Approvals** (mentors): approve one or many, or deny with a reason. Also works from Slack (below).
+- **Carts** (mentors): approved parts grouped by vendor, "Place today" first (Blocking, or needed within 2 days),
+  with the gap to the vendor's free shipping. **Copy list** copies the cart; on McMaster it copies
+  `partnumber,quantity` lines for McMaster's paste box. **Mark placed** records the real items total, shipping
+  and tax and splits it across the lines by their estimates, so budgets show what was really spent. If shipping
+  is $0 but the cart is under the vendor's free shipping, it asks you to confirm first.
+  **Vendor details** stores free shipping, minimum order and tips per vendor (shared by both teams).
+- **Deliveries:** anyone marks parts received (a smaller number records a partial delivery). Mentors add tracking,
+  mark backordered, or send a line back to its cart if it wasn't really ordered.
+- **Budget:** categories per season with spent / committed / pending / left, and a CSV export.
+
+Every change is in the request's **History**. The data lives in `orderRequests`, `orderEvents`,
+`orderBudgetCategories`, `orderVendors` and `purchaseOrders`; shared rules are in `convex/lib/orderDomain.ts`.
+
+Slack (optional): set `SLACK_ORDERS_CHANNEL_ID` to a mentor channel the app is in. New requests post there
+with **Approve** / **Deny** buttons (only mentors with a trusted Slack link can decide), and requesters get a DM
+when their request is approved, denied, ordered and delivered.
+
+```bash
+bunx convex env set SLACK_ORDERS_CHANNEL_ID "C0123456789"   # add --prod for production
+```
+
 ## Authentication and Roles
 
 Accounts are provisioned by admins instead of open public sign-up. Admins create
@@ -266,6 +299,9 @@ convex/
   adminLms.ts    Admin progress and review functions
   shopAttendance.ts Shop sessions, attendance, reports, and events
   parts.ts       Robot part records and lifecycle events
+  orderRequests.ts  Order requests, approvals, carts, deliveries, budgets
+  orderSlack.ts  Order approval buttons and DMs in Slack
+  orderLookup.ts Product link lookup (name, price, SKU)
 
 src/
   components/    App shell and shared UI components

@@ -139,7 +139,7 @@ const PartsTransmissionsPage = lazy(() =>
   import("@/pages/parts-app").then((module) => ({ default: module.TransmissionsRoute })),
 );
 const PartsOrdersPage = lazy(() =>
-  import("@/pages/parts-app").then((module) => ({ default: module.OrdersRoute })),
+  import("@/pages/orders-app").then((module) => ({ default: module.OrdersPage })),
 );
 const PartsAdminPage = lazy(() =>
   import("@/pages/parts-app").then((module) => ({ default: module.AdminRoute })),

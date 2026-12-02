@@ -168,6 +168,28 @@ export const orderStatusValidator = v.union(
   v.literal("backordered"),
   v.literal("delivered"),
   v.literal("canceled"),
+  v.literal("denied"),
+);
+
+/** How urgent an order request is. "blocking" means the build is stopped without it. */
+export const orderPriorityValidator = v.union(
+  v.literal("blocking"),
+  v.literal("high"),
+  v.literal("normal"),
+  v.literal("niceToHave"),
+);
+
+export const orderEventKindValidator = v.union(
+  v.literal("requested"),
+  v.literal("edited"),
+  v.literal("approved"),
+  v.literal("denied"),
+  v.literal("canceled"),
+  v.literal("placed"),
+  v.literal("backordered"),
+  v.literal("sentBackToCart"),
+  v.literal("received"),
+  v.literal("statusChanged"),
 );
 
 export const shopSessionStatusValidator = v.union(v.literal("active"), v.literal("closed"));

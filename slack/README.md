@@ -17,6 +17,7 @@ All Slack traffic goes to Convex HTTP actions. There is no extra server.
 | Buttons + modals | `/slack/interactions` | `convex/slackEvents.ts` |
 | Sign in with Slack (OIDC) | `/api/auth/callback/slack` | `convex/auth.ts`, `convex/lib/slackIdentity.ts` |
 | Home tab content | (none) | `convex/slackHome.ts` |
+| Order Approve / Deny buttons | `/slack/interactions` | `convex/orderSlack.ts` |
 | Link backfill | (CLI / dashboard) | `convex/slackAdmin.ts` |
 
 ## Your existing links carry over
@@ -162,6 +163,20 @@ The Home tab shows the 5199 fleet to everyone with the same four buttons.
 1. Re-apply `slack/manifest.json` (it adds the `/battery` command; no new scopes, so no reinstall should be needed).
 2. Deploy Convex (`bun run deploy:convex`).
 3. Optional: post every into/out/analyzer log to a channel. Invite the app to it, then set `SLACK_BATTERY_CHANNEL_ID`.
+
+## Order approvals
+
+New order requests can post to a mentor channel with **Approve** and **Deny** buttons.
+
+1. Create or pick a private channel (for example `#orders`) and invite the app: `/invite @Dolphin Apps`.
+2. Set its ID: `bunx convex env set SLACK_ORDERS_CHANNEL_ID "C0123456789"` (add `--prod` for production).
+3. Deploy Convex. No manifest change or reinstall is needed: it uses the same interactivity URL and scopes.
+
+- **Approve** approves it right away. **Deny** opens a short form for the reason, which the requester sees.
+- The message updates to show who decided. Only staff with a **trusted** Slack link (step 6 above) can decide.
+- Requesters get a DM when their request is approved, denied, ordered (Mark placed) and delivered.
+
+If `SLACK_ORDERS_CHANNEL_ID` isn't set, nothing posts; approvals still work on the website.
 
 ## How Sign in with Slack decides who you are
 

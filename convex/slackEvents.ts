@@ -3,6 +3,7 @@ import { httpAction } from "./_generated/server";
 import { friendlyAttendanceError, jsonResponse, slackApi, verifySlackRequest } from "./lib/slack";
 import { ACTION_CORRECTION_APPROVE, ACTION_CORRECTION_DENY } from "./attendanceCorrections";
 import { handleBatteryInteraction, type BatteryInteractionPayload } from "./batterySlack";
+import { handleOrderInteraction, type OrderInteractionPayload } from "./orderSlack";
 import {
   ACTION_FIX_TIME,
   ACTION_HOME_REFRESH,
@@ -143,6 +144,13 @@ export const slackInteractions = httpAction(async (ctx, request) => {
 
   if (batteryResponse) {
     return batteryResponse;
+  }
+
+  // Order approval buttons and the deny form live in convex/orderSlack.ts.
+  const orderResponse = await handleOrderInteraction(ctx, payload as OrderInteractionPayload);
+
+  if (orderResponse) {
+    return orderResponse;
   }
 
   // ---- Button clicks ---------------------------------------------------

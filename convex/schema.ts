@@ -16,6 +16,8 @@ import {
   credentialLinkPurposeValidator,
   lessonResourceTypeValidator,
   lessonTypeValidator,
+  orderEventKindValidator,
+  orderPriorityValidator,
   orderStatusValidator,
   partEventTypeValidator,
   partKindValidator,
@@ -572,10 +574,72 @@ export default defineSchema({
     orderedAt: v.union(v.number(), v.null()),
     deliveredAt: v.union(v.number(), v.null()),
     notes: v.string(),
+    // Added for the Orders rebuild. All optional so older requests still load.
+    priority: v.optional(orderPriorityValidator),
+    needBy: v.optional(v.number()),
+    /** Vendor part number (McMaster's goes into its paste-an-order box). */
+    sku: v.optional(v.string()),
+    /** Estimated price for one. Older requests used estimatedCost as a total. */
+    unitPrice: v.optional(v.number()),
+    budgetCategoryId: v.optional(v.id("orderBudgetCategories")),
+    denialReason: v.optional(v.string()),
+    deniedByProfileId: v.optional(v.id("profiles")),
+    purchaseOrderId: v.optional(v.id("purchaseOrders")),
+    /** This line's share of the placed order's real total (items + shipping + tax). */
+    actualCost: v.optional(v.number()),
+    receivedQuantity: v.optional(v.number()),
+    receivedByProfileId: v.optional(v.id("profiles")),
+    slackChannelId: v.optional(v.string()),
+    slackMessageTs: v.optional(v.string()),
+    updatedAt: v.optional(v.number()),
   })
     .index("by_seasonId", ["seasonId"])
     .index("by_seasonId_and_status", ["seasonId", "status"])
-    .index("by_requestedByProfileId", ["requestedByProfileId"]),
+    .index("by_requestedByProfileId", ["requestedByProfileId"])
+    .index("by_purchaseOrderId", ["purchaseOrderId"]),
+
+  /** Every change to an order request, newest last. Shown as its History. */
+  orderEvents: defineTable({
+    orderRequestId: v.id("orderRequests"),
+    kind: orderEventKindValidator,
+    profileId: v.union(v.id("profiles"), v.null()),
+    note: v.string(),
+    occurredAt: v.number(),
+  }).index("by_orderRequestId_and_occurredAt", ["orderRequestId", "occurredAt"]),
+
+  /** Budget buckets for one robot season ("Drivetrain", "Electrical", "Tools"). */
+  orderBudgetCategories: defineTable({
+    seasonId: v.id("seasons"),
+    name: v.string(),
+    budget: v.number(),
+    sortOrder: v.number(),
+    isActive: v.boolean(),
+  }).index("by_seasonId_and_sortOrder", ["seasonId", "sortOrder"]),
+
+  /** What mentors know about each vendor: free shipping, minimums, cutoffs. Shared by both teams. */
+  orderVendors: defineTable({
+    name: v.string(),
+    /** vendorKey(name), for matching carts to vendors. */
+    key: v.string(),
+    freeShippingThreshold: v.optional(v.number()),
+    minimumOrder: v.optional(v.number()),
+    notes: v.string(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  /** One placed order on a vendor's site: the requests in it and what it really cost. */
+  purchaseOrders: defineTable({
+    seasonId: v.id("seasons"),
+    vendor: v.string(),
+    itemsTotal: v.number(),
+    shipping: v.number(),
+    tax: v.number(),
+    total: v.number(),
+    trackingNumber: v.string(),
+    notes: v.string(),
+    placedByProfileId: v.id("profiles"),
+    placedAt: v.number(),
+  }).index("by_seasonId_and_placedAt", ["seasonId", "placedAt"]),
   websiteEdits: defineTable({
     pagePath: v.string(),
     targetKey: v.string(),

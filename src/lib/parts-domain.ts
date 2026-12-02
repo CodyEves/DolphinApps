@@ -17,6 +17,7 @@ export const orderStatuses = [
   "backordered",
   "delivered",
   "canceled",
+  "denied",
 ] as const;
 
 export const priorities = ["low", "normal", "high", "critical"] as const;
@@ -71,6 +72,7 @@ export function orderStatusLabel(status: OrderStatus) {
     backordered: "Backordered",
     delivered: "Delivered",
     canceled: "Canceled",
+    denied: "Denied",
   };
 
   return labels[status];
