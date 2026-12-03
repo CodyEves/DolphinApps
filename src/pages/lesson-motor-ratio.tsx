@@ -336,8 +336,8 @@ function ChapterLimit() {
   return (
     <>
       <P>
-        FIRST has announced a motor limit for 2027. Every motor on the robot now has to earn its place, so mechanisms that used two motors
-        may get one. With half the torque available you have two choices: more reduction, which costs speed, or a stronger motor.
+        For 2027, FIRST limits robots to 18 motors. A swerve drive alone uses 8, so every other motor has to earn its place, and
+        mechanisms that used two motors may get one. With half the torque available you have two choices: more reduction, which costs speed, or a stronger motor.
       </P>
       <P>
         Your challenge: an elevator has to lift 6 kg 1.0 m on a 1.5 in spool, using one motor with a 60 A limit. Find a motor and ratio

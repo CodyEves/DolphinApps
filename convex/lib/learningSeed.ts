@@ -8,11 +8,14 @@ import { KICKOFF_2013_PATH, KICKOFF_2013_QUIZ, KICKOFF_2013_SKILL_KEY } from "./
 
 /**
  * Starter content for the Learning app, matching the 2026 pre-season
- * learning objectives doc. Loaded once from Learning > Manage; every skill
- * has a stable seedKey so loading again only adds what is missing.
+ * learning objectives doc and updated for the 2027 season (Systemcore,
+ * the 18-motor limit, the refreshed Impact Award). Loaded from
+ * Learning > Manage; every skill has a stable seedKey, so loading again only
+ * adds what is missing and "Update starter skills" refreshes the text.
  *
  * Resources point at material other teams already maintain (Spectrum 3847,
- * LYNK, WPILib, CTRE, FIRST). Nothing here re-creates their lessons.
+ * 581, FRCDesign.org, LYNK, WPILib, CTRE, FIRST). Nothing here re-creates
+ * their lessons.
  */
 
 export type SeedSkill = {
@@ -94,6 +97,110 @@ const spectrumCtreModes: LearningResource = {
   source: "Spectrum 3847",
   minutes: 38,
 };
+const spectrumSwerve: LearningResource = {
+  title: "Swerve Drive",
+  url: "https://spectrum3847.org/training/swerve/",
+  kind: "interactive",
+  source: "Spectrum 3847",
+  minutes: 29,
+};
+const spectrumTelemetry: LearningResource = {
+  title: "Telemetry, Logs and Replay",
+  url: "https://spectrum3847.org/training/telemetry/",
+  kind: "interactive",
+  source: "Spectrum 3847",
+  minutes: 47,
+};
+const team581Resources: LearningResource = {
+  title: "581 resource library",
+  url: "https://www.team581.com/resources",
+  kind: "course",
+  source: "Team 581",
+};
+const team581Assembly: LearningResource = {
+  title: "Assembly training and standards (incl. swerve and bumpers)",
+  url: "https://docs.google.com/presentation/d/11T_Gu-lvBKlufIS6oEmsNn4FPV90z_XsuckCF6ZMMn4/edit?usp=sharing",
+  kind: "reading",
+  source: "Team 581",
+};
+const team581ShopBasics: LearningResource = {
+  title: "Basic shop training",
+  url: "https://docs.google.com/presentation/d/1P1q3GXMDvyvYrw9K-NjDRcTY3J7L3MSn5L9uELFj4S4/edit?usp=sharing",
+  kind: "reading",
+  source: "Team 581",
+};
+const team581StrategicDesign: LearningResource = {
+  title: "Basics of Strategic Design (Dec 2025)",
+  url: "https://docs.google.com/presentation/d/1SX4u0gr0wuIZDZ4cdJJi1YRfPuoKRMkiZSju14nSZNQ/edit?usp=sharing",
+  kind: "reading",
+  source: "Team 581",
+};
+const team581Scouting: LearningResource = {
+  title: "2025 Scouting whitepaper",
+  url: "https://docs.google.com/document/u/0/d/1tca370aShN5FbVKH-V_MTsAkVPm1Q93MutfLUQA1C3E/edit",
+  kind: "reading",
+  source: "Team 581",
+};
+const team581Router: LearningResource = {
+  title: "Router training: fully finishing parts",
+  url: "https://docs.google.com/presentation/d/1Ipo0LVOiBDL82X5aqrIgfGdsIR8xCJfnxnl8Be242lk/edit",
+  kind: "reading",
+  source: "Team 581",
+};
+const team581Cam: LearningResource = {
+  title: "CAM manual",
+  url: "https://docs.google.com/presentation/d/1On1zDlla2akZmgPFCNHvL928jUBZDztLM13wzUVrJMw/edit",
+  kind: "reading",
+  source: "Team 581",
+};
+const rulePreview2027Part1: LearningResource = {
+  title: "2027 Event & Robot Rule Preview, Part 1",
+  url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-1",
+  kind: "reading",
+  source: "FIRST",
+};
+const rulePreview2027Part2: LearningResource = {
+  title: "2027 Event & Robot Rule Preview, Part 2",
+  url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-2",
+  kind: "reading",
+  source: "FIRST",
+};
+const systemcoreIntro: LearningResource = {
+  title: "Systemcore introduction",
+  url: "https://docs.wpilib.org/en/latest/docs/software/systemcore-info/systemcore-introduction.html",
+  kind: "reading",
+  source: "WPILib",
+};
+const newFor2027: LearningResource = {
+  title: "New for 2027 (WPILib changelog)",
+  url: "https://docs.wpilib.org/en/latest/docs/yearly-overview/yearly-changelog.html",
+  kind: "reading",
+  source: "WPILib",
+};
+const impactRefresh: LearningResource = {
+  title: "FIRST Impact Award refresh (what changed)",
+  url: "https://www.firstinspires.org/community-blog/2026-first-impact-award-refresh",
+  kind: "reading",
+  source: "FIRST",
+};
+const impactJudging: LearningResource = {
+  title: "Impact Award judging guidelines",
+  url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-judging-guidelines.pdf",
+  kind: "reading",
+  source: "FIRST",
+};
+const impactWinners: LearningResource = {
+  title: "Past Impact Award winners",
+  url: "https://www.firstinspires.org/resources/library/frc/fia-winners",
+  kind: "reading",
+  source: "FIRST",
+};
+const firstGuidedExperience: LearningResource = {
+  title: "FRC Guided Experience (official FIRST course)",
+  url: "https://training.firstinspires.org/learning-paths/frc-guided-experience-pre-season",
+  kind: "course",
+  source: "FIRST",
+};
 const recalc: LearningResource = {
   title: "ReCalc mechanism calculators",
   url: "https://www.reca.lc/",
@@ -102,7 +209,7 @@ const recalc: LearningResource = {
 };
 const frcDesign: LearningResource = {
   title: "FRCDesign.org learning course",
-  url: "https://frcdesign.org/learning-course/",
+  url: "https://www.frcdesign.org/learning-course/",
   kind: "course",
   source: "FRCDesign.org",
 };
@@ -119,7 +226,7 @@ const blueAlliance: LearningResource = {
   source: "The Blue Alliance",
 };
 const statusLights: LearningResource = {
-  title: "Status Light Quick Reference",
+  title: "Status Light Quick Reference (roboRIO era; PDH and Talon codes still apply)",
   url: "https://docs.wpilib.org/en/latest/docs/hardware/hardware-basics/status-lights-ref.html",
   kind: "reading",
   source: "WPILib",
@@ -253,7 +360,19 @@ const mechanical: SeedPath = {
       practice: "Go through the robot rules section and list every rule that would change what you build.",
       checkType: "self",
       estimatedMinutes: 45,
-      resources: [kickoff2013Page, lynkStrategy],
+      resources: [kickoff2013Page, rulePreview2027Part1, rulePreview2027Part2, lynkStrategy],
+    },
+    {
+      key: "mech-meta-archetypes",
+      stage: "Game analysis",
+      title: "I can predict how a game will play from Week 1 to Einstein",
+      successCriteria:
+        "For one past game: what wins at Week 1, at district championship, and on Einstein, plus 3 robot archetypes and which one fits our team.",
+      practice:
+        "Pick a past game. Watch a Week 1 final and an Einstein final on The Blue Alliance. Write what changed between them, name 3 robot archetypes, and say which one our team could build well in six weeks.",
+      checkType: "self",
+      estimatedMinutes: 60,
+      resources: [team581StrategicDesign, blueAlliance, statbotics, youtube("FRC Einstein finals")],
     },
     {
       key: "mech-rank-actions",
@@ -264,7 +383,7 @@ const mechanical: SeedPath = {
       practice: "For each scoring action, divide points by the seconds it takes. Rank them, then argue about the top three.",
       checkType: "quiz",
       estimatedMinutes: 40,
-      resources: [gameBreakdownLesson, lynkStrategy, youtube("Effective FIRST Strategies Karthik")],
+      resources: [gameBreakdownLesson, team581StrategicDesign, lynkStrategy, youtube("Effective FIRST Strategies Karthik")],
       quiz: [
         {
           prompt:
@@ -300,7 +419,19 @@ const mechanical: SeedPath = {
       practice: "Write 5 requirements for your chosen strategy. If one names a mechanism, rewrite it as what the robot must do.",
       checkType: "mentor",
       estimatedMinutes: 40,
-      resources: [gameBreakdownLesson, lynkStrategy, lynkDesign],
+      resources: [gameBreakdownLesson, team581StrategicDesign, lynkStrategy, lynkDesign],
+    },
+    {
+      key: "mech-scouting",
+      stage: "Strategy",
+      title: "I can scout a match and say what the data means",
+      successCriteria:
+        "Scout 3 matches without missing an action, then make one claim about a robot that the data supports and one it doesn't.",
+      practice:
+        "Scout three recorded matches of one robot. Compare your counts with Statbotics, then write one sentence a drive coach could use.",
+      checkType: "self",
+      estimatedMinutes: 60,
+      resources: [team581Scouting, statbotics, blueAlliance],
     },
     {
       key: "mech-brainstorm",
@@ -461,7 +592,86 @@ const mechanical: SeedPath = {
       practice: "Check which tools you're signed off on in Shop Tools. Get trained on the ones your prototype needs.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [lynkBuild],
+      resources: [team581ShopBasics, lynkBuild, firstGuidedExperience],
+    },
+    {
+      key: "mech-assembly-standards",
+      stage: "Build quality",
+      title: "I can assemble parts to team standards",
+      successCriteria:
+        "A mentor checks one assembly: correct bolt length, threadlocker where it belongs, rivets set flush, shafts retained, nothing that can back out.",
+      practice:
+        "Read 581's assembly standards, then assemble a bearing block, a gusset joint, and a hex shaft with retention. Ask a mentor to try to find a problem.",
+      checkType: "mentor",
+      estimatedMinutes: 60,
+      resources: [team581Assembly, lynkBuild, spectrumTraining],
+    },
+    {
+      key: "mech-swerve-service",
+      stage: "Build quality",
+      title: "I can inspect and service a swerve module",
+      successCriteria:
+        "Find wear on a module (tread, bearings, gears, loose bolts), swap a wheel, and leave it driving straight, checked by a mentor.",
+      practice:
+        "With a mentor, pull one module off the practice robot. Inspect it against a checklist, replace the tread or wheel, reinstall it, and check that the encoder offset still points the wheel straight.",
+      checkType: "mentor",
+      estimatedMinutes: 60,
+      resources: [team581Assembly, spectrumSwerve, youtube("swerve module maintenance FRC")],
+    },
+    {
+      key: "mech-bumpers",
+      stage: "Build quality",
+      title: "I can build bumpers that pass inspection",
+      successCriteria:
+        "A bumper section that meets the current manual's bumper rules (height, backing, padding, fabric, mounting), with the rule numbers listed.",
+      practice:
+        "List every bumper rule from the current manual with its number, then build one bumper corner and check it against your list before a mentor does.",
+      checkType: "mentor",
+      estimatedMinutes: 90,
+      resources: [team581Assembly, spectrumTraining],
+    },
+    {
+      key: "mech-pit-check",
+      stage: "Build quality",
+      title: "I can run a between-match robot check",
+      successCriteria: "Run the pit checklist in under 5 minutes and know what to fix first when time is short.",
+      practice:
+        "Time yourself running the pit checklist on the practice robot. Then have a teammate loosen one thing and see if you catch it.",
+      checkType: "quiz",
+      estimatedMinutes: 30,
+      resources: [team581Resources, spectrumTraining],
+      quiz: [
+        {
+          prompt: "You have 6 minutes before the next match. What do you check first?",
+          options: [
+            "Anything that could disable the robot: battery, main breaker, loose power or CAN, bumpers",
+            "Paint and cable ties that look messy",
+            "Software tuning",
+          ],
+          correctIndex: 0,
+          explanation: "A robot that can't move scores nothing. Check what can end the match before anything cosmetic.",
+        },
+        {
+          prompt: "You find a bolt that backed out. What else do you do?",
+          options: [
+            "Fix it and check the matching bolts on the same mechanism",
+            "Just tighten it",
+            "Leave it until the end of the day",
+          ],
+          correctIndex: 0,
+          explanation: "If one bolt backed out, the same vibration is working on its neighbors.",
+        },
+        {
+          prompt: "Why write down every fix made in the pits?",
+          options: [
+            "So the team spots repeat failures and fixes the cause",
+            "Judges require a log",
+            "It isn't useful",
+          ],
+          correctIndex: 0,
+          explanation: "A part that keeps failing needs a redesign, and the log is how you notice the pattern.",
+        },
+      ],
     },
     {
       key: "mech-ratios",
@@ -525,14 +735,83 @@ const mechanical: SeedPath = {
       ],
     },
     {
+      key: "mech-power-transmission",
+      stage: "Design",
+      title: "I can choose belts, chain, or gears and get the spacing right",
+      successCriteria:
+        "Pick a belt, chain, or gear stage for a mechanism, explain why, and get its center distance from a calculator.",
+      practice:
+        "For a past robot's intake and elevator, say which power transmission each used and why. Then size one belt run in ReCalc or the FRCDesign belt and chain section.",
+      checkType: "quiz",
+      estimatedMinutes: 45,
+      resources: [frcDesign, recalc, spectrumTraining],
+      quiz: [
+        {
+          prompt: "Why do teams use a calculator for belt and chain center distance?",
+          options: [
+            "Belts and chain only fit at specific spacings, so a guessed distance is too tight or too loose",
+            "To find the gear ratio",
+            "The rules require it",
+          ],
+          correctIndex: 0,
+          explanation: "Belts and chain come in fixed lengths, so the shafts must sit at the distance that length allows.",
+        },
+        {
+          prompt: "Which stage usually goes closest to the motor in a big reduction?",
+          options: [
+            "Gears or a small belt, where speed is high and torque is low",
+            "The biggest chain on the robot",
+            "It doesn't matter",
+          ],
+          correctIndex: 0,
+          explanation: "The first stage spins fastest with the least torque. The last stage carries the most torque and needs the strongest parts.",
+        },
+        {
+          prompt: "A belt keeps skipping teeth under load. What is a good fix?",
+          options: [
+            "Add tension or use a wider belt",
+            "Make the motor faster",
+            "Loosen the belt",
+          ],
+          correctIndex: 0,
+          explanation: "Skipping means the belt can't hold the torque: tension it properly or give it more width.",
+        },
+      ],
+    },
+    {
       key: "mech-onshape",
       stage: "Design",
       title: "I can move a proven sketch into Onshape",
       successCriteria: "A simple part studio or assembly that matches the tested sketch.",
-      practice: "Model your tested prototype in Onshape: the frame, the moving part, and where the motor mounts.",
+      practice:
+        "Finish FRCDesign Stage 1A (Onshape fundamentals), then model your tested prototype: the frame, the moving part, and where the motor mounts.",
       checkType: "self",
       estimatedMinutes: 120,
       resources: [frcDesign, lynkDesign],
+    },
+    {
+      key: "mech-cad-mechanism",
+      stage: "Design",
+      title: "I can CAD a common FRC mechanism with a layout sketch",
+      successCriteria:
+        "One FRCDesign Stage 2 mechanism (shooter, pivot, slapdown intake, or elevator) built from a layout sketch, reviewed by a mentor.",
+      practice:
+        "Pick one Stage 2 mechanism. Start from a layout sketch, then build the parts from it so changing the sketch updates the design.",
+      checkType: "mentor",
+      estimatedMinutes: 300,
+      resources: [frcDesign, spectrumTraining],
+    },
+    {
+      key: "mech-router-part",
+      stage: "Design",
+      title: "I can turn a CAD part into a finished router part",
+      successCriteria:
+        "Export a plate, set up its toolpaths, cut it on the team router with a mentor, and deburr it ready for the robot.",
+      practice:
+        "Take one plate from your CAD, make its CAM following the team's router steps, and cut it with a mentor. Compare the finished part to the CAD.",
+      checkType: "mentor",
+      estimatedMinutes: 120,
+      resources: [team581Cam, team581Router],
     },
     {
       key: "mech-design-review",
@@ -552,7 +831,7 @@ const electrical: SeedPath = {
   slug: "electrical-controls",
   title: "Electrical & Control Systems",
   summary:
-    "Choose motors, make reliable connections, wire a clean robot, read status lights, and configure CTRE devices in Phoenix Tuner X.",
+    "Choose motors under the 18-motor limit, make reliable connections, wire a clean Systemcore robot, read status lights, configure CTRE devices in Phoenix Tuner X, and read match logs.",
   color: "amber",
   skills: [
     {
@@ -594,8 +873,10 @@ const electrical: SeedPath = {
       key: "elec-motor-compare",
       stage: "Motors",
       title: "I can compare the motors the team uses",
-      successCriteria: "Name each motor's strengths and the controller it needs.",
-      practice: "Make a quick table of the motors in our inventory: free speed, stall torque, controller, and where we use each.",
+      successCriteria:
+        "Name each motor's strengths and the controller it needs: Kraken X60 and X44 (built-in Talon FX), Minion (Talon FXS), NEO Vortex (SPARK Flex), NEO and NEO 550 (SPARK MAX).",
+      practice:
+        "Make a table of the motors in our inventory: free speed, stall torque, stall current, controller, and where we use each. Use the vendor's current numbers, not last year's.",
       checkType: "self",
       estimatedMinutes: 30,
       resources: [spectrumMotors, recalc],
@@ -614,20 +895,14 @@ const electrical: SeedPath = {
     {
       key: "elec-motor-limit",
       stage: "Motor selection",
-      title: "I can decide where motors matter most under a motor limit",
+      title: "I can plan a robot under the 18-motor limit",
       successCriteria:
-        "Explain which mechanisms could share a motor or use a smaller one, and the trade-off.",
-      practice: "Take a past robot and cut its motor count by two. Which mechanisms change, and what do you lose?",
+        "A motor budget for a past robot that fits 18 motors, saying which mechanisms share or lose a motor and what that costs.",
+      practice:
+        "Count every motor on a past robot (swerve uses 8). Fit it under 18, then explain which mechanisms changed and what you gave up.",
       checkType: "self",
       estimatedMinutes: 30,
-      resources: [
-        {
-          title: "2027 Event & Robot Rule Preview, Part 1",
-          url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-1",
-          kind: "reading",
-          source: "FIRST",
-        },
-      ],
+      resources: [motorRatioLesson, rulePreview2027Part1],
     },
     {
       key: "elec-crimp",
@@ -681,7 +956,7 @@ const electrical: SeedPath = {
       practice: "Find the wire gauge table in the robot rules and make a cheat sheet for the practice board.",
       checkType: "quiz",
       estimatedMinutes: 20,
-      resources: [spectrumControlSystems, wiringBestPractices],
+      resources: [spectrumControlSystems, wiringBestPractices, rulePreview2027Part2],
       quiz: [
         {
           prompt: "As the AWG number gets smaller (for example 18 → 12), the wire gets…",
@@ -701,6 +976,16 @@ const electrical: SeedPath = {
           correctIndex: 0,
           explanation: "Rules can change, so always check the current manual.",
         },
+        {
+          prompt: "What did the 2027 rule preview change about motor circuit connectors?",
+          options: [
+            "Motor circuits must use COTS connectors, not custom PCB connections",
+            "Motor wires can be soldered straight to the PDH",
+            "Nothing changed",
+          ],
+          correctIndex: 0,
+          explanation: "The rewritten R623 requires COTS connectors for circuits other than signal-level or custom circuits.",
+        },
       ],
     },
     {
@@ -713,6 +998,134 @@ const electrical: SeedPath = {
       checkType: "mentor",
       estimatedMinutes: 60,
       resources: [spectrumControlSystems, wiringBestPractices],
+    },
+    {
+      key: "elec-can-bus",
+      stage: "Wiring",
+      title: "I can explain how a CAN bus works and check one with a multimeter",
+      successCriteria: "Explain termination, measure a powered-off bus, and say what a wrong reading means.",
+      practice:
+        "Do the CAN bus chapter of Spectrum's Control Systems tutorial. Then, with the robot off, measure across CAN-H and CAN-L on the practice board.",
+      checkType: "quiz",
+      estimatedMinutes: 30,
+      resources: [spectrumControlSystems, wiringBestPractices],
+      quiz: [
+        {
+          prompt: "With the robot off, a healthy CAN bus measures about how much across CAN-H and CAN-L?",
+          options: ["About 60 Ω", "About 120 Ω", "0 Ω"],
+          correctIndex: 0,
+          explanation: "Two 120 Ω terminators at the ends act in parallel, so a good bus reads about 60 Ω.",
+        },
+        {
+          prompt: "You measure about 120 Ω instead. What is the likely problem?",
+          options: [
+            "One terminator is missing or the chain is broken before the end",
+            "The battery is low",
+            "Everything is fine",
+          ],
+          correctIndex: 0,
+          explanation: "120 Ω means only one terminator is on the bus you're measuring.",
+        },
+        {
+          prompt: "Why are the two CAN wires twisted together?",
+          options: [
+            "CAN reads the difference between them, and twisting makes noise hit both wires equally",
+            "It looks neater",
+            "To make them stiffer",
+          ],
+          correctIndex: 0,
+          explanation: "Noise that hits both wires cancels out when the receiver looks at the difference.",
+        },
+        {
+          prompt: "Systemcore has several CAN buses. Why spread devices across them?",
+          options: [
+            "Each bus has limited bandwidth, and a fault on one bus doesn't take out the others",
+            "Each device needs its own bus",
+            "It is required by the rules",
+          ],
+          correctIndex: 0,
+          explanation: "Splitting devices keeps utilization low and limits what one broken wire can disable.",
+        },
+        {
+          prompt: "You want a bus to run CAN FD. What must be true?",
+          options: ["Every device on that bus supports CAN FD", "At least one device supports it", "Nothing"],
+          correctIndex: 0,
+          explanation: "A bus runs CAN FD only if every device on it can.",
+        },
+      ],
+    },
+    {
+      key: "elec-network",
+      stage: "Wiring",
+      title: "I can connect to the robot and explain its network",
+      successCriteria: "Explain the radio's ports, the team's IP addresses, and how to tell a network problem from a code problem.",
+      practice:
+        "Do the IP and switch chapters of Spectrum's Control Systems tutorial. Then connect a laptop to the practice robot and find each device's address.",
+      checkType: "quiz",
+      estimatedMinutes: 30,
+      resources: [spectrumControlSystems, statusLights],
+      quiz: [
+        {
+          prompt: "Team 5199's robot devices use IP addresses that start with…",
+          options: ["10.51.99", "192.168.1", "10.5.199"],
+          correctIndex: 0,
+          explanation: "FRC robots use 10.TE.AM.x, so team 5199 is 10.51.99.x.",
+        },
+        {
+          prompt: "What does an Ethernet switch do that a hub doesn't?",
+          options: [
+            "Sends each message only to the port it belongs on",
+            "Makes the radio stronger",
+            "Gives devices their MAC addresses",
+          ],
+          correctIndex: 0,
+          explanation: "A switch learns which device is on which port. A hub repeats everything everywhere.",
+        },
+        {
+          prompt: "The Driver Station shows communications but no robot code. Where do you look first?",
+          options: ["The robot code (deploy, crashes, logs)", "The radio", "The battery cable"],
+          correctIndex: 0,
+          explanation: "Communications working means the network is fine. The problem is the code.",
+        },
+      ],
+    },
+    {
+      key: "elec-brownout",
+      stage: "Wiring",
+      title: "I can explain voltage drop and brownouts",
+      successCriteria: "Explain why voltage sags under load and name three ways to prevent a brownout.",
+      practice: "Do the power and wire gauge chapter of Spectrum's Control Systems tutorial, then look at a match log's battery voltage.",
+      checkType: "quiz",
+      estimatedMinutes: 25,
+      resources: [spectrumControlSystems, spectrumMotors, wiringBestPractices],
+      quiz: [
+        {
+          prompt: "Battery voltage drops sharply during a match. What usually causes it?",
+          options: ["Many motors drawing high current at once", "Too many LEDs", "The radio"],
+          correctIndex: 0,
+          explanation: "Current through the battery's internal resistance and the wiring drops voltage.",
+        },
+        {
+          prompt: "Which change helps prevent brownouts?",
+          options: [
+            "Supply current limits on motors, a fresh battery, and short, thick main power wiring",
+            "Removing all breakers",
+            "Using thinner wire to save weight",
+          ],
+          correctIndex: 0,
+          explanation: "Less current, lower resistance, and a healthy battery all keep voltage up.",
+        },
+        {
+          prompt: "Why does the main power path use the thickest wire on the robot?",
+          options: [
+            "All the robot's current flows through it, so its voltage drop affects everything",
+            "It is the longest wire",
+            "Thick wire is easier to crimp",
+          ],
+          correctIndex: 0,
+          explanation: "Every amp passes through the main path. Thin wire there wastes voltage for every mechanism.",
+        },
+      ],
     },
     {
       key: "elec-service-layout",
@@ -787,6 +1200,41 @@ const electrical: SeedPath = {
       resources: [tunerX, spectrumCtreModes],
     },
     {
+      key: "elec-current-limits",
+      stage: "Phoenix Tuner X",
+      title: "I can explain stator and supply current limits",
+      successCriteria: "Explain what each limit protects and read a motor's limits in Phoenix Tuner X.",
+      practice:
+        "Do Spectrum's CTRE Control Modes tutorial. Then open a motor's configs in Tuner X and find its stator and supply limits.",
+      checkType: "quiz",
+      estimatedMinutes: 30,
+      resources: [spectrumCtreModes, tunerX, spectrumMotors],
+      quiz: [
+        {
+          prompt: "A stator current limit mainly controls…",
+          options: [
+            "Current in the motor windings, which sets torque and heat",
+            "Current drawn from the battery",
+            "The motor's top speed",
+          ],
+          correctIndex: 0,
+          explanation: "Stator current is the current in the motor itself, so it caps torque and protects the motor from heat.",
+        },
+        {
+          prompt: "A supply current limit mainly protects…",
+          options: ["The battery, breakers, and robot voltage", "The motor's magnets", "The CAN bus"],
+          correctIndex: 0,
+          explanation: "Supply current is what the controller pulls from the battery, so limiting it prevents brownouts and tripped breakers.",
+        },
+        {
+          prompt: "An intake roller stalls on a game piece for seconds at a time. Which limit matters most?",
+          options: ["A stator limit, so the stalled motor doesn't overheat", "No limit", "A higher breaker"],
+          correctIndex: 0,
+          explanation: "At stall, stator current is huge even when supply current is modest. The stator limit protects the motor.",
+        },
+      ],
+    },
+    {
       key: "elec-tuner-snapshot",
       stage: "Phoenix Tuner X",
       title: "I can save and restore device configs",
@@ -807,21 +1255,32 @@ const electrical: SeedPath = {
       resources: [lynkElectrical],
     },
     {
+      key: "elec-logs",
+      stage: "Logs",
+      title: "I can find a brownout or current spike in a match log",
+      successCriteria: "Open a match log, plot battery voltage and motor currents, and point to the moment a problem started.",
+      practice:
+        "Do Spectrum's Telemetry, Logs and Replay tutorial. Then open one of our match logs in AdvantageScope and find the lowest battery voltage and what was running at that moment.",
+      checkType: "mentor",
+      estimatedMinutes: 60,
+      resources: [spectrumTelemetry, newFor2027],
+    },
+    {
       key: "elec-systemcore",
       stage: "Systemcore",
       title: "I can explain what changes from the roboRIO in 2027",
       successCriteria:
-        "List the main changes, including the new power and CAN connectors and multiple CAN buses.",
-      practice: "Read the Systemcore introduction and list three things that change for our wiring.",
+        "List the changes that affect our wiring: Molex-SL power and CAN cables, five CAN buses, no relays or direct servo power, and the 18-motor limit.",
+      practice:
+        "Read the Systemcore introduction and both 2027 rule previews, then list five things that change on our practice board.",
       checkType: "quiz",
-      estimatedMinutes: 30,
+      estimatedMinutes: 40,
       resources: [
-        {
-          title: "Systemcore introduction",
-          url: "https://docs.wpilib.org/en/latest/docs/software/systemcore-info/systemcore-introduction.html",
-          kind: "reading",
-          source: "WPILib",
-        },
+        systemcoreIntro,
+        spectrumControlSystems,
+        rulePreview2027Part1,
+        rulePreview2027Part2,
+        newFor2027,
         {
           title: "Systemcore pricing and availability",
           url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
@@ -838,9 +1297,9 @@ const electrical: SeedPath = {
         },
         {
           prompt: "Which is new with Systemcore?",
-          options: ["Support for multiple CAN buses", "Only one CAN bus allowed", "No CAN support"],
+          options: ["Five CAN buses and an onboard IMU", "Only one CAN bus allowed", "No CAN support"],
           correctIndex: 0,
-          explanation: "Systemcore supports multiple CAN buses, plus an onboard IMU.",
+          explanation: "Systemcore has five CAN buses (spec still marked alpha), an onboard IMU, USB, and configurable I/O.",
         },
         {
           prompt: "How do teams get their first Systemcore?",
@@ -851,6 +1310,38 @@ const electrical: SeedPath = {
           ],
           correctIndex: 0,
           explanation: "Every team receives one in the Kickoff Kit and must use it in 2027.",
+        },
+        {
+          prompt: "How many motors can a 2027 robot have?",
+          options: ["18 at most", "No limit", "12 at most"],
+          correctIndex: 0,
+          explanation: "The 2027 rule preview limits robots to 18 motors.",
+        },
+        {
+          prompt: "How does a 2027 robot drive a pneumatic solenoid?",
+          options: [
+            "From a pneumatics controller, because relays are no longer allowed",
+            "From a Spike relay on Systemcore",
+            "Straight from a Systemcore port",
+          ],
+          correctIndex: 0,
+          explanation: "Systemcore can't trigger relays, so relays were removed from the approved devices.",
+        },
+        {
+          prompt: "How are servos powered in 2027?",
+          options: [
+            "Through a servo power device such as the REV Servo Hub or a servo power injector",
+            "Straight from Systemcore",
+            "From a 40 A breaker",
+          ],
+          correctIndex: 0,
+          explanation: "Systemcore isn't designed to power servos directly.",
+        },
+        {
+          prompt: "What connectors do Systemcore's power and CAN use?",
+          options: ["Molex-SL cables, included in the Kickoff Kit", "Wago lever nuts", "Anderson Powerpoles only"],
+          correctIndex: 0,
+          explanation: "Systemcore dropped wire-to-board connectors. The Kickoff Kit includes complete Molex-SL cables and parts.",
         },
       ],
     },
@@ -868,11 +1359,13 @@ const business: SeedPath = {
       key: "biz-impact-judging",
       stage: "Impact Award",
       title: "I can explain what Impact Award judges look for",
-      successCriteria: "Summarize the judging guidelines and use the official award definitions correctly.",
-      practice: "Read the judging guidelines and definitions, then explain the award to a teammate in 2 minutes.",
+      successCriteria:
+        "Summarize the judging guidelines, explain this season's refreshed format, and use the official definitions correctly, including the new term \"sustained.\"",
+      practice:
+        "Read the Impact Award refresh post, the judging guidelines, and the definitions. Then explain the award and its new format to a teammate in 2 minutes.",
       checkType: "quiz",
       estimatedMinutes: 40,
-      resources: [impactResources, lynkBusiness],
+      resources: [impactRefresh, impactJudging, impactResources, lynkBusiness],
       quiz: [
         {
           prompt: "What is the Impact Award?",
@@ -900,6 +1393,22 @@ const business: SeedPath = {
           correctIndex: 0,
           explanation: "Teams are responsible for using defined terms correctly.",
         },
+        {
+          prompt: "What changed in the refreshed Impact Award submission?",
+          options: [
+            "The executive summary is gone and the essay is three equally weighted questions",
+            "The essay was removed",
+            "Teams must now submit a video",
+          ],
+          correctIndex: 0,
+          explanation: "The refresh removed the executive summary questions and split the essay into 3 questions with new character counts. The video and documentation form didn't change.",
+        },
+        {
+          prompt: "Which new term was added to the Impact Award definitions?",
+          options: ["Sustained", "Innovative", "Global"],
+          correctIndex: 0,
+          explanation: "The refresh added \"sustained\" as a defined term, so use it the way FIRST defines it.",
+        },
       ],
     },
     {
@@ -907,21 +1416,23 @@ const business: SeedPath = {
       stage: "Impact Award",
       title: "I can learn from past winning submissions",
       successCriteria: "Read two winning submissions and list how each backs claims with numbers.",
-      practice: "Read two past winners and highlight every claim backed by a number.",
+      practice:
+        "Read two past winners and highlight every claim backed by a number. Then note how you'd fit one of them into this season's three-question format.",
       checkType: "self",
       estimatedMinutes: 45,
-      resources: [impactResources],
+      resources: [impactWinners, impactResources],
     },
     {
       key: "biz-impact-draft",
       stage: "Impact Award",
       title: "I can draft a submission section backed by evidence",
       successCriteria:
-        "A draft section in the current format where every claim cites a logged event or number.",
-      practice: "Draft one section from the outreach log. Have a teammate mark any claim without evidence.",
+        "An answer to one of this season's three essay questions, within its character count, where every claim cites a logged event or number.",
+      practice:
+        "Draft an answer to one essay question from the outreach log. Have a teammate mark any claim without evidence, then cut it to the character limit.",
       checkType: "mentor",
       estimatedMinutes: 90,
-      resources: [impactResources],
+      resources: [impactRefresh, impactJudging, impactResources],
     },
     {
       key: "biz-outreach-log",
@@ -1024,7 +1535,7 @@ const business: SeedPath = {
       practice: "Shoot and edit a 30–60 second video about one subteam, then submit it for approval.",
       checkType: "mentor",
       estimatedMinutes: 120,
-      resources: [spectrumTraining, youtube("short video editing basics phone")],
+      resources: [spectrumTraining, team581Resources, youtube("short video editing basics phone")],
     },
     {
       key: "biz-photos",
@@ -1054,9 +1565,36 @@ const business: SeedPath = {
       practice: "Have a teammate ask you 5 judge-style questions. Answer each with one example and one number.",
       checkType: "mentor",
       estimatedMinutes: 30,
-      resources: [impactResources, lynkBusiness],
+      resources: [impactJudging, impactResources, lynkBusiness],
     },
   ],
 };
 
-export const learningSeedPaths: SeedPath[] = [mechanical, electrical, business];
+/**
+ * Most questions above are written with the right answer first. Move it to a
+ * spot chosen from the prompt text so the answer isn't always "A", while
+ * keeping the result the same every time the seed loads.
+ */
+export function arrangeOptions(question: LearningQuizQuestion): LearningQuizQuestion {
+  const { options, correctIndex } = question;
+  // Leave number ladders (6 / 8 / 14, 60 / 600 / 6,000 RPM) in reading order.
+  if (options.length < 2 || options.every((option) => /^[\d~≈]/.test(option))) return question;
+  let hash = 0;
+  for (const char of question.prompt) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const target = hash % options.length;
+  if (target === correctIndex) return question;
+  const reordered = options.filter((_, index) => index !== correctIndex);
+  reordered.splice(target, 0, options[correctIndex]);
+  return { ...question, options: reordered, correctIndex: target };
+}
+
+function arrangePath(path: SeedPath): SeedPath {
+  return {
+    ...path,
+    skills: path.skills.map((skill) =>
+      skill.quiz && skill.key !== KICKOFF_2013_SKILL_KEY ? { ...skill, quiz: skill.quiz.map(arrangeOptions) } : skill,
+    ),
+  };
+}
+
+export const learningSeedPaths: SeedPath[] = [mechanical, electrical, business].map(arrangePath);

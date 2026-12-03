@@ -370,7 +370,7 @@ function ChapterPdh() {
         at a tripped or missing breaker.
       </p>
 
-      <Lab title="PDH light explorer" caption="Patterns from REV's PDH status LED reference (firmware 21.1.7 and later). The real PDH has 24 channels; 12 are shown.">
+      <Lab title="PDH light explorer" caption="Patterns from REV's PDH status LED reference (firmware 21.1.7 and later). The real PDH has 24 channels (20 high-current, 3 low-current, 1 switchable); 12 are shown. The Thrifty PowerHub, legal from 2027, has its own lights.">
         <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
           <div className="flex justify-center rounded-lg bg-muted/50 p-5">
             <Pdh status={status} channels={channels} />

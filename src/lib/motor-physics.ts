@@ -21,7 +21,7 @@ export type Motor = {
 /** 12 V specs. REV docs for NEO family; Kraken values are trapezoidal (no FOC). */
 export const MOTORS: Motor[] = [
   { id: "kraken-x60", name: "Kraken X60", freeSpeedRpm: 6000, stallTorque: 7.09, stallCurrent: 366, freeCurrent: 2 },
-  { id: "kraken-x44", name: "Kraken X44", freeSpeedRpm: 7530, stallTorque: 4.05, stallCurrent: 275, freeCurrent: 2 },
+  { id: "kraken-x44", name: "Kraken X44", freeSpeedRpm: 7758, stallTorque: 4.11, stallCurrent: 279, freeCurrent: 3 },
   { id: "neo-vortex", name: "NEO Vortex", freeSpeedRpm: 6784, stallTorque: 3.6, stallCurrent: 211, freeCurrent: 3.6 },
   { id: "neo", name: "NEO", freeSpeedRpm: 5676, stallTorque: 2.6, stallCurrent: 105, freeCurrent: 1.8 },
   { id: "neo-550", name: "NEO 550", freeSpeedRpm: 11000, stallTorque: 0.97, stallCurrent: 100, freeCurrent: 1.4 },

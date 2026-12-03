@@ -886,12 +886,21 @@ export const deleteSkill = mutation({
 
 /** Adds the starter paths and skills from the pre-season objectives. Safe to run again. */
 export const loadStarterContent = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    /**
+     * When true, also rewrite starter skills that are already loaded so they
+     * match the latest seed text, quizzes, and resources, and put them back
+     * in seed order. Student progress, mentor-added resources, and custom
+     * (non-starter) skills are kept.
+     */
+    update: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
     await requireEditor(ctx);
     const now = Date.now();
     let pathsAdded = 0;
     let skillsAdded = 0;
+    let skillsUpdated = 0;
     const existingPaths = await orderedPaths(ctx);
     let nextPathOrder = (existingPaths.at(-1)?.order ?? 0) + 1;
 
@@ -912,6 +921,8 @@ export const loadStarterContent = mutation({
         nextPathOrder += 1;
         pathsAdded += 1;
         path = (await ctx.db.get(pathId))!;
+      } else if (args.update && (path.title !== seedPath.title || path.summary !== seedPath.summary)) {
+        await ctx.db.patch(path._id, { title: seedPath.title, summary: seedPath.summary, updatedAt: now });
       }
 
       const siblings = await skillsForPath(ctx, path._id);
@@ -924,6 +935,25 @@ export const loadStarterContent = mutation({
           .first();
 
         if (existing) {
+          if (args.update) {
+            // Seed resources first, then anything a mentor added that the seed doesn't have.
+            const seedUrls = new Set(seedSkill.resources.map((resource) => resource.url));
+            const extras = existing.resources.filter((resource) => !seedUrls.has(resource.url));
+            await ctx.db.patch(existing._id, {
+              stage: seedSkill.stage,
+              title: seedSkill.title,
+              successCriteria: seedSkill.successCriteria,
+              practice: seedSkill.practice,
+              checkType: seedSkill.checkType,
+              estimatedMinutes: seedSkill.estimatedMinutes,
+              resources: [...seedSkill.resources, ...extras],
+              quiz: seedSkill.quiz,
+              updatedAt: now,
+            });
+            skillsUpdated += 1;
+            continue;
+          }
+
           // Attach in-app lessons added after this skill was first loaded.
           const missing = seedSkill.resources.filter(
             (resource) =>
@@ -956,8 +986,53 @@ export const loadStarterContent = mutation({
         nextOrder += 1;
         skillsAdded += 1;
       }
+
+      if (args.update) {
+        await reorderToSeed(ctx, path._id, seedPath.skills.map((skill) => skill.key));
+      }
     }
 
-    return { pathsAdded, skillsAdded };
+    return { pathsAdded, skillsAdded, skillsUpdated };
   },
 });
+
+/**
+ * Put a path's starter skills in seed order. A custom skill stays right after
+ * the skill it followed before, so mentor additions keep their place.
+ */
+async function reorderToSeed(ctx: MutationCtx, pathId: Id<"learningPaths">, seedKeys: string[]) {
+  const current = await skillsForPath(ctx, pathId);
+  const rank = new Map(seedKeys.map((key, index) => [key, index]));
+  const seeded = current
+    .filter((skill) => skill.seedKey !== undefined && rank.has(skill.seedKey))
+    .sort((a, b) => rank.get(a.seedKey!)! - rank.get(b.seedKey!)!);
+  const ordered: typeof current = [];
+  const leading = [] as typeof current;
+  const followers = new Map<string, typeof current>();
+  let previousSeed: string | null = null;
+
+  for (const skill of current) {
+    if (skill.seedKey !== undefined && rank.has(skill.seedKey)) {
+      previousSeed = skill._id;
+      continue;
+    }
+
+    if (previousSeed === null) {
+      leading.push(skill);
+    } else {
+      followers.set(previousSeed, [...(followers.get(previousSeed) ?? []), skill]);
+    }
+  }
+
+  ordered.push(...leading);
+
+  for (const skill of seeded) {
+    ordered.push(skill, ...(followers.get(skill._id) ?? []));
+  }
+
+  for (const [index, skill] of ordered.entries()) {
+    if (skill.order !== index + 1) {
+      await ctx.db.patch(skill._id, { order: index + 1 });
+    }
+  }
+}

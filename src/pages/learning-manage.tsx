@@ -1,6 +1,6 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
-import { ArrowLeft, ChevronDown, ChevronUp, Download, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Download, Eye, EyeOff, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -38,6 +38,8 @@ export function LearningManagePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [newSkillPathId, setNewSkillPathId] = useState<Id<"learningPaths"> | null>(null);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
   const editingSkillId = searchParams.get("skill");
   const editingSkill = content?.flatMap((path) => path.skills).find((skill) => skill._id === editingSkillId) ?? null;
   const sheetOpen = !!editingSkill || !!newSkillPathId;
@@ -73,6 +75,28 @@ export function LearningManagePage() {
     }
   }
 
+  async function handleUpdate() {
+    if (!confirmUpdate) {
+      setConfirmUpdate(true);
+      return;
+    }
+
+    setConfirmUpdate(false);
+    setIsUpdating(true);
+
+    try {
+      const result = await loadStarterContent({ update: true });
+      toast.success(
+        `Updated ${result.skillsUpdated} starter skills` +
+          (result.skillsAdded > 0 ? ` and added ${result.skillsAdded} new ones` : ""),
+      );
+    } catch (error) {
+      toast.error(errorText(error, "Couldn't update the starter skills"));
+    } finally {
+      setIsUpdating(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeading
@@ -90,6 +114,18 @@ export function LearningManagePage() {
               <Button variant="outline" onClick={handleSeed} pending={isSeeding}>
                 <Download className="size-4" />
                 {"Add starter skills"}
+              </Button>
+            )}
+            {canEdit && (
+              <Button
+                variant={confirmUpdate ? "cta" : "outline"}
+                onClick={handleUpdate}
+                onBlur={() => setConfirmUpdate(false)}
+                pending={isUpdating}
+                title="Rewrites starter skills with the latest text, quizzes, and links. Keeps student progress, links mentors added, and custom skills."
+              >
+                <RefreshCw className="size-4" />
+                {confirmUpdate ? "Replace starter skill text? Click again" : "Update starter skills"}
               </Button>
             )}
           </>
