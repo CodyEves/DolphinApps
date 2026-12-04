@@ -184,7 +184,7 @@ function ChapterRules() {
             { text: "You're not sure how to make a cut safely, so you stop and ask a Lead.", answer: "safe", why: "A stop for safety is never a failure." },
             { text: "You eat a snack at the electronics bench.", answer: "unsafe", why: "Food and drinks stay in approved areas, away from machines, batteries and electronics." },
             { text: "You feel sick and rushed, so you skip the drill press today.", answer: "safe", why: "Step away from machines when tired, sick or rushed." },
-            { text: "The meeting ends and you help with the Clean 15, even though the mess wasn't yours.", answer: "safe", why: "The Clean 15 is everyone's job, every meeting." },
+            { text: "In the last 15 minutes of the meeting you help clean, even though the mess wasn't yours.", answer: "safe", why: "Cleanup is everyone's job, every meeting. Nobody leaves until they've cleaned something." },
           ]}
         />
       </Lab>

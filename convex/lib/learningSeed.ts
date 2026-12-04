@@ -1604,7 +1604,7 @@ const shopSafety: SeedPath = {
         { prompt: "Before reaching into a robot mechanism, what do you do?", options: ["Disable the robot, release pressure and support raised mechanisms", "Just stand clear of the wheels", "Ask the driver to go slowly"], correctIndex: 0, explanation: "Stored energy in springs, air, raised arms and batteries can move without warning." },
         { prompt: "How do you clean chips off a bench?", options: ["Vacuum or sweep them", "Blow them off with compressed air", "Brush them onto the floor"], correctIndex: 0, explanation: "Never blow chips toward people, and don't leave them on the floor." },
         { prompt: "You feel unsure about how to do a cut safely. What do you do?", options: ["Stop and ask a mentor or Lead", "Try it carefully", "Watch a video and go ahead"], correctIndex: 0, explanation: "Stop when unsure. A stop for safety is never a failure." },
-        { prompt: "What happens at the end of every meeting?", options: ["Everyone does the Clean 15, even if the mess wasn't theirs", "Only the last person cleans", "Mentors clean up"], correctIndex: 0, explanation: "SAFE-003 and SHOP-001: the Clean 15 is everyone's job." },
+        { prompt: "What happens in the last 15 minutes of every meeting?", options: ["Everyone stops work and cleans, even if the mess wasn't theirs", "Only the last person cleans", "Mentors clean up"], correctIndex: 0, explanation: "SHOP-001: cleaning is everyone's job, and nobody leaves until they've cleaned something." },
       ],
     },
     {
