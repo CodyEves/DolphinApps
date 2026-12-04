@@ -297,6 +297,41 @@ const kickoff2013Page: LearningResource = {
   minutes: 45,
 };
 
+/** A page in the team SOP book (opens inside DolphinApps). */
+function sop(id: string, dept: string, title: string): LearningResource {
+  return { title: `SOP ${id}: ${title}`, url: `/SOP/${dept}/${id}`, kind: "reading", source: "Robot Dolphins SOP" };
+}
+
+const sopKickoff = sop("BUILD-001", "build-season", "Kickoff and Game Analysis");
+const sopAssembly = sop("BUILD-007", "build-season", "Assembly Standards");
+const sopSwerve = sop("BUILD-008", "build-season", "Swerve Module Service and Calibration");
+const sopTriage = sop("BUILD-009", "build-season", "Robot Inspection, Maintenance and Triage");
+const sopPrototyping = sop("BUILD-010", "build-season", "Prototyping");
+const sopScouting = sop("COMP-004", "competition", "Scouting, Strategy Meetings and Pick Lists");
+const sopOnshape = sop("DES-001", "design", "Onshape Organization and CAD Standards");
+const sopBumpers = sop("DES-002", "design", "Bumper Build");
+const sopDesignReview = sop("DES-003", "design", "Design Process and Design Reviews");
+const sopBatteries = sop("ELEC-001", "electrical-software", "Battery Management");
+const sopCanDocs = sop("ELEC-002", "electrical-software", "Wiring Diagrams and CAN Documentation");
+const sopWiring = sop("ELEC-003", "electrical-software", "Wiring Standards, Crimping and Robot Network");
+const sopPneumatics = sop("ELEC-004", "electrical-software", "Pneumatics");
+const sopLogs = sop("PROG-002", "electrical-software", "Log Pull and Post-Event Analysis");
+const sopBringUp = sop("PROG-005", "electrical-software", "Mechanism Bring-Up and Tuning");
+const sopRouter = sop("MACH-003", "machines", "Omio CNC Router");
+const sopHandTools = sop("MACH-008", "machines", "Hand Tools and Benchtop Machines");
+const sopMfgRequest = sop("MACH-010", "machines", "Manufacturing Request Workflow");
+const sopCamReview = sop("MACH-011", "machines", "CAM Review and Sign-Off");
+const sopSafetyInfractions = sop("SAFE-001", "shop-safety", "Safety Infraction Process");
+const sopCertification = sop("SAFE-002", "shop-safety", "Tool and Machine Certification");
+const sopShopSafety = sop("SAFE-003", "shop-safety", "General Shop Safety and Injury Response");
+const sopCleanup = sop("SHOP-001", "shop-safety", "End-of-Night Cleanup and Shop Close");
+const sopSponsors = sop("BUS-001", "business", "Sponsorship and Grant Pipeline");
+const sopImpact = sop("BUS-006", "business", "Impact Award Submission");
+const sopAwards = sop("BUS-007", "business", "Awards and Judge Interviews");
+const sopMedia = sop("MEDIA-001", "media-outreach", "Capturing and Publishing Media");
+const sopBrand = sop("MEDIA-003", "media-outreach", "Brand Standards");
+const sopOutreach = sop("OUT-001", "media-outreach", "Outreach Event Lifecycle");
+
 function youtube(query: string): LearningResource {
   return {
     title: `Find videos: ${query}`,
@@ -325,7 +360,7 @@ const mechanical: SeedPath = {
         "Pick a past game none of you built for. Read the manual and write the one-page summary without looking at anyone else's.",
       checkType: "self",
       estimatedMinutes: 120,
-      resources: [gameBreakdownLesson, kickoff2013Page, lynkStrategy, blueAlliance, youtube("FRC game reveal animation")],
+      resources: [gameBreakdownLesson, sopKickoff, kickoff2013Page, lynkStrategy, blueAlliance, youtube("FRC game reveal animation")],
     },
     {
       key: KICKOFF_2013_SKILL_KEY,
@@ -360,19 +395,18 @@ const mechanical: SeedPath = {
       practice: "Go through the robot rules section and list every rule that would change what you build.",
       checkType: "self",
       estimatedMinutes: 45,
-      resources: [kickoff2013Page, rulePreview2027Part1, rulePreview2027Part2, lynkStrategy],
+      resources: [sopKickoff, kickoff2013Page, rulePreview2027Part1, rulePreview2027Part2, lynkStrategy],
     },
     {
       key: "mech-meta-archetypes",
       stage: "Game analysis",
       title: "I can predict how a game will play from Week 1 to Einstein",
-      successCriteria:
-        "For one past game: what wins at Week 1, at district championship, and on Einstein, plus 3 robot archetypes and which one fits our team.",
+      successCriteria: "For one past game: what wins at week 1, week 6, district championship, championship and Einstein, the archetypes and likely meta, and which archetype fits our team (kickoff Gate 5).",
       practice:
         "Pick a past game. Watch a Week 1 final and an Einstein final on The Blue Alliance. Write what changed between them, name 3 robot archetypes, and say which one our team could build well in six weeks.",
       checkType: "self",
       estimatedMinutes: 60,
-      resources: [team581StrategicDesign, blueAlliance, statbotics, youtube("FRC Einstein finals")],
+      resources: [sopKickoff, team581StrategicDesign, blueAlliance, statbotics, youtube("FRC Einstein finals")],
     },
     {
       key: "mech-rank-actions",
@@ -383,7 +417,7 @@ const mechanical: SeedPath = {
       practice: "For each scoring action, divide points by the seconds it takes. Rank them, then argue about the top three.",
       checkType: "quiz",
       estimatedMinutes: 40,
-      resources: [gameBreakdownLesson, team581StrategicDesign, lynkStrategy, youtube("Effective FIRST Strategies Karthik")],
+      resources: [gameBreakdownLesson, sopKickoff, team581StrategicDesign, lynkStrategy, youtube("Effective FIRST Strategies Karthik")],
       quiz: [
         {
           prompt:
@@ -413,25 +447,22 @@ const mechanical: SeedPath = {
     {
       key: "mech-requirements",
       stage: "Strategy",
-      title: "I can turn a strategy into robot requirements",
-      successCriteria:
-        "Written requirements such as \"scores 3 game pieces in auto,\" not a mechanism name.",
-      practice: "Write 5 requirements for your chosen strategy. If one names a mechanism, rewrite it as what the robot must do.",
+      title: "I can turn a strategy into a Will Do list and requirements",
+      successCriteria: "A Will Do list, a Might Do list (needs testing first), and subsystem requirements such as \"scores 3 game pieces in auto,\" never a mechanism name.",
+      practice: "For a past game, write the Will Do and Might Do lists, then 5 requirements for one subsystem: what it does, how fast, its envelope and weight budget. If one names a mechanism, rewrite it as what the robot must do.",
       checkType: "mentor",
       estimatedMinutes: 40,
-      resources: [gameBreakdownLesson, team581StrategicDesign, lynkStrategy, lynkDesign],
+      resources: [gameBreakdownLesson, sopKickoff, sopDesignReview, team581StrategicDesign, lynkStrategy],
     },
     {
       key: "mech-scouting",
       stage: "Strategy",
       title: "I can scout a match and say what the data means",
-      successCriteria:
-        "Scout 3 matches without missing an action, then make one claim about a robot that the data supports and one it doesn't.",
-      practice:
-        "Scout three recorded matches of one robot. Compare your counts with Statbotics, then write one sentence a drive coach could use.",
+      successCriteria: "Scout recorded matches with the team's scouting app until your totals match the official results, using the standard comment choices, then make one claim the data supports and one it doesn't.",
+      practice: "Scout three recorded matches of one robot. Compare your totals with The Blue Alliance or FRC Events, fix any gaps, then write one sentence a drive coach could use.",
       checkType: "self",
       estimatedMinutes: 60,
-      resources: [team581Scouting, statbotics, blueAlliance],
+      resources: [sopScouting, team581Scouting, statbotics, blueAlliance],
     },
     {
       key: "mech-brainstorm",
@@ -453,7 +484,7 @@ const mechanical: SeedPath = {
       practice: "Take your best brainstorm idea and redraw it with a side view, dimensions, and where the motor goes. Hand it to a teammate and ask them to explain it back.",
       checkType: "mentor",
       estimatedMinutes: 45,
-      resources: [lynkDesign, spectrumTraining],
+      resources: [sopDesignReview, lynkDesign, spectrumTraining],
     },
     {
       key: "mech-decision-matrix",
@@ -491,11 +522,11 @@ const mechanical: SeedPath = {
       key: "mech-prototype-question",
       stage: "Prototyping",
       title: "I can name the unknown a prototype must answer",
-      successCriteria: "One question per prototype, such as \"What compression grips the ball best?\"",
-      practice: "For your chosen design, list everything you don't know yet. Circle the one that could sink the design.",
+      successCriteria: "One question per prototype, written on the prototype card with a numeric pass mark, such as \"8 of 10 pickups at 3 ft/s.\"",
+      practice: "For your chosen design, list everything you don't know yet and circle the one that could sink it. Check whether our past robots, other teams' build blogs or vendor designs already answer it.",
       checkType: "quiz",
       estimatedMinutes: 20,
-      resources: [prototypingLesson, spectrumTraining, lynkDesign],
+      resources: [prototypingLesson, sopPrototyping, spectrumTraining, lynkDesign],
       quiz: [
         {
           prompt: "Which is the best question for a prototype to answer?",
@@ -517,160 +548,111 @@ const mechanical: SeedPath = {
           correctIndex: 0,
           explanation: "A prototype is an experiment. If you already know the answer, don't build it.",
         },
+        { prompt: "Which pass mark belongs on a prototype card?", options: ["8 of 10 pickups at 3 ft/s", "It picks up the game piece well", "The mentor likes it"], correctIndex: 0, explanation: "Our prototyping SOP asks for a pass mark with a number, so everyone agrees on what success means." },
       ],
     },
     {
       key: "mech-test-card",
       stage: "Prototyping",
       title: "I can plan a prototype as an experiment",
-      successCriteria:
-        "A filled-in test card: question, variable changed, what is measured, and what counts as success.",
-      practice: "Fill in a prototype test card before cutting any material: question, variable, measurement, success, results table, decision.",
+      successCriteria: "A filled-in prototype card (question, numeric pass mark, setup, results, photos or video, decision), approved by a Lead before any material is cut.",
+      practice: "Fill in a prototype card before cutting anything: question, pass mark, the variable you will make adjustable, setup dimensions, results table and decision. Get a Lead to approve it.",
       checkType: "mentor",
       estimatedMinutes: 25,
-      resources: [prototypingLesson, spectrumTraining],
+      resources: [prototypingLesson, sopPrototyping, spectrumTraining],
     },
     {
       key: "mech-run-trials",
       stage: "Prototyping",
       title: "I can run trials and record results honestly",
-      successCriteria: "At least 5 trials per setting, with results in a table, including failures.",
-      practice: "Run your prototype at 3 settings, 5 trials each. Record every result, including the bad ones.",
+      successCriteria: "At least 10 trials per setting with real game pieces, including the bad cases (off-center, damaged pieces, a hit), every result in the table and the test on video.",
+      practice: "Run your prototype at 3 settings, 10 trials each, with real game pieces. Include off-center and damaged pieces. Video from the side and the front, in slow motion if you can, and record every result.",
       checkType: "quiz",
       estimatedMinutes: 60,
-      resources: [prototypingLesson, youtube("FRC prototype testing")],
+      resources: [prototypingLesson, sopPrototyping, youtube("FRC prototype testing")],
       quiz: [
-        {
-          prompt: "Why run at least 5 trials at each setting?",
-          options: ["One good result could be luck", "It takes up time", "The rules require it"],
-          correctIndex: 0,
-          explanation: "Repeated trials show whether a result is consistent.",
-        },
-        {
-          prompt: "You're testing wheel compression. What should stay the same between trials?",
-          options: [
-            "Everything except the compression",
-            "Nothing, change as much as possible",
-            "Only the motor",
-          ],
-          correctIndex: 0,
-          explanation: "Change one variable at a time so you know what caused the difference.",
-        },
-        {
-          prompt: "A trial fails in a strange way. What do you do with that result?",
-          options: ["Leave it out", "Record it and note what happened", "Redo it until it works"],
-          correctIndex: 1,
-          explanation: "Failures are data. They often show the problem you need to solve.",
-        },
+        { prompt: "Our prototyping SOP asks for at least how many trials before you trust a pattern?", options: ["10", "3", "1"], correctIndex: 0, explanation: "At least 10, including the bad cases. One or a few good results can be luck." },
+        { prompt: "You're testing wheel compression. What should stay the same between trials?", options: ["Everything except the compression", "Nothing, change as much as possible", "Only the motor"], correctIndex: 0, explanation: "Change one variable at a time so you know what caused the difference." },
+        { prompt: "A trial fails in a strange way. What do you do with that result?", options: ["Record it and note what happened", "Leave it out", "Redo it until it works"], correctIndex: 0, explanation: "Failures are data. They often show the problem you need to solve." },
+        { prompt: "Which trials belong in the test?", options: ["Off-center and damaged pieces too, not just perfect feeds", "Only the perfect feeds", "Only the trials that work"], correctIndex: 0, explanation: "Matches are messy. The SOP asks you to include the bad cases." },
+        { prompt: "How should prototype tests be filmed?", options: ["From the side and the front, in slow motion if possible", "Only from the front", "Filming isn't needed"], correctIndex: 0, explanation: "Slow-motion video from two angles shows flex and slip you can't see live." },
       ],
     },
     {
       key: "mech-conclusion",
       stage: "Prototyping",
       title: "I can draw a conclusion and decide what to test next",
-      successCriteria: "A short write-up of what the data showed and the next decision, in 3–5 sentences.",
-      practice: "Write 3–5 sentences: what the data shows, how sure you are, and the next decision or test.",
+      successCriteria: "A 3–5 sentence summary posted in the channel, a decision made with the CAD Lead (keep, change and retest, or kill), and the learned numbers added to CAD.",
+      practice: "Write 3–5 sentences: what the data shows, how sure you are, and the decision. Post it, file the prototype card, and put the numbers you learned into CAD.",
       checkType: "mentor",
       estimatedMinutes: 20,
-      resources: [prototypingLesson, lynkDesign],
+      resources: [prototypingLesson, sopPrototyping, sopDesignReview, lynkDesign],
     },
     {
       key: "mech-fast-rig",
       stage: "Fast build",
       title: "I can build a test rig quickly from scrap and COTS parts",
-      successCriteria: "A working rig in one session using wood, polycarb, or extrusion, not polished parts.",
-      practice: "Build the simplest rig that answers your prototype question in one class session.",
+      successCriteria: "A working rig in one session from prototyping stock: accurate where it matters for the question, adjustable for the variable you test, real motors when speed matters.",
+      practice: "Build the simplest rig that answers your prototype question in one class session. Make the tested variable adjustable (slots, standoffs, swappable wheels).",
       checkType: "mentor",
       estimatedMinutes: 90,
-      resources: [lynkBuild, spectrumTraining, youtube("FRC prototyping wood polycarbonate")],
+      resources: [sopPrototyping, lynkBuild, spectrumTraining, youtube("FRC prototyping wood polycarbonate")],
     },
     {
       key: "mech-tool-signoff",
       stage: "Fast build",
-      title: "I can use shop tools safely for prototyping",
-      successCriteria: "A current sign-off on each tool you use, per the team handbook.",
-      practice: "Check which tools you're signed off on in Shop Tools. Get trained on the ones your prototype needs.",
+      title: "I can get signed off on the machines my work needs",
+      successCriteria: "Gate 2 operator sign-off on each machine you use: read its SOP, pass its safety test in Tools, and finish the supervised runs.",
+      practice: "Finish the Shop Safety path first. Then check Tools for the machines your prototype needs, read each machine's SOP, and book supervised runs with a Lead or mentor.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [team581ShopBasics, lynkBuild, firstGuidedExperience],
+      resources: [sopCertification, sopHandTools, team581ShopBasics, lynkBuild],
     },
     {
       key: "mech-assembly-standards",
       stage: "Build quality",
       title: "I can assemble parts to team standards",
-      successCriteria:
-        "A mentor checks one assembly: correct bolt length, threadlocker where it belongs, rivets set flush, shafts retained, nothing that can back out.",
-      practice:
-        "Read 581's assembly standards, then assemble a bearing block, a gusset joint, and a hex shaft with retention. Ask a mentor to try to find a problem.",
+      successCriteria: "A mentor checks one assembly against BUILD-007: #10-32 standard bolts, every bolt retained (nyloc, threadlocker or rivet nut), washers and crush blocks where needed, rivets sized to the grip, bearings pressed on the outer race, shafts retained.",
+      practice: "Read BUILD-007, then assemble a bearing block, a tube joint with a crush block, a riveted gusset, and a retained hex shaft. Ask a mentor to try to find a problem.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [team581Assembly, lynkBuild, spectrumTraining],
+      resources: [sopAssembly, sopHandTools, team581Assembly, lynkBuild],
     },
     {
       key: "mech-swerve-service",
       stage: "Build quality",
       title: "I can inspect and service a swerve module",
-      successCriteria:
-        "Find wear on a module (tread, bearings, gears, loose bolts), swap a wheel, and leave it driving straight, checked by a mentor.",
-      practice:
-        "With a mentor, pull one module off the practice robot. Inspect it against a checklist, replace the tread or wheel, reinstall it, and check that the encoder offset still points the wheel straight.",
+      successCriteria: "Swap tread and a wheel following BUILD-008 (dated tread, threadlocker, bevel gear and shim kept together, greased), then a programmer recalibrates and the service is logged.",
+      practice: "With the robot disabled and on the cart, do a tread swap and a wheel swap on one module with a bin for its parts. Then get a programmer to recalibrate offsets and wheel radius, and log the service.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [team581Assembly, spectrumSwerve, youtube("swerve module maintenance FRC")],
+      resources: [sopSwerve, team581Assembly, spectrumSwerve, youtube("swerve module maintenance FRC")],
     },
     {
       key: "mech-bumpers",
       stage: "Build quality",
       title: "I can build bumpers that pass inspection",
-      successCriteria:
-        "A bumper section that meets the current manual's bumper rules (height, backing, padding, fabric, mounting), with the rule numbers listed.",
-      practice:
-        "List every bumper rule from the current manual with its number, then build one bumper corner and check it against your list before a mentor does.",
+      successCriteria: "A bumper section built to this season's manual and FIRST's Bumper Guide, with 1/4-20 T-nuts, that passes the DES-002 inspection check.",
+      practice: "List every bumper rule from the current manual with its number, then build one bumper corner with 1/4-20 T-nuts. Check it against DES-002 before a mentor does.",
       checkType: "mentor",
       estimatedMinutes: 90,
-      resources: [team581Assembly, spectrumTraining],
+      resources: [sopBumpers, team581Assembly, spectrumTraining],
     },
     {
       key: "mech-pit-check",
       stage: "Build quality",
       title: "I can run a between-match robot check",
-      successCriteria: "Run the pit checklist in under 5 minutes and know what to fix first when time is short.",
-      practice:
-        "Time yourself running the pit checklist on the practice robot. Then have a teammate loosen one thing and see if you catch it.",
+      successCriteria: "Run the BUILD-009 mechanical and electrical checklists with a partner (one checks, one records), and know the triage order when time is short.",
+      practice: "With the robot disabled and the battery out, run BUILD-009 on the practice robot with a partner. Then have a teammate loosen one thing and see if you catch it.",
       checkType: "quiz",
       estimatedMinutes: 30,
-      resources: [team581Resources, spectrumTraining],
+      resources: [sopTriage, team581Resources, spectrumTraining],
       quiz: [
-        {
-          prompt: "You have 6 minutes before the next match. What do you check first?",
-          options: [
-            "Anything that could disable the robot: battery, main breaker, loose power or CAN, bumpers",
-            "Paint and cable ties that look messy",
-            "Software tuning",
-          ],
-          correctIndex: 0,
-          explanation: "A robot that can't move scores nothing. Check what can end the match before anything cosmetic.",
-        },
-        {
-          prompt: "You find a bolt that backed out. What else do you do?",
-          options: [
-            "Fix it and check the matching bolts on the same mechanism",
-            "Just tighten it",
-            "Leave it until the end of the day",
-          ],
-          correctIndex: 0,
-          explanation: "If one bolt backed out, the same vibration is working on its neighbors.",
-        },
-        {
-          prompt: "Why write down every fix made in the pits?",
-          options: [
-            "So the team spots repeat failures and fixes the cause",
-            "Judges require a log",
-            "It isn't useful",
-          ],
-          correctIndex: 0,
-          explanation: "A part that keeps failing needs a redesign, and the log is how you notice the pattern.",
-        },
+        { prompt: "You have 6 minutes before the next match. What do you check first?", options: ["Anything that could disable the robot: battery, main breaker, loose power or CAN, bumpers", "Paint and cable ties that look messy", "Software tuning"], correctIndex: 0, explanation: "A robot that can't move scores nothing. Check what can end the match before anything cosmetic." },
+        { prompt: "What do you do before inspecting the robot?", options: ["Disable it, unplug the battery, vent pneumatics and support raised mechanisms", "Nothing, inspect it while it's on", "Only turn off the Driver Station"], correctIndex: 0, explanation: "BUILD-009 starts every inspection with the robot safe to touch." },
+        { prompt: "Something broke and the robot queues in 10 minutes. What is your first step?", options: ["Tell the Pit Lead and the mechanism's lead, and ask what changed", "Start taking it apart alone", "Tell no one and hope it holds"], correctIndex: 0, explanation: "Don't fix it alone. The leads decide the fix, and the Drive Coach needs to know if it won't be done." },
+        { prompt: "You find a bolt that backed out. What else do you do?", options: ["Fix it and check the matching bolts on the same mechanism", "Just tighten it", "Leave it until the end of the day"], correctIndex: 0, explanation: "If one bolt backed out, the same vibration is working on its neighbors." },
+        { prompt: "Why write every fix in the pit log?", options: ["So the team spots repeat failures and makes a permanent fix", "Judges require a log", "It isn't useful"], correctIndex: 0, explanation: "Every triage fix needs a permanent repair before the next event." },
       ],
     },
     {
@@ -744,85 +726,54 @@ const mechanical: SeedPath = {
         "For a past robot's intake and elevator, say which power transmission each used and why. Then size one belt run in ReCalc or the FRCDesign belt and chain section.",
       checkType: "quiz",
       estimatedMinutes: 45,
-      resources: [frcDesign, recalc, spectrumTraining],
+      resources: [sopAssembly, sopOnshape, frcDesign, recalc, spectrumTraining],
       quiz: [
-        {
-          prompt: "Why do teams use a calculator for belt and chain center distance?",
-          options: [
-            "Belts and chain only fit at specific spacings, so a guessed distance is too tight or too loose",
-            "To find the gear ratio",
-            "The rules require it",
-          ],
-          correctIndex: 0,
-          explanation: "Belts and chain come in fixed lengths, so the shafts must sit at the distance that length allows.",
-        },
-        {
-          prompt: "Which stage usually goes closest to the motor in a big reduction?",
-          options: [
-            "Gears or a small belt, where speed is high and torque is low",
-            "The biggest chain on the robot",
-            "It doesn't matter",
-          ],
-          correctIndex: 0,
-          explanation: "The first stage spins fastest with the least torque. The last stage carries the most torque and needs the strongest parts.",
-        },
-        {
-          prompt: "A belt keeps skipping teeth under load. What is a good fix?",
-          options: [
-            "Add tension or use a wider belt",
-            "Make the motor faster",
-            "Loosen the belt",
-          ],
-          correctIndex: 0,
-          explanation: "Skipping means the belt can't hold the torque: tension it properly or give it more width.",
-        },
+        { prompt: "Why do teams use a calculator or the belt FeatureScript for center distance?", options: ["Belts and chain only fit at specific spacings, so a guessed distance is too tight or too loose", "To find the gear ratio", "The rules require it"], correctIndex: 0, explanation: "Belts come in stock sizes and chain in full links, so the shafts must sit at the distance those lengths allow." },
+        { prompt: "In a planetary gearbox, where does our assembly standard put the biggest reduction stage?", options: ["Next to the motor", "At the output", "It doesn't matter"], correctIndex: 0, explanation: "BUILD-007: biggest reduction next to the motor, and avoid three stages when you can." },
+        { prompt: "An arm takes shock loads. What does our assembly standard add after the planetary gearbox?", options: ["A belt or chain stage", "Nothing", "A second motor"], correctIndex: 0, explanation: "A belt or chain stage after the gearbox protects the planetary gears from shock." },
+        { prompt: "A belt keeps skipping teeth under load. What is a good fix?", options: ["Add tension or use a wider belt", "Make the motor faster", "Loosen the belt"], correctIndex: 0, explanation: "Skipping means the belt can't hold the torque: tension it properly or give it more width." },
       ],
     },
     {
       key: "mech-onshape",
       stage: "Design",
       title: "I can move a proven sketch into Onshape",
-      successCriteria: "A simple part studio or assembly that matches the tested sketch.",
-      practice:
-        "Finish FRCDesign Stage 1A (Onshape fundamentals), then model your tested prototype: the frame, the moving part, and where the motor mounts.",
+      successCriteria: "A part studio or assembly in your named Classwork folder, named per DES-001, using MKCad COTS parts, with every part's name and material set.",
+      practice: "Ask in #cad to join the team Onshape and install the standard FeatureScripts. Finish FRCDesign Stage 0 and 1A, then model your tested prototype in your Classwork folder.",
       checkType: "self",
       estimatedMinutes: 120,
-      resources: [frcDesign, lynkDesign],
+      resources: [sopOnshape, frcDesign, lynkDesign],
     },
     {
       key: "mech-cad-mechanism",
       stage: "Design",
       title: "I can CAD a common FRC mechanism with a layout sketch",
-      successCriteria:
-        "One FRCDesign Stage 2 mechanism (shooter, pivot, slapdown intake, or elevator) built from a layout sketch, reviewed by a mentor.",
+      successCriteria: "One FRCDesign Stage 2 mechanism built from a layout sketch, following DES-001 structure and DES-003 rules (fully defined sketches, real COTS models, interference checked), reviewed by the CAD Lead.",
       practice:
         "Pick one Stage 2 mechanism. Start from a layout sketch, then build the parts from it so changing the sketch updates the design.",
       checkType: "mentor",
       estimatedMinutes: 300,
-      resources: [frcDesign, spectrumTraining],
+      resources: [sopOnshape, sopDesignReview, frcDesign, spectrumTraining],
     },
     {
       key: "mech-router-part",
       stage: "Design",
       title: "I can turn a CAD part into a finished router part",
-      successCriteria:
-        "Export a plate, set up its toolpaths, cut it on the team router with a mentor, and deburr it ready for the robot.",
-      practice:
-        "Take one plate from your CAD, make its CAM following the team's router steps, and cut it with a mentor. Compare the finished part to the CAD.",
+      successCriteria: "A router part designed for the router (filleted corners, features wider than the cutter), CAM in Fusion signed off by a mentor, cut as a signed-off operator, and finished: tabs broken, sanded, deburred, labeled.",
+      practice: "Take one plate from your CAD through a manufacturing request: run the CAM checklist in Fusion, get mentor sign-off, cut it with a Lead, finish it, and compare it to the CAD. PenguinCAM isn't approved for real parts.",
       checkType: "mentor",
       estimatedMinutes: 120,
-      resources: [team581Cam, team581Router],
+      resources: [sopRouter, sopCamReview, sopMfgRequest, sopDesignReview, team581Cam, team581Router],
     },
     {
       key: "mech-design-review",
       stage: "Design",
       title: "I can present a design and take feedback",
-      successCriteria:
-        "A 5-minute review where you explain the requirement, the test data, and the choice.",
-      practice: "Prepare 3 slides or sketches: the requirement, what testing showed, and the design you chose.",
+      successCriteria: "A design review run against the DES-003 Gate 4 checklist with the CAD Lead or a mentor plus manufacturing, electrical and software reviewers, with action items recorded.",
+      practice: "Prepare the requirement, the prototype data and the design. Walk the reviewers through the Gate 4 checklist: requirements, envelope and weight, manufacturability, wiring, software control, fasteners, pit repair.",
       checkType: "mentor",
       estimatedMinutes: 30,
-      resources: [lynkDesign],
+      resources: [sopDesignReview, lynkDesign],
     },
   ],
 };
@@ -908,11 +859,11 @@ const electrical: SeedPath = {
       key: "elec-crimp",
       stage: "Crimping",
       title: "I can crimp Powerpole and ferrule connections correctly",
-      successCriteria: "5 crimps in a row that pass a pull test and visual inspection.",
+      successCriteria: "5 crimps in a row that pass a pull test after crimping and again after seating in the housing, housings in the team orientation, and ferrules on any stranded wire going into a terminal.",
       practice: "Crimp 5 Powerpoles and 5 ferrules. Pull test each one before showing a mentor.",
       checkType: "mentor",
       estimatedMinutes: 45,
-      resources: [lynkElectrical, youtube("FRC Powerpole crimping"), youtube("wire ferrule crimping")],
+      resources: [sopWiring, lynkElectrical, youtube("FRC Powerpole crimping"), youtube("wire ferrule crimping")],
     },
     {
       key: "elec-bad-crimp",
@@ -922,7 +873,7 @@ const electrical: SeedPath = {
       practice: "Ask a mentor for the bad-crimp sample board and find every failure.",
       checkType: "quiz",
       estimatedMinutes: 20,
-      resources: [lynkElectrical],
+      resources: [sopWiring, lynkElectrical],
       quiz: [
         {
           prompt: "Which is a sign of a bad crimp?",
@@ -946,6 +897,7 @@ const electrical: SeedPath = {
           correctIndex: 1,
           explanation: "Stray strands can short to nearby parts. Redo it.",
         },
+        { prompt: "A connector is warm to the touch after a match. What does that tell you?", options: ["The crimp is probably loose and adding resistance, so redo it", "It's normal, ignore it", "The wire is too thick"], correctIndex: 0, explanation: "ELEC-003: a loose crimp adds resistance a wire chart won't show. Redo it." },
       ],
     },
     {
@@ -956,7 +908,7 @@ const electrical: SeedPath = {
       practice: "Find the wire gauge table in the robot rules and make a cheat sheet for the practice board.",
       checkType: "quiz",
       estimatedMinutes: 20,
-      resources: [spectrumControlSystems, wiringBestPractices, rulePreview2027Part2],
+      resources: [sopWiring, spectrumControlSystems, wiringBestPractices, rulePreview2027Part2],
       quiz: [
         {
           prompt: "As the AWG number gets smaller (for example 18 → 12), the wire gets…",
@@ -986,18 +938,19 @@ const electrical: SeedPath = {
           correctIndex: 0,
           explanation: "The rewritten R623 requires COTS connectors for circuits other than signal-level or custom circuits.",
         },
+        { prompt: "What is the minimum wire for a 40 A breaker in the team wiring standard?", options: ["12 AWG", "18 AWG", "22 AWG"], correctIndex: 0, explanation: "ELEC-003: 31–40 A needs at least 12 AWG. Always confirm in the current manual." },
+        { prompt: "What gauge does the team use from the battery to the main breaker and power distribution?", options: ["6 AWG", "12 AWG", "18 AWG"], correctIndex: 0, explanation: "ELEC-003 lists 6 AWG for the main power path." },
       ],
     },
     {
       key: "elec-can-chain",
       stage: "Wiring",
       title: "I can wire a CAN chain correctly",
-      successCriteria:
-        "A working chain with every device seen in Tuner, correct termination, and no loose connectors.",
+      successCriteria: "A working chain with every device seen in Tuner, correct termination, no loose connectors, and the wiring diagram and CAN table updated the same day.",
       practice: "Wire 4 devices into a CAN chain on the practice board and confirm all of them show up in Tuner.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [spectrumControlSystems, wiringBestPractices],
+      resources: [sopCanDocs, sopWiring, spectrumControlSystems, wiringBestPractices],
     },
     {
       key: "elec-can-bus",
@@ -1008,7 +961,7 @@ const electrical: SeedPath = {
         "Do the CAN bus chapter of Spectrum's Control Systems tutorial. Then, with the robot off, measure across CAN-H and CAN-L on the practice board.",
       checkType: "quiz",
       estimatedMinutes: 30,
-      resources: [spectrumControlSystems, wiringBestPractices],
+      resources: [sopWiring, spectrumControlSystems, wiringBestPractices],
       quiz: [
         {
           prompt: "With the robot off, a healthy CAN bus measures about how much across CAN-H and CAN-L?",
@@ -1063,7 +1016,7 @@ const electrical: SeedPath = {
         "Do the IP and switch chapters of Spectrum's Control Systems tutorial. Then connect a laptop to the practice robot and find each device's address.",
       checkType: "quiz",
       estimatedMinutes: 30,
-      resources: [spectrumControlSystems, statusLights],
+      resources: [sopWiring, spectrumControlSystems, statusLights],
       quiz: [
         {
           prompt: "Team 5199's robot devices use IP addresses that start with…",
@@ -1087,6 +1040,7 @@ const electrical: SeedPath = {
           correctIndex: 0,
           explanation: "Communications working means the network is fine. The problem is the code.",
         },
+        { prompt: "In the team's network plan, what address does 5199's robot controller use?", options: ["10.51.99.2", "10.51.99.1", "10.51.99.11"], correctIndex: 0, explanation: "ELEC-003: radio .1, robot controller .2, cameras and coprocessors .11 to .19." },
       ],
     },
     {
@@ -1131,12 +1085,11 @@ const electrical: SeedPath = {
       key: "elec-service-layout",
       stage: "Wiring",
       title: "I can lay out wiring so it can be serviced",
-      successCriteria:
-        "A practice board with labeled wires, strain relief, and every connector reachable without removing parts.",
+      successCriteria: "A practice board wired to ELEC-003: secured every 4–6 in., service loops at connectors and pivots, grommets through metal, both ends of every run labeled, and a motor controller swap in under 5 minutes.",
       practice: "Lay out a practice board as if it were on the robot, then swap a motor controller in under 5 minutes.",
       checkType: "mentor",
       estimatedMinutes: 90,
-      resources: [wiringBestPractices, lynkElectrical],
+      resources: [sopWiring, sopCanDocs, wiringBestPractices, lynkElectrical],
     },
     {
       key: "elec-multimeter",
@@ -1182,11 +1135,11 @@ const electrical: SeedPath = {
       key: "elec-tuner-ids",
       stage: "Phoenix Tuner X",
       title: "I can set CAN IDs and names without conflicts",
-      successCriteria: "Set IDs to the team's numbering plan, with no duplicates.",
+      successCriteria: "Set IDs from the team's CAN table with no duplicates, give each device a clear name, and update the printed wiring diagram the same day.",
       practice: "Renumber the practice board devices to the team's ID plan and give each a clear name.",
       checkType: "mentor",
       estimatedMinutes: 20,
-      resources: [tunerX],
+      resources: [sopCanDocs, tunerX],
     },
     {
       key: "elec-tuner-run",
@@ -1197,18 +1150,17 @@ const electrical: SeedPath = {
       practice: "With a mentor present, run a motor from Tuner and plot velocity and current as you load it by hand.",
       checkType: "mentor",
       estimatedMinutes: 30,
-      resources: [tunerX, spectrumCtreModes],
+      resources: [sopBringUp, tunerX, spectrumCtreModes],
     },
     {
       key: "elec-current-limits",
       stage: "Phoenix Tuner X",
       title: "I can explain stator and supply current limits",
       successCriteria: "Explain what each limit protects and read a motor's limits in Phoenix Tuner X.",
-      practice:
-        "Do Spectrum's CTRE Control Modes tutorial. Then open a motor's configs in Tuner X and find its stator and supply limits.",
+      practice: "Do Spectrum's CTRE Control Modes tutorial. Then open a motor's configs in Tuner X, find its stator and supply limits, and compare them with the team's starting points in ELEC-001 (40 A per motor, 120 A drivetrain total).",
       checkType: "quiz",
       estimatedMinutes: 30,
-      resources: [spectrumCtreModes, tunerX, spectrumMotors],
+      resources: [sopBatteries, sopBringUp, spectrumCtreModes, tunerX, spectrumMotors],
       quiz: [
         {
           prompt: "A stator current limit mainly controls…",
@@ -1248,22 +1200,40 @@ const electrical: SeedPath = {
       key: "elec-batteries",
       stage: "Batteries",
       title: "I can handle, charge, and test batteries safely",
-      successCriteria: "Follow the battery procedure and log a reading in the DolphinApps battery tool.",
-      practice: "Test a battery with the Beak and log the reading in Batteries.",
+      successCriteria: "Follow ELEC-001: test before use (internal resistance under 0.02 Ω), charge only on the battery cart, rotate batteries, and log the reading in the Batteries tool.",
+      practice: "Test a battery with the battery tester, decide whether it can go on the robot, put it on the cart to charge, and log the reading in Batteries.",
       checkType: "mentor",
       estimatedMinutes: 20,
-      resources: [lynkElectrical],
+      resources: [sopBatteries, lynkElectrical],
+    },
+    {
+      key: "elec-pneumatics",
+      stage: "Pneumatics",
+      title: "I can work safely on a pneumatic system",
+      successCriteria: "State the pressure limits, vent a robot before working on it, and run the ELEC-004 pre-event checks.",
+      practice:
+        "Read ELEC-004. On the practice robot, charge the system and watch where the compressor stops, then vent it until both gauges read zero.",
+      checkType: "quiz",
+      estimatedMinutes: 25,
+      resources: [sopPneumatics, spectrumTraining],
+      quiz: [
+        { prompt: "What is the most pressure the stored side may hold?", options: ["120 psi", "60 psi", "150 psi"], correctIndex: 0, explanation: "Stored pressure is 120 psi max, and the compressor must stop at or below it. Check the current manual each season." },
+        { prompt: "What is the most working pressure after the regulator?", options: ["60 psi", "120 psi", "30 psi"], correctIndex: 0, explanation: "The regulator sets working pressure to 60 psi or less." },
+        { prompt: "What must you do before reaching into a pneumatic mechanism?", options: ["Disable, unplug the battery, open the vent and wait until both gauges read zero", "Just disable the robot", "Nothing, cylinders only move when enabled"], correctIndex: 0, explanation: "Cylinders can fire without warning while there's air in the system." },
+        { prompt: "What pressure is the relief valve set to?", options: ["125 psi", "60 psi", "100 psi"], correctIndex: 0, explanation: "ELEC-004: relief valve at 125 psi at the compressor outlet." },
+        { prompt: "Why did relays leave the 2027 approved devices list for pneumatics?", options: ["Systemcore can't trigger relays, so compressors and valves run from a pneumatics controller", "Relays are too heavy", "They never worked"], correctIndex: 0, explanation: "The 2027 rule preview moves pneumatics to dedicated pneumatics control devices." },
+      ],
     },
     {
       key: "elec-logs",
       stage: "Logs",
       title: "I can find a brownout or current spike in a match log",
-      successCriteria: "Open a match log, plot battery voltage and motor currents, and point to the moment a problem started.",
+      successCriteria: "Pull logs into the event-year/match folder, plot battery voltage and motor currents against their limits, find the moment a problem started, and post a short summary.",
       practice:
         "Do Spectrum's Telemetry, Logs and Replay tutorial. Then open one of our match logs in AdvantageScope and find the lowest battery voltage and what was running at that moment.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [spectrumTelemetry, newFor2027],
+      resources: [sopLogs, spectrumTelemetry, newFor2027],
     },
     {
       key: "elec-systemcore",
@@ -1365,7 +1335,7 @@ const business: SeedPath = {
         "Read the Impact Award refresh post, the judging guidelines, and the definitions. Then explain the award and its new format to a teammate in 2 minutes.",
       checkType: "quiz",
       estimatedMinutes: 40,
-      resources: [impactRefresh, impactJudging, impactResources, lynkBusiness],
+      resources: [impactRefresh, impactJudging, sopImpact, impactResources, lynkBusiness],
       quiz: [
         {
           prompt: "What is the Impact Award?",
@@ -1432,37 +1402,37 @@ const business: SeedPath = {
         "Draft an answer to one essay question from the outreach log. Have a teammate mark any claim without evidence, then cut it to the character limit.",
       checkType: "mentor",
       estimatedMinutes: 90,
-      resources: [impactRefresh, impactJudging, impactResources],
+      resources: [sopImpact, impactRefresh, impactJudging, impactResources],
     },
     {
       key: "biz-outreach-log",
       stage: "Outreach records",
       title: "I can keep the outreach log complete",
-      successCriteria: "Every event this school year logged with date, people reached, and students involved.",
-      practice: "Add every outreach event from this school year to the log, starting with Beach Blitz.",
+      successCriteria: "Every outreach event this school year recorded per OUT-001 Gate 5: hours in the outreach hours log, photos sent to media, and notes (date, people reached, students involved) sent to the Impact Lead.",
+      practice: "Add every outreach event from this school year, starting with Beach Blitz: log the hours, send photos to the media team, and send notes to the Impact Lead.",
       checkType: "self",
       estimatedMinutes: 45,
-      resources: [impactResources],
+      resources: [sopOutreach, sopImpact, impactResources],
     },
     {
       key: "biz-sponsor-research",
       stage: "Sponsors",
       title: "I can research potential sponsors",
-      successCriteria: "5 local companies with a STEM link and a named contact path, added to the sponsor tracker.",
-      practice: "Find 5 local companies that support STEM and add them to the tracker with how to reach them.",
+      successCriteria: "5 funding sources (vendors, local businesses, city grants, foundations, family employers) added to the sponsorship tracker with deadline, link, owner and status before anyone starts work on them.",
+      practice: "Find 5 funding sources with a STEM link. Add each to the tracker first, with its deadline, link, owner and status, so nobody duplicates it.",
       checkType: "self",
       estimatedMinutes: 60,
-      resources: [lynkBusiness],
+      resources: [sopSponsors, lynkBusiness],
     },
     {
       key: "biz-sponsor-email",
       stage: "Sponsors",
       title: "I can write a sponsor email a mentor would send",
-      successCriteria: "A draft that names a specific ask and is approved by a mentor before sending.",
+      successCriteria: "A draft with one specific ask, reviewed by a mentor before sending, plus a follow-up plan (email, then a call when you said you would) logged in the tracker.",
       practice: "Draft an email to one company from your research with one specific ask.",
       checkType: "mentor",
       estimatedMinutes: 40,
-      resources: [lynkBusiness],
+      resources: [sopSponsors, lynkBusiness],
     },
     {
       key: "biz-sponsor-rules",
@@ -1471,7 +1441,7 @@ const business: SeedPath = {
       successCriteria: "Explain why students never promise anything to a sponsor without adult approval.",
       checkType: "quiz",
       estimatedMinutes: 10,
-      resources: [lynkBusiness],
+      resources: [sopSponsors, lynkBusiness],
       quiz: [
         {
           prompt: "A sponsor asks if their logo can go on the robot. What do you say?",
@@ -1493,38 +1463,23 @@ const business: SeedPath = {
           correctIndex: 0,
           explanation: "Tracking keeps outreach organized and professional.",
         },
+        { prompt: "You find a grant you want to apply for. What is the first step?", options: ["Add it to the sponsorship tracker", "Start writing the application", "Email the company"], correctIndex: 0, explanation: "BUS-001: add every opportunity to the tracker before starting work so nobody duplicates it." },
+        { prompt: "A company sponsors the team. When should they be thanked?", options: ["Within days, plus a thank-you post from the media team", "At the end of the season", "Only if they ask"], correctIndex: 0, explanation: "BUS-001 Gate 4: thank every sponsor promptly and ask media for a thank-you post." },
       ],
     },
     {
       key: "biz-media-rules",
       stage: "Media",
       title: "I can follow the media approval and privacy rules",
-      successCriteria:
-        "Check the do-not-photograph list and get approval from the media lead and an adult before posting.",
+      successCriteria: "Check the do-not-photograph list, keep kids' faces out of outreach photos, and never post directly: drafts go to the scheduling tool or the Media Lead, and a mentor approves.",
       checkType: "quiz",
       estimatedMinutes: 10,
-      resources: [lynkBusiness],
+      resources: [sopMedia, sopBrand, lynkBusiness],
       quiz: [
-        {
-          prompt: "Before posting a team photo, what must you check?",
-          options: [
-            "The do-not-photograph list, plus approval from the media lead and an adult",
-            "Only that the photo looks good",
-            "Nothing, team photos are always fine",
-          ],
-          correctIndex: 0,
-          explanation: "The handbook requires both approvals and a check of the do-not-photograph list.",
-        },
-        {
-          prompt: "Which is never okay to post?",
-          options: [
-            "A student's phone number or home address",
-            "A photo of the robot at an event",
-            "A thank-you to a sponsor",
-          ],
-          correctIndex: 0,
-          explanation: "Never post personal information like phone numbers, addresses, grades, or schedules.",
-        },
+        { prompt: "You have a great photo for Instagram. How does it get posted?", options: ["As a draft in the scheduling tool or sent to the Media Lead, then a mentor approves it", "Post it straight to the team account", "Post it on your own account and tag the team"], correctIndex: 0, explanation: "MEDIA-001: never post directly to team accounts. Drafts go through the scheduling tool and mentor approval." },
+        { prompt: "Before posting a photo of a teammate, what must you check?", options: ["The do-not-photograph list", "Only that the photo looks good", "Nothing"], correctIndex: 0, explanation: "Everyone signed a photo release, but some members opted out. Check the list." },
+        { prompt: "At an outreach event, how do you photograph the kids?", options: ["Avoid their faces, for example shoot from behind", "Close-ups of each child", "Get their names for the caption"], correctIndex: 0, explanation: "MEDIA-001: avoid kids' faces at outreach events." },
+        { prompt: "Which is never okay to post?", options: ["A student's phone number or home address", "A photo of the robot at an event", "A thank-you to a sponsor"], correctIndex: 0, explanation: "Never post personal information like phone numbers, addresses, grades, or schedules." },
       ],
     },
     {
@@ -1535,37 +1490,37 @@ const business: SeedPath = {
       practice: "Shoot and edit a 30–60 second video about one subteam, then submit it for approval.",
       checkType: "mentor",
       estimatedMinutes: 120,
-      resources: [spectrumTraining, team581Resources, youtube("short video editing basics phone")],
+      resources: [sopMedia, sopBrand, spectrumTraining, team581Resources, youtube("short video editing basics phone")],
     },
     {
       key: "biz-photos",
       stage: "Media",
       title: "I can take usable event photos",
-      successCriteria: "10 well-framed photos from one session or event, with names and privacy checked.",
-      practice: "Take 20 photos during one class, then pick your best 10.",
+      successCriteria: "10 usable photos from one session, culled before upload (no blurry or duplicate shots), unedited, uploaded to the season and event folder on the shared media drive, each showing a member, our team number or merch, or a robot.",
+      practice: "Take 20 photos during one class, delete the bad ones, and upload your best 10 to the right event folder without editing them.",
       checkType: "self",
       estimatedMinutes: 45,
-      resources: [youtube("event photography tips phone")],
+      resources: [sopMedia, youtube("event photography tips phone")],
     },
     {
       key: "biz-pitch",
       stage: "Speaking",
-      title: "I can give a 2-minute team pitch",
-      successCriteria: "Explain the team, its outreach, and last season's robot without notes, to a mentor.",
+      title: "I can give a 2-minute team pitch and robot tour",
+      successCriteria: "Without notes, explain the team, its outreach, and the robot in a two-minute pit tour, with one specific number or example.",
       practice: "Practice your pitch with a teammate three times, then time yourself.",
       checkType: "mentor",
       estimatedMinutes: 30,
-      resources: [lynkBusiness],
+      resources: [sopAwards, lynkBusiness],
     },
     {
       key: "biz-judge-qa",
       stage: "Speaking",
       title: "I can answer judge-style questions",
-      successCriteria: "Answer 5 practice questions with specific examples and numbers.",
+      successCriteria: "Answer 5 judge-style questions with short, specific answers backed by a number, say what failed and what you learned, and bring in the right teammate instead of guessing.",
       practice: "Have a teammate ask you 5 judge-style questions. Answer each with one example and one number.",
       checkType: "mentor",
       estimatedMinutes: 30,
-      resources: [impactJudging, impactResources, lynkBusiness],
+      resources: [sopAwards, impactJudging, impactResources, lynkBusiness],
     },
   ],
 };
@@ -1597,4 +1552,50 @@ function arrangePath(path: SeedPath): SeedPath {
   };
 }
 
-export const learningSeedPaths: SeedPath[] = [mechanical, electrical, business].map(arrangePath);
+const shopSafety: SeedPath = {
+  slug: "shop-safety",
+  title: "Shop Safety",
+  summary:
+    "Everyone starts here. Pass the shop safety test and the hand and power tool sign-off before using any tool, as the certification SOP requires.",
+  color: "rose",
+  skills: [
+    {
+      key: "safe-shop-test",
+      stage: "Gate 0: Shop safety",
+      title: "I passed the shop safety test",
+      successCriteria:
+        "80% or better on the shop safety test, with the handbook acknowledgment and safety waiver signed. Due before using any tool, and by September 30.",
+      practice:
+        "Read SAFE-003 and SAFE-001. Then walk the shop and find the exits, fire extinguisher, first aid kit and eye wash before taking the test.",
+      checkType: "quiz",
+      estimatedMinutes: 30,
+      resources: [sopShopSafety, sopCertification, sopSafetyInfractions, sopCleanup, firstGuidedExperience],
+      quiz: [
+        { prompt: "What do you wear in any shop work area?", options: ["Safety glasses and closed-toe shoes, with long hair tied back", "Gloves at every machine", "Headphones so you can focus"], correctIndex: 0, explanation: "SAFE-003 dress code. Leave gloves off at spinning machines, and no headphones: you need to hear warnings." },
+        { prompt: "When may you use a tool or machine?", options: ["Only after you're signed off on it in the training tool, with a mentor on site", "Whenever you've used one at home", "When a friend shows you how"], correctIndex: 0, explanation: "Trained tools only, and never alone." },
+        { prompt: "Which should you NOT wear at the drill press or belt sander?", options: ["Gloves", "Safety glasses", "Closed-toe shoes"], correctIndex: 0, explanation: "Gloves can catch in spinning machines and pull your hand in." },
+        { prompt: "A teammate gets a small cut. What do you do first?", options: ["Stop work and tell an instructor or mentor right away", "Keep working and mention it later", "Ignore it if it's small"], correctIndex: 0, explanation: "Report every injury however small. The mentor decides on care and contacts family." },
+        { prompt: "Someone is seriously hurt. Who do you call first?", options: ["911, then a mentor", "The team captain", "Their friend"], correctIndex: 0, explanation: "Serious injury: call 911 first, then a mentor, and follow the school's emergency procedure." },
+        { prompt: "Something splashes in your eye. What do you do?", options: ["Flush at the eye wash station for 15 minutes while someone gets a mentor", "Rub it out", "Wait for it to clear"], correctIndex: 0, explanation: "Don't rub. Flush for 15 minutes." },
+        { prompt: "Before reaching into a robot mechanism, what do you do?", options: ["Disable the robot, release pressure and support raised mechanisms", "Just stand clear of the wheels", "Ask the driver to go slowly"], correctIndex: 0, explanation: "Stored energy in springs, air, raised arms and batteries can move without warning." },
+        { prompt: "How do you clean chips off a bench?", options: ["Vacuum or sweep them", "Blow them off with compressed air", "Brush them onto the floor"], correctIndex: 0, explanation: "Never blow chips toward people, and don't leave them on the floor." },
+        { prompt: "You feel unsure about how to do a cut safely. What do you do?", options: ["Stop and ask a mentor or Lead", "Try it carefully", "Watch a video and go ahead"], correctIndex: 0, explanation: "Stop when unsure. A stop for safety is never a failure." },
+        { prompt: "What happens at the end of every meeting?", options: ["Everyone does the Clean 15, even if the mess wasn't theirs", "Only the last person cleans", "Mentors clean up"], correctIndex: 0, explanation: "SAFE-003 and SHOP-001: the Clean 15 is everyone's job." },
+      ],
+    },
+    {
+      key: "safe-hand-tools",
+      stage: "Gate 1: Hand and power tools",
+      title: "I can use hand tools, power tools and benchtop machines safely",
+      successCriteria:
+        "Signed off by a Lead or mentor on the MACH-008 checks: picks the right driver and hex size, drills a clamped and punched hole, presses a bearing, and finishes a router part.",
+      practice:
+        "Read MACH-008. With a Lead, practice each check: name the drivers and when to use each, drill a clamped hole on the drill press, press a bearing on the arbor press, and finish a router part.",
+      checkType: "mentor",
+      estimatedMinutes: 90,
+      resources: [sopHandTools, sopCertification, sopAssembly, team581ShopBasics],
+    },
+  ],
+};
+
+export const learningSeedPaths: SeedPath[] = [shopSafety, mechanical, electrical, business].map(arrangePath);

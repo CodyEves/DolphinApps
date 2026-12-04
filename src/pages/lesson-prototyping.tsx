@@ -329,7 +329,7 @@ function ChapterTrials() {
         With one trial each, you pick the wrong setup surprisingly often. Small differences need many trials. Big differences (say 30%
         versus 90%) show up with just a few.
       </p>
-      <Takeaway>Run at least 5 trials per setting, more when the setups are close. Record every trial, even the weird ones.</Takeaway>
+      <Takeaway>Our prototyping SOP asks for at least 10 trials per setting, more when the setups are close, including the bad cases. Record every trial, even the weird ones.</Takeaway>
     </>
   );
 }
@@ -426,7 +426,7 @@ const CARD_FIELDS = [
   { key: "variable", label: "What we change (one thing)", placeholder: "Compression: 0.25, 0.5, 0.75, 1.0, 1.25 in" },
   { key: "same", label: "What stays the same", placeholder: "Wheel type, roller speed, motor, how the piece is fed" },
   { key: "measure", label: "What we measure", placeholder: "Pieces grabbed out of 10 at each setting" },
-  { key: "success", label: "What counts as success", placeholder: "At least 9 out of 10" },
+  { key: "success", label: "Pass mark (with a number)", placeholder: "At least 9 out of 10" },
 ] as const;
 
 type CardKey = (typeof CARD_FIELDS)[number]["key"];
@@ -441,10 +441,13 @@ function ChapterTestCard() {
       "PROTOTYPE TEST CARD",
       ...CARD_FIELDS.map((field) => `${field.label}: ${card[field.key].trim() || "—"}`),
       "",
-      "Results (one row per setting):",
+      "Setup (dimensions, compression, speed):",
+      "",
+      "Results (one row per setting, at least 10 trials each):",
       "Setting | Trials | Successes | Notes",
       "",
-      "Decision:",
+      "Video (side and front, slow motion if possible):",
+      "Decision with the CAD Lead (keep, change and retest, or kill):",
     ].join("\n");
 
     try {
@@ -459,8 +462,9 @@ function ChapterTestCard() {
   return (
     <>
       <p>
-        Before anyone cuts material, fill in a test card. It takes five minutes and keeps the whole group testing the same thing. Write
-        one for a prototype you might actually build this season. The examples are greyed out in each box.
+        Before anyone cuts material, fill in a prototype card and get a Lead to approve it, as our prototyping SOP (BUILD-010) requires.
+        It takes five minutes and keeps the whole group testing the same thing. Write one for a prototype you might actually build this
+        season. The examples are greyed out in each box.
       </p>
       <Lab title="Prototype test card" caption="Nothing here is saved. Copy it into your notebook or team doc when you're done.">
         <div className="grid gap-4">
@@ -497,8 +501,9 @@ function ChapterTestCard() {
         </div>
       </Lab>
       <p>
-        When the test is done, add a results table and one sentence of decision: what you'll build, and what you still don't know. Then
-        show it to a mentor. Planning and reporting a test card are mentor-checked skills in Learning.
+        When the test is done, add the results table, video, and a decision made with the CAD Lead: keep, change and retest, or kill.
+        Post a summary, file the card, and put the numbers you learned into CAD. Planning and reporting a prototype are mentor-checked
+        skills in Learning.
       </p>
       <Takeaway>Question, variable, what stays the same, measurement, success. Write them down before you build.</Takeaway>
     </>

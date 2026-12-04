@@ -150,6 +150,29 @@ export function LearningSkillPage() {
                 {skill.resources.map((resource) => {
                   const kind = resourceKindMeta[resource.kind as ResourceKind];
 
+                  if (resource.url.startsWith("/") && resource.kind !== "interactive") {
+                    // Team pages inside DolphinApps, such as SOPs: same tab, regular card.
+                    return (
+                      <li key={resource.url + resource.title} className="min-w-0">
+                        <Link
+                          to={resource.url}
+                          className="group flex h-full items-start gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-ring/40 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                            <kind.icon className="size-4" aria-hidden />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium leading-snug">{resource.title}</span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {resource.source} · {kind.label}
+                            </span>
+                          </span>
+                          <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                        </Link>
+                      </li>
+                    );
+                  }
+
                   if (resource.url.startsWith("/")) {
                     return (
                       <li key={resource.url} className="min-w-0 sm:col-span-2">

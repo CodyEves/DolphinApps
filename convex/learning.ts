@@ -992,6 +992,19 @@ export const loadStarterContent = mutation({
       }
     }
 
+    if (args.update) {
+      // Starter paths in seed order (Shop Safety first), custom paths after them.
+      const paths = await orderedPaths(ctx);
+      const rank = new Map(learningSeedPaths.map((seedPath, index) => [seedPath.slug, index]));
+      const sorted = [...paths].sort((a, b) => (rank.get(a.slug) ?? rank.size + a.order) - (rank.get(b.slug) ?? rank.size + b.order));
+
+      for (const [index, item] of sorted.entries()) {
+        if (item.order !== index + 1) {
+          await ctx.db.patch(item._id, { order: index + 1 });
+        }
+      }
+    }
+
     return { pathsAdded, skillsAdded, skillsUpdated };
   },
 });
