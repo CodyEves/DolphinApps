@@ -78,6 +78,15 @@ const LearningTeamPage = lazy(() =>
 const ReadLightsLessonPage = lazy(() =>
   import("@/pages/lesson-read-lights").then((module) => ({ default: module.ReadLightsLessonPage })),
 );
+const FastenersLessonPage = lazy(() =>
+  import("@/pages/lesson-fasteners").then((module) => ({ default: module.FastenersLessonPage })),
+);
+const PowerPathLessonPage = lazy(() =>
+  import("@/pages/lesson-power-path").then((module) => ({ default: module.PowerPathLessonPage })),
+);
+const ShopSafetyLessonPage = lazy(() =>
+  import("@/pages/lesson-shop-safety").then((module) => ({ default: module.ShopSafetyLessonPage })),
+);
 const PrototypingLessonPage = lazy(() =>
   import("@/pages/lesson-prototyping").then((module) => ({ default: module.PrototypingLessonPage })),
 );
@@ -183,6 +192,9 @@ const router = createBrowserRouter([
       { path: "training/manage", element: <LearningManagePage /> },
       { path: "training/labs/motor-ratio", element: <MotorRatioLessonPage /> },
       { path: "training/labs/read-the-lights", element: <ReadLightsLessonPage /> },
+      { path: "training/labs/fasteners", element: <FastenersLessonPage /> },
+      { path: "training/labs/power-path", element: <PowerPathLessonPage /> },
+      { path: "training/labs/shop-safety", element: <ShopSafetyLessonPage /> },
       { path: "training/labs/prototyping", element: <PrototypingLessonPage /> },
       { path: "training/labs/game-breakdown", element: <GameBreakdownLessonPage /> },
       { path: "training/kickoff/2013", element: <UltimateAscentKickoffPage /> },

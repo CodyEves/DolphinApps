@@ -281,6 +281,30 @@ const prototypingLesson: LearningResource = {
   minutes: 35,
 };
 
+const fastenersLesson: LearningResource = {
+  title: "Interactive lesson: Nuts, bolts and retention",
+  url: "/training/labs/fasteners",
+  kind: "interactive",
+  source: "Robot Dolphins",
+  minutes: 27,
+};
+
+const powerPathLesson: LearningResource = {
+  title: "Interactive lesson: From battery to motor",
+  url: "/training/labs/power-path",
+  kind: "interactive",
+  source: "Robot Dolphins",
+  minutes: 29,
+};
+
+const shopSafetyLesson: LearningResource = {
+  title: "Interactive lesson: Shop safety walk",
+  url: "/training/labs/shop-safety",
+  kind: "interactive",
+  source: "Robot Dolphins",
+  minutes: 25,
+};
+
 const gameBreakdownLesson: LearningResource = {
   title: "Interactive lesson: Break down a game",
   url: "/training/labs/game-breakdown",
@@ -616,7 +640,7 @@ const mechanical: SeedPath = {
       practice: "Read BUILD-007, then assemble a bearing block, a tube joint with a crush block, a riveted gusset, and a retained hex shaft. Ask a mentor to try to find a problem.",
       checkType: "mentor",
       estimatedMinutes: 60,
-      resources: [sopAssembly, sopHandTools, team581Assembly, lynkBuild],
+      resources: [fastenersLesson, sopAssembly, sopHandTools, team581Assembly, lynkBuild],
     },
     {
       key: "mech-swerve-service",
@@ -863,7 +887,7 @@ const electrical: SeedPath = {
       practice: "Crimp 5 Powerpoles and 5 ferrules. Pull test each one before showing a mentor.",
       checkType: "mentor",
       estimatedMinutes: 45,
-      resources: [sopWiring, lynkElectrical, youtube("FRC Powerpole crimping"), youtube("wire ferrule crimping")],
+      resources: [powerPathLesson, sopWiring, lynkElectrical, youtube("FRC Powerpole crimping"), youtube("wire ferrule crimping")],
     },
     {
       key: "elec-bad-crimp",
@@ -873,7 +897,7 @@ const electrical: SeedPath = {
       practice: "Ask a mentor for the bad-crimp sample board and find every failure.",
       checkType: "quiz",
       estimatedMinutes: 20,
-      resources: [sopWiring, lynkElectrical],
+      resources: [powerPathLesson, sopWiring, lynkElectrical],
       quiz: [
         {
           prompt: "Which is a sign of a bad crimp?",
@@ -908,7 +932,7 @@ const electrical: SeedPath = {
       practice: "Find the wire gauge table in the robot rules and make a cheat sheet for the practice board.",
       checkType: "quiz",
       estimatedMinutes: 20,
-      resources: [sopWiring, spectrumControlSystems, wiringBestPractices, rulePreview2027Part2],
+      resources: [powerPathLesson, sopWiring, spectrumControlSystems, wiringBestPractices, rulePreview2027Part2],
       quiz: [
         {
           prompt: "As the AWG number gets smaller (for example 18 → 12), the wire gets…",
@@ -961,7 +985,7 @@ const electrical: SeedPath = {
         "Do the CAN bus chapter of Spectrum's Control Systems tutorial. Then, with the robot off, measure across CAN-H and CAN-L on the practice board.",
       checkType: "quiz",
       estimatedMinutes: 30,
-      resources: [sopWiring, spectrumControlSystems, wiringBestPractices],
+      resources: [powerPathLesson, sopWiring, spectrumControlSystems, wiringBestPractices],
       quiz: [
         {
           prompt: "With the robot off, a healthy CAN bus measures about how much across CAN-H and CAN-L?",
@@ -1051,7 +1075,7 @@ const electrical: SeedPath = {
       practice: "Do the power and wire gauge chapter of Spectrum's Control Systems tutorial, then look at a match log's battery voltage.",
       checkType: "quiz",
       estimatedMinutes: 25,
-      resources: [spectrumControlSystems, spectrumMotors, wiringBestPractices],
+      resources: [powerPathLesson, spectrumControlSystems, spectrumMotors, wiringBestPractices],
       quiz: [
         {
           prompt: "Battery voltage drops sharply during a match. What usually causes it?",
@@ -1569,7 +1593,7 @@ const shopSafety: SeedPath = {
         "Read SAFE-003 and SAFE-001. Then walk the shop and find the exits, fire extinguisher, first aid kit and eye wash before taking the test.",
       checkType: "quiz",
       estimatedMinutes: 30,
-      resources: [sopShopSafety, sopCertification, sopSafetyInfractions, sopCleanup, firstGuidedExperience],
+      resources: [shopSafetyLesson, sopShopSafety, sopCertification, sopSafetyInfractions, sopCleanup, firstGuidedExperience],
       quiz: [
         { prompt: "What do you wear in any shop work area?", options: ["Safety glasses and closed-toe shoes, with long hair tied back", "Gloves at every machine", "Headphones so you can focus"], correctIndex: 0, explanation: "SAFE-003 dress code. Leave gloves off at spinning machines, and no headphones: you need to hear warnings." },
         { prompt: "When may you use a tool or machine?", options: ["Only after you're signed off on it in the training tool, with a mentor on site", "Whenever you've used one at home", "When a friend shows you how"], correctIndex: 0, explanation: "Trained tools only, and never alone." },
@@ -1593,7 +1617,7 @@ const shopSafety: SeedPath = {
         "Read MACH-008. With a Lead, practice each check: name the drivers and when to use each, drill a clamped hole on the drill press, press a bearing on the arbor press, and finish a router part.",
       checkType: "mentor",
       estimatedMinutes: 90,
-      resources: [sopHandTools, sopCertification, sopAssembly, team581ShopBasics],
+      resources: [fastenersLesson, sopHandTools, sopCertification, sopAssembly, team581ShopBasics],
     },
   ],
 };
