@@ -266,10 +266,37 @@ Releasing a part in Onshape puts it on the shop board and posts it to Slack. Not
   once (a picker on the Slack card, or the yellow box on `/parts/manufacturing`). After that, releases from that tab
   land automatically. If a released part number already exists in exactly one active season, the tab is learned
   from it with no question.
-- **#releases card** (one per release): Claim, Done, Set process (machine, material, quantity) and Open in Onshape for
-  each part. Any team member with a linked Slack account can use the buttons; guests and the kiosk can't. The card
-  updates itself when parts change in Slack or on the web board. Students can also **Claim** on the web board;
-  moving parts into or back out of Ready for fab is still mentor-only.
+- **Assemblies are headings, not work.** A released assembly groups its parts on the card and its bill of materials
+  sets each part's quantity (one extra API call per assembly). If an assembly is released without its parts, the card
+  says so.
+- **Every released part gets a shop job** with ordered steps (see Shop Queue below), taken from the part's
+  **Process** property in Onshape or its material's default steps.
+- **#releases card** (one per release): a progress summary, parts listed under their assembly with their steps
+  (Router ✅ → Tap 🔵 → Powder coat ⬜). Claiming happens in the shop queue, not on the card.
+
+## Shop Queue
+
+What needs to be made, one process step at a time. A job is a released part revision or a Manufacturing Request
+form submission; its steps are claimed and finished in order, and the part counts as made when the last step is done.
+
+- **Steps** come from the Onshape **Process** custom property (designers type `Router -> Tap -> Powder coat`), else
+  the material's default (Parts → Admin → Shop processes), else the job shows under "Needs a process". Anyone on the
+  team can change the steps; finished steps are kept. Names are matched to the machine/process list (Router → CNC
+  Router, Omio, 3D print → 3D Printer...).
+- **Claim / Done** with buttons in the Dolphin Apps **Home tab** in Slack, on **Manufacturing Request** cards in
+  #manufacturing, or on **Parts → Shop queue** (`/parts/shop`, grouped by machine). Guests and the kiosk can't.
+- **Slack List "Shop Queue"**: a read-only mirror, one row per open job showing its current step, machine, maker,
+  quantity, steps, team, due date and Onshape link. Group it by **Machine** for per-machine queues. Rows appear when
+  a part is released and disappear when it's made. Create it once from Parts → Admin → Shop processes.
+- **Manufacturing Request form**: add the **Add to shop queue** step to the existing workflow (see `slack/README.md`).
+  Each request becomes a job with a card in #manufacturing (**I'll make this**, **Done**, **Set steps**).
+- Moving a part by hand on the Manufacturing board (made, stored, back to design) cancels its open job. A new
+  revision released in Onshape replaces the old job.
+
+Code: `convex/shop.ts` (jobs and steps), `convex/shopQueueSlack.ts` (List, Home tab, cards, workflow step),
+`convex/lib/shopDomain.ts` (parsing). Convex variables: `SLACK_MANUFACTURING_CHANNEL_ID` (#manufacturing, gets read
+access to the List and form cards by default) and `SLACK_SHOP_QUEUE_EDITOR_IDS` (comma-separated Slack user ids who
+can add views to the List).
 
 **Teams and API budget:** 5199 and 9271 are separate Onshape classrooms, each with its own API key, its own webhook
 and its own allowance (the Educator plan gives each classroom 2,500 API calls a year). Create each key in that

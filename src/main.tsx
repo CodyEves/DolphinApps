@@ -144,6 +144,9 @@ const PartsSystemListPage = lazy(() =>
 const PartsManufacturingPage = lazy(() =>
   import("@/pages/parts-app").then((module) => ({ default: module.ManufacturingRoute })),
 );
+const ShopQueuePage = lazy(() =>
+  import("@/pages/shop-queue").then((module) => ({ default: module.ShopQueuePage })),
+);
 const PartsTransmissionsPage = lazy(() =>
   import("@/pages/parts-app").then((module) => ({ default: module.TransmissionsRoute })),
 );
@@ -214,6 +217,7 @@ const router = createBrowserRouter([
       { path: "parts/system-list", element: <PartsSystemListPage /> },
       { path: "parts/bom", element: <PartsBomPage /> },
       { path: "parts/manufacturing", element: <PartsManufacturingPage /> },
+      { path: "parts/shop", element: <ShopQueuePage /> },
       { path: "parts/transmissions", element: <PartsTransmissionsPage /> },
       { path: "parts/orders", element: <PartsOrdersPage /> },
       { path: "parts/admin", element: <PartsAdminPage /> },

@@ -1,5 +1,5 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useAction, useConvex, useMutation, useQuery } from "convex/react";
 import {
   BadgePlusIcon,
   CheckCircle2Icon,
@@ -2016,6 +2016,7 @@ export function PartDetailRoute() {
               {part.onshapeDrawingUrl && <Button size="sm" className="w-full sm:w-auto" variant="outline" asChild><a href={part.onshapeDrawingUrl} target="_blank" rel="noreferrer">Drawing</a></Button>}
             </div>
           </div>
+          <PartStepsPanel partId={part._id} />
           <form className="grid gap-4 rounded-lg border bg-card p-4" onSubmit={savePart}>
             <div>
               <h2 className="font-semibold">Edit part details</h2>
@@ -2195,6 +2196,171 @@ export function PartDetailRoute() {
         </aside>
       </div>
     </>
+  );
+}
+
+/** Process steps for one part (Router -> Tap -> ...), with Set steps. */
+function PartStepsPanel({ partId }: { partId: Id<"parts"> }) {
+  const job = useQuery(api.shop.jobForPart, { partId });
+  const setSteps = useMutation(api.shop.setSteps);
+  const startJob = useMutation(api.shop.startJobForPart);
+  const [editing, setEditing] = useState(false);
+
+  if (job === undefined) return null;
+
+  const remaining = job ? job.steps.filter((step) => step.status !== "done").map((step) => step.process).join(" -> ") : "";
+  const canEdit = !job || job.status === "open";
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const process = String(new FormData(event.currentTarget).get("process") ?? "");
+    try {
+      if (job && job.status === "open") await setSteps({ jobId: job.jobId, process });
+      else await startJob({ partId, process });
+      toast.success("Steps saved");
+      setEditing(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? (error.message.match(/Uncaught Error:\s*([^\n]+)/)?.[1] ?? error.message) : "Couldn't save");
+    }
+  }
+
+  const icon = { waiting: "⬜", ready: "🟢", inProgress: "🔵", done: "✅" } as const;
+
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Shop steps</h2>
+        {canEdit && (
+          <Button size="sm" variant="outline" onClick={() => setEditing((value) => !value)}>
+            {editing ? "Cancel" : job?.steps.length ? "Set steps" : "Add steps"}
+          </Button>
+        )}
+      </div>
+      {!job || job.steps.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {job ? "No process yet." : "Not in the shop queue."} Add steps like "Router -&gt; Deburr -&gt; Tap" to put it in the queue.
+        </p>
+      ) : (
+        <ol className="grid gap-1 text-sm">
+          {job.steps.map((step, index) => (
+            <li key={step.stepId} className="flex flex-wrap items-center gap-2">
+              <span className="w-5 text-muted-foreground">{index + 1}.</span>
+              <span>{icon[step.status]}</span>
+              <span className="font-medium">{step.process}</span>
+              <span className="text-muted-foreground">
+                {step.status === "done"
+                  ? `Done${step.doneBy ? ` by ${step.doneBy}` : ""}`
+                  : step.status === "inProgress"
+                    ? `${step.claimedBy ?? "Someone"} is on it`
+                    : step.statusLabel}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {job?.status === "canceled" && <p className="mt-2 text-xs text-muted-foreground">This job was replaced (new revision) or the part was moved by hand.</p>}
+      {editing && (
+        <form className="mt-3 flex gap-2" onSubmit={save}>
+          <Input name="process" defaultValue={remaining} placeholder="Router -> Deburr -> Tap" aria-label="Steps in order" required />
+          <Button type="submit" size="sm">Save</Button>
+        </form>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">
+        <Link className="underline" to="/parts/shop">Open the shop queue</Link>
+      </p>
+    </div>
+  );
+}
+
+/** Admin: the machine/process list, material defaults, and the Slack List. */
+function ProcessSettingsSection() {
+  const settings = useQuery(api.shop.processSettings, {});
+  const listStatus = useQuery(api.shop.listStatus, {});
+  const upsertCatalog = useMutation(api.catalog.upsert);
+  const setDefault = useMutation(api.shop.setProcessDefault);
+  const createList = useAction(api.shopQueueSlack.createShopQueueList);
+  const [creating, setCreating] = useState(false);
+
+  if (!settings) return null;
+
+  async function addProcess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      await upsertCatalog({ kind: "tool", label: String(new FormData(form).get("label") ?? ""), isEnabled: true });
+      form.reset();
+      toast.success("Process added");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't add it");
+    }
+  }
+
+  async function saveDefault(materialOptionId: string, process: string) {
+    try {
+      await setDefault({ materialOptionId: materialOptionId as Id<"catalogOptions">, process });
+      toast.success("Default saved");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't save");
+    }
+  }
+
+  async function makeList() {
+    if (listStatus && !window.confirm("Make a new Shop Queue list in Slack? The old list stops updating.")) return;
+    setCreating(true);
+    try {
+      await createList({});
+      toast.success("Shop Queue list created in Slack");
+    } catch (error) {
+      toast.error(error instanceof Error ? (error.message.match(/Uncaught Error:\s*([^\n]+)/)?.[1] ?? error.message) : "Couldn't create it");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <section className="rounded-lg border bg-card p-4 lg:col-span-2">
+      <h2 className="font-semibold">Shop processes</h2>
+      <p className="mb-3 text-sm text-muted-foreground">
+        Designers type the steps in Onshape's <span className="font-medium">Process</span> property (e.g. "Router -&gt; Tap"). Parts
+        released without one use their material's default below. Names match this list.
+      </p>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {settings.processes.map((process) => (
+          <span key={process.id} className="rounded-md border bg-muted px-2 py-1 text-xs">{process.label}</span>
+        ))}
+      </div>
+      <form className="mb-4 grid max-w-md grid-cols-[1fr_auto] gap-2" onSubmit={addProcess}>
+        <Input name="label" placeholder="Add a machine or process (e.g. Tap, Powder coat)" required />
+        <Button type="submit" size="icon" aria-label="Add process"><PlusIcon aria-hidden="true" /></Button>
+      </form>
+
+      <h3 className="mb-2 text-sm font-semibold">Default steps by material</h3>
+      <div className="grid gap-2 md:grid-cols-2">
+        {settings.materials.map((material) => (
+          <form
+            key={material.id}
+            className="grid grid-cols-[120px_1fr_auto] items-center gap-2 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void saveDefault(material.id, String(new FormData(event.currentTarget).get("process") ?? ""));
+            }}
+          >
+            <span className="truncate">{material.label}</span>
+            <Input name="process" defaultValue={material.steps.join(" -> ")} placeholder="Router -> Deburr" aria-label={`Default steps for ${material.label}`} />
+            <Button type="submit" size="sm" variant="outline">Save</Button>
+          </form>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
+        <span className="text-muted-foreground">
+          Slack Shop Queue list: {listStatus ? "connected" : "not created yet"}
+        </span>
+        <Button size="sm" variant="outline" disabled={creating} onClick={() => void makeList()}>
+          {creating ? "Creating…" : listStatus ? "Re-create list" : "Create list in Slack"}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -2492,6 +2658,7 @@ export function AdminRoute() {
                 </form>
                 <p className="text-sm text-muted-foreground">Additional tools, bits, and storage locations can use the same catalog mutation in a later UI pass.</p>
               </section>
+              <ProcessSettingsSection />
               <SeasonRolloverSection teamNumber={active.season!.teamNumber ?? "5199"} />
               <section className="rounded-lg border bg-card p-4 lg:col-span-2">
                 <h2 className="mb-3 font-semibold">Profiles</h2>

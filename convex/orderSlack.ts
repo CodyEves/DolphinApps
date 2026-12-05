@@ -587,7 +587,7 @@ export type FunctionExecutedEvent = {
   inputs?: Record<string, unknown>;
 };
 
-function inputText(inputs: Record<string, unknown> | undefined, key: string) {
+export function inputText(inputs: Record<string, unknown> | undefined, key: string) {
   const value = inputs?.[key];
 
   if (typeof value === "string") return value;
@@ -596,7 +596,7 @@ function inputText(inputs: Record<string, unknown> | undefined, key: string) {
 }
 
 /** Completes the step with the workflow's own short-lived token (from the event). */
-async function completeStep(token: string, method: "functions.completeSuccess" | "functions.completeError", body: Record<string, unknown>) {
+export async function completeStep(token: string, method: "functions.completeSuccess" | "functions.completeError", body: Record<string, unknown>) {
   const response = await fetch(`https://slack.com/api/${method}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json; charset=utf-8" },
@@ -612,7 +612,7 @@ async function completeStep(token: string, method: "functions.completeSuccess" |
   }
 }
 
-async function slackDisplayName(slackUserId: string) {
+export async function slackDisplayName(slackUserId: string) {
   try {
     const result = await slackApi("users.info", { user: slackUserId });
     const user = result.user as

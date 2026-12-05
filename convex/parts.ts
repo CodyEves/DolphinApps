@@ -7,6 +7,7 @@ import { requireActiveProfile, requireProfile, requireRole, requireSeasonAccess 
 import { requirePartsTeamAccess, teamNumberForSeason } from "./lib/programs";
 import { formatPartNumber } from "./lib/parts";
 import { scheduleReleaseCardRefresh } from "./lib/onshapeRefresh";
+import { cancelOpenJobsForPart } from "./shop";
 import { partKindValidator, partStatusValidator, priorityValidator } from "./lib/validators";
 
 type PartStatus = Doc<"parts">["status"];
@@ -530,6 +531,12 @@ export const updateStatus = mutation({
       args.status,
       args.note.trim(),
     );
+    // Moved by hand out of the shop (made, stored, back to design...): its open
+    // shop job no longer applies. Claiming on the board keeps the job.
+    if (!["readyForFab", "inManufacturing"].includes(args.status)) {
+      await cancelOpenJobsForPart(ctx, args.partId);
+    }
+
     await scheduleReleaseCardRefresh(ctx, args.partId);
 
     return null;

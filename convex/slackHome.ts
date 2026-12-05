@@ -17,6 +17,7 @@ import { STAFF_ROLES, slackLinkForSlackUser } from "./lib/slackIdentity";
 import { CORRECTION_WINDOW_DAYS } from "./attendanceCorrections";
 import type { BatterySummary } from "./batteries";
 import { batteryHomeBlocks } from "./batterySlack";
+import { shopHomeBlocks, type HomeQueue } from "./shopQueueSlack";
 import {
   displayNameFor,
   intervalMinutesWithin,
@@ -462,7 +463,11 @@ export function buildUnlinkedHomeView(connectUrl: string | undefined, batteries:
   return { type: "home", blocks };
 }
 
-export function buildHomeView(data: Extract<HomeData, { linked: true }>, batteries: BatterySummary[] = []) {
+export function buildHomeView(
+  data: Extract<HomeData, { linked: true }>,
+  batteries: BatterySummary[] = [],
+  shopQueue: HomeQueue = null,
+) {
   const blocks: Block[] = [];
   const subtitle = [data.programLabel, data.roleLabel].filter(Boolean).join(" · ");
 
@@ -668,6 +673,13 @@ export function buildHomeView(data: Extract<HomeData, { linked: true }>, batteri
 
   blocks.push({ type: "divider" });
 
+  // --- Shop queue ----------------------------------------------------------
+  const shopBlocks = shopHomeBlocks(shopQueue);
+
+  if (shopBlocks.length) {
+    blocks.push(...shopBlocks, { type: "divider" });
+  }
+
   // --- Qualifications --------------------------------------------------
   blocks.push({
     type: "section",
@@ -855,7 +867,8 @@ export const publishHome = internalAction({
     let view;
 
     if (data.linked) {
-      view = buildHomeView(data, batteries);
+      const shopQueue: HomeQueue = await ctx.runQuery(internal.shop.homeQueue, { slackUserId: args.slackUserId });
+      view = buildHomeView(data, batteries, shopQueue);
     } else {
       let connectUrl: string | undefined;
 

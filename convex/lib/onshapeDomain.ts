@@ -66,6 +66,12 @@ export type ParsedReleaseItem = {
   revision: string;
   name: string;
   material: string;
+  /** "Process" custom property, e.g. "Router -> Tap" (empty when not set). */
+  process: string;
+  /** From the released assembly's BOM; 0 when unknown. */
+  quantity: number;
+  /** Name of the released assembly the part sits in (card heading). */
+  assembly: string;
 };
 
 export type ParsedReleasePackage = {
@@ -162,6 +168,9 @@ export function parseReleasePackage(json: unknown): ParsedReleasePackage {
       revision: propertyValue(properties, ["Revision"]).slice(0, 16),
       name: (propertyValue(properties, ["Name"]) || asString(item.name) || "Unnamed part").slice(0, 120),
       material: propertyValue(properties, ["Material"]).slice(0, 80),
+      process: propertyValue(properties, ["Process", "Processes", "Manufacturing process", "Mfg process"]).slice(0, 300),
+      quantity: 0,
+      assembly: "",
     });
   }
 
@@ -266,14 +275,14 @@ export type ReleaseCardPart = {
   partNumber: string;
   revision: string;
   name: string;
-  kind: "part" | "assembly";
   status: string;
   quantity: number;
   subsystem: string;
-  tool: string | null;
   material: string | null;
-  claimedBy: string | null;
-  madeBy: string | null;
+  /** "Router ✅ → Tap 🔵" or "" when the part has no steps yet. */
+  chain: string;
+  done: boolean;
+  assembly: string;
   onshapeUrl: string;
 };
 
@@ -287,17 +296,9 @@ export type ReleaseCardData = {
     slackMessageTs?: string;
   };
   parts: ReleaseCardPart[];
+  assemblies: { name: string; partNumber: string; url: string }[];
+  warnings: string[];
   tabs: { documentId: string; elementId: string; names: string[]; url: string }[];
   skipped: number;
   subsystemChoices: { subsystemId: string; label: string }[];
-};
-
-export type ProcessModalContext = {
-  partId: string;
-  title: string;
-  quantity: number;
-  toolOptionId: string | null;
-  materialOptionId: string | null;
-  tools: { id: string; label: string }[];
-  materials: { id: string; label: string }[];
 };

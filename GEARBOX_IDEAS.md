@@ -35,8 +35,10 @@ or Dolphin Apps would have to be published under the AGPL too.
   ("3 of 4 side plates done"), batches for one CAM file or print plate, a mentor-only quality
   check step, drawing barcode scan, kiosk mode on the shop computer, daily Slack summary.
   Only students signed off on a tool see **Start** on its queue.
-  *Started with #2:* Claim/Done and Set process (machine, material, quantity) from Slack, Claim on the
-  web board. Still to do: per-copy counts, batches, mentor QC step, sign-off gating, daily summary.
+  *Mostly done:* ordered process steps per part (Onshape Process property or material defaults), Claim /
+  Done per step in the Slack Home tab, form cards and `/parts/shop`, read-only Shop Queue Slack List grouped by
+  machine, Manufacturing Request form feeds the queue. Still to do: per-copy counts, batches, mentor QC
+  step, sign-off gating, daily summary.
 
 ## Before the first event
 

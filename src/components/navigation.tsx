@@ -13,6 +13,7 @@ import {
   CalendarDays,
   Download,
   Factory,
+  Hammer,
   FileCheck,
   Gauge,
   Monitor,
@@ -71,6 +72,7 @@ const toolsNavItems: NavItem[] = [
 
 const partsNavItems: NavItem[] = [
   { href: "/parts", label: "Workspace", icon: Package },
+  { href: "/parts/shop", label: "Shop queue", icon: Hammer },
   { href: "/parts/manufacturing", label: "Manufacturing", icon: Factory },
   { href: "/parts/admin", label: "Parts Admin", icon: Settings, adminOnly: true },
 ];

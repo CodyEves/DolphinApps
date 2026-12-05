@@ -220,6 +220,27 @@ What happens to each submission:
 If the step fails, Workflow Builder shows the step's error (for example "There's no active 9271 season in Dolphin
 Apps"). Convex logs show the details.
 
+## Shop queue (Slack List, Home tab, Manufacturing Request form)
+
+The Slack app needs `lists:read` and `lists:write` (in `manifest.json`); after updating the manifest, reinstall the app.
+
+### Setup (once)
+
+1. Set the channel and who can add List views:
+
+   ```bash
+   bunx convex env set --prod SLACK_MANUFACTURING_CHANNEL_ID "CLGBRRL6N"     # #manufacturing
+   bunx convex env set --prod SLACK_SHOP_QUEUE_EDITOR_IDS "U05BWGKUDMZ"      # comma-separated
+   ```
+
+2. Dolphin Apps → Parts → Admin → Shop processes → **Create list in Slack**. Open the List in Slack, group by
+   **Machine**, and add it to #manufacturing as a tab.
+3. Workflow Builder → the **Manufacturing Request** workflow → add step **Dolphin Apps → Add to shop queue** after
+   the form. Map: Requested by = Person who used this workflow, Part, Team, Quantity, Due date (and Process / Notes
+   if the form has them), Post card in = #manufacturing. Then delete the old message step with the
+   **I'll Make This!** button; the new card has **I'll make this**, **Done** and **Set steps**.
+4. Publish the workflow.
+
 ## How Sign in with Slack decides who you are
 
 `convex/lib/slackIdentity.ts`:

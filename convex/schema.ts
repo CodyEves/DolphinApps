@@ -675,6 +675,8 @@ export default defineSchema({
     itemCount: v.number(),
     slackChannelId: v.optional(v.string()),
     slackMessageTs: v.optional(v.string()),
+    /** Problems shown on the card, e.g. an assembly released without its parts. */
+    warnings: v.optional(v.array(v.string())),
   }).index("by_rpid", ["rpid"]),
 
   // Every released part/assembly/drawing, linked to a Dolphin part once its
@@ -694,6 +696,12 @@ export default defineSchema({
     status: v.union(v.literal("linked"), v.literal("needsSubsystem"), v.literal("skipped")),
     partDbId: v.union(v.id("parts"), v.null()),
     note: v.string(),
+    /** "Process" custom property from Onshape, e.g. "Router -> Tap". */
+    process: v.optional(v.string()),
+    /** Quantity from the released assembly's BOM (0 = unknown). */
+    quantity: v.optional(v.number()),
+    /** Name of the released assembly this part belongs to (card heading). */
+    assembly: v.optional(v.string()),
   })
     .index("by_releaseId", ["releaseId"])
     .index("by_partDbId", ["partDbId"])
@@ -731,6 +739,76 @@ export default defineSchema({
   })
     .index("by_year", ["year"])
     .index("by_team_and_year", ["team", "year"]),
+
+  // ---- Shop queue: process steps for released parts and form requests ------
+  // One job per thing to make (a released part revision, or a Manufacturing
+  // Request form submission). Its steps (Router -> Tap -> ...) are claimed and
+  // finished one at a time.
+  shopJobs: defineTable({
+    team: v.string(),
+    seasonId: v.union(v.id("seasons"), v.null()),
+    source: v.union(v.literal("release"), v.literal("request")),
+    partId: v.union(v.id("parts"), v.null()),
+    releaseId: v.optional(v.id("onshapeReleases")),
+    title: v.string(),
+    partNumber: v.string(),
+    revision: v.string(),
+    quantity: v.number(),
+    material: v.string(),
+    subsystem: v.string(),
+    onshapeUrl: v.string(),
+    notes: v.string(),
+    dueDate: v.optional(v.string()),
+    requestedByProfileId: v.union(v.id("profiles"), v.null()),
+    requesterSlackUserId: v.optional(v.string()),
+    requesterName: v.optional(v.string()),
+    workflowExecutionId: v.optional(v.string()),
+    status: v.union(v.literal("open"), v.literal("done"), v.literal("canceled")),
+    slackChannelId: v.optional(v.string()),
+    slackMessageTs: v.optional(v.string()),
+    /** Row in the Shop Queue Slack List (one row per open job, showing its current step). */
+    listRowId: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    doneAt: v.optional(v.number()),
+  })
+    .index("by_partId_and_status", ["partId", "status"])
+    .index("by_status", ["status"])
+    .index("by_releaseId", ["releaseId"])
+    .index("by_workflowExecutionId", ["workflowExecutionId"]),
+
+  shopSteps: defineTable({
+    jobId: v.id("shopJobs"),
+    order: v.number(),
+    process: v.string(),
+    processOptionId: v.union(v.id("catalogOptions"), v.null()),
+    status: v.union(v.literal("waiting"), v.literal("ready"), v.literal("inProgress"), v.literal("done")),
+    claimedByProfileId: v.union(v.id("profiles"), v.null()),
+    doneByProfileId: v.union(v.id("profiles"), v.null()),
+    startedAt: v.union(v.number(), v.null()),
+    doneAt: v.union(v.number(), v.null()),
+    updatedAt: v.number(),
+  })
+    .index("by_jobId_and_order", ["jobId", "order"])
+    .index("by_status", ["status"])
+    .index("by_claimedByProfileId_and_status", ["claimedByProfileId", "status"]),
+
+  /** Default steps for parts released without a "Process" property. */
+  processDefaults: defineTable({
+    materialOptionId: v.id("catalogOptions"),
+    steps: v.array(v.string()),
+    updatedAt: v.number(),
+  }).index("by_materialOptionId", ["materialOptionId"]),
+
+  /** Ids of the Shop Queue Slack List the bot created (one row). */
+  slackListState: defineTable({
+    name: v.string(),
+    listId: v.string(),
+    columns: v.record(v.string(), v.string()),
+    /** Machine select options: process label -> option value. */
+    choices: v.record(v.string(), v.string()),
+    createdAt: v.number(),
+  }).index("by_name", ["name"]),
 
   websiteEdits: defineTable({
     pagePath: v.string(),

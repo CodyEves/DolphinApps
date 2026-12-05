@@ -110,6 +110,68 @@
           "is_required": true
         }
       }
+    },
+    "add_shop_job": {
+      "title": "Add to shop queue",
+      "description": "Adds a Manufacturing Request to the Dolphin Apps shop queue and posts a card with Claim / Done buttons (replaces the old I'll Make This! message).",
+      "input_parameters": {
+        "requester": {
+          "type": "slack#/types/user_id",
+          "title": "Requested by",
+          "description": "Who submitted the form",
+          "is_required": true,
+          "hint": "Use: Person who used this workflow"
+        },
+        "item": {
+          "type": "string",
+          "title": "Part",
+          "description": "What to make, from the form",
+          "is_required": true
+        },
+        "team": {
+          "type": "string",
+          "title": "Team",
+          "description": "Team from the form (5199, 9271, 9999...)",
+          "is_required": false
+        },
+        "quantity": {
+          "type": "string",
+          "title": "Quantity",
+          "description": "How many",
+          "is_required": false
+        },
+        "due_date": {
+          "type": "string",
+          "title": "Due date",
+          "description": "Due date from the form (YYYY-MM-DD)",
+          "is_required": false
+        },
+        "process": {
+          "type": "string",
+          "title": "Process",
+          "description": "Steps in order, e.g. Router -> Tap (optional)",
+          "is_required": false
+        },
+        "notes": {
+          "type": "string",
+          "title": "Notes",
+          "description": "Notes or an Onshape link (optional)",
+          "is_required": false
+        },
+        "post_channel": {
+          "type": "slack#/types/channel_id",
+          "title": "Post card in",
+          "description": "Channel for the Claim / Done card (usually #manufacturing)",
+          "is_required": false
+        }
+      },
+      "output_parameters": {
+        "job_url": {
+          "type": "string",
+          "title": "Shop queue link",
+          "description": "Link to this job in Dolphin Apps"
+        }
+      }
     }
   },
   "oauth_config": {
@@ -121,7 +183,9 @@
         "commands",
         "chat:write",
         "users:read",
-        "chat:write.public"
+        "chat:write.public",
+        "lists:read",
+        "lists:write"
       ],
       "user": [
         "openid",

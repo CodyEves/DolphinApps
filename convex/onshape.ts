@@ -35,13 +35,13 @@ import {
   transitionDecision,
   verifyOnshapeSignature,
   type ParsedReleaseItem,
-  type ProcessModalContext,
   type ReleaseCardData,
   type ReleaseCardPart,
 } from "./lib/onshapeDomain";
 import { sha256Hex } from "./lib/slack";
 import { slackLinkForSlackUser } from "./lib/slackIdentity";
-import { scheduleReleaseCardRefresh } from "./lib/onshapeRefresh";
+import { parseBom, stepChain } from "./lib/shopDomain";
+import { cancelOpenJobsForPart, createJobForPart } from "./shop";
 
 // ---------------------------------------------------------------------------
 // Webhook endpoint
@@ -318,6 +318,45 @@ export const fetchRelease = internalAction({
       return null;
     }
 
+    // Quantities from each released assembly's bill of materials (1 API call
+    // per assembly, at most 5 per release to protect the yearly allowance).
+    const warnings: string[] = [];
+    const assemblies = parsed.items.filter((item) => item.kind === "assembly");
+    const parts = parsed.items.filter((item) => item.kind === "part");
+
+    for (const assembly of assemblies.slice(0, 5)) {
+      const label = `${assembly.partNumber ? `${assembly.partNumber} ` : ""}${assembly.name}`;
+      const wvm = assembly.versionId ? `v/${assembly.versionId}` : assembly.workspaceId ? `w/${assembly.workspaceId}` : "";
+      if (!wvm) continue;
+
+      try {
+        const bom = parseBom(
+          await onshapeRequest(ctx, config, "GET", `/api/assemblies/d/${assembly.documentId}/${wvm}/e/${assembly.elementId}/bom?indented=false`),
+        );
+        let matched = 0;
+
+        for (const part of parts) {
+          const rows = bom.filter(
+            (row) =>
+              (row.partId && row.partId === part.partId && row.elementId === part.elementId) ||
+              (!!row.partNumber && row.partNumber === part.partNumber),
+          );
+          if (!rows.length) continue;
+          matched += 1;
+          part.quantity += rows.reduce((sum, row) => sum + row.quantity, 0);
+          part.assembly ||= label;
+        }
+
+        if (bom.length && !matched) {
+          warnings.push(
+            `${label} was released without its parts, so there's nothing new to make from it. Release it again and keep its parts in the Release dialog (or release the parts themselves).`,
+          );
+        }
+      } catch (error) {
+        console.error(`BOM for ${label} failed`, error);
+      }
+    }
+
     await ctx.runMutation(internal.onshape.applyRelease, {
       team: config.team,
       rpid: parsed.rpid,
@@ -325,6 +364,7 @@ export const fetchRelease = internalAction({
       state: parsed.state,
       isObsoletion: parsed.isObsoletion,
       items: parsed.items,
+      warnings,
     });
 
     return null;
@@ -346,6 +386,9 @@ const releaseItemValidator = v.object({
   revision: v.string(),
   name: v.string(),
   material: v.string(),
+  process: v.string(),
+  quantity: v.number(),
+  assembly: v.string(),
 });
 
 async function findTab(ctx: QueryCtx | MutationCtx, documentId: string, elementId: string) {
@@ -471,6 +514,7 @@ async function upsertReleasedPart(
   item: ParsedReleaseItem,
   place: { seasonId: Id<"seasons">; subsystemId: Id<"subsystems"> },
   isObsoletion: boolean,
+  releaseId: Id<"onshapeReleases"> | null,
 ) {
   const base = onshapeBaseUrl(process.env.ONSHAPE_BASE_URL);
   const url = onshapeTabUrl(base, item);
@@ -503,6 +547,7 @@ async function upsertReleasedPart(
   const label = `${item.partNumber || item.name}${item.revision ? ` Rev ${item.revision}` : ""}`;
 
   if (isObsoletion) {
+    if (existing) await cancelOpenJobsForPart(ctx, existing._id);
     if (existing && existing.status !== "deprecated") {
       await ctx.db.patch(existing._id, { status: "deprecated", deprecatedAt: now, claimedByProfileId: null });
       await insertPartEvent(ctx, existing._id, "deprecated", null, existing.status, "deprecated", `${label} obsoleted in Onshape.`);
@@ -517,9 +562,9 @@ async function upsertReleasedPart(
       partNumber: item.partNumber || null,
       sequenceNumber: null,
       name: item.name,
-      kind: item.kind === "assembly" ? "assembly" : "part",
+      kind: "part",
       status: "readyForFab",
-      quantity: 1,
+      quantity: item.quantity > 0 ? item.quantity : 1,
       priority: "normal",
       materialOptionId: await materialOptionFor(ctx, item.material),
       toolOptionId: null,
@@ -543,6 +588,17 @@ async function upsertReleasedPart(
       claimedByProfileId: null,
     });
     await insertPartEvent(ctx, partId, "released", null, null, "readyForFab", `${label} released in Onshape.`);
+    const created = await ctx.db.get(partId);
+    if (created) {
+      await createJobForPart(ctx, {
+        part: created,
+        releaseId,
+        revision: item.revision,
+        processText: item.process,
+        quantity: created.quantity,
+        material: item.material,
+      });
+    }
     return partId;
   }
 
@@ -564,8 +620,30 @@ async function upsertReleasedPart(
     onshapeRevision: item.revision,
     onshapeReleasedAt: now,
     status: nextStatus,
+    ...(item.quantity > 0 ? { quantity: item.quantity } : {}),
     ...(needsFab ? { claimedByProfileId: null, deprecatedAt: null } : {}),
   });
+
+  // New revision or back to the shop: (re)build its job with the latest steps.
+  const openJob = await ctx.db
+    .query("shopJobs")
+    .withIndex("by_partId_and_status", (q) => q.eq("partId", existing._id).eq("status", "open"))
+    .first();
+
+  if (needsFab || newRevision || (nextStatus === "readyForFab" && !openJob)) {
+    const updated = await ctx.db.get(existing._id);
+    if (updated) {
+      const material = updated.materialOptionId ? ((await ctx.db.get(updated.materialOptionId))?.label ?? item.material) : item.material;
+      await createJobForPart(ctx, {
+        part: updated,
+        releaseId,
+        revision: item.revision,
+        processText: item.process,
+        quantity: updated.quantity,
+        material,
+      });
+    }
+  }
 
   if (newRevision || needsFab) {
     const remake = FAB_DONE_STATUSES.has(existing.status) || existing.status === "inManufacturing";
@@ -591,6 +669,7 @@ export const applyRelease = internalMutation({
     state: v.union(v.literal("released"), v.literal("obsoleted")),
     isObsoletion: v.boolean(),
     items: v.array(releaseItemValidator),
+    warnings: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const existing = await ctx.db
@@ -612,6 +691,7 @@ export const applyRelease = internalMutation({
         isObsoletion: args.isObsoletion,
         releasedAt: Date.now(),
         itemCount: args.items.length,
+        ...(args.warnings?.length ? { warnings: args.warnings } : {}),
       }));
 
     if (existing) {
@@ -621,8 +701,15 @@ export const applyRelease = internalMutation({
     const linkedPartIds: Id<"parts">[] = [];
 
     for (const item of args.items.slice(0, 200)) {
-      if (item.kind === "drawing") {
-        await ctx.db.insert("onshapeReleaseItems", { releaseId, ...item, status: "skipped", partDbId: null, note: "Drawing" });
+      if (item.kind === "drawing" || item.kind === "assembly") {
+        // Assemblies are headings on the card, never shop work.
+        await ctx.db.insert("onshapeReleaseItems", {
+          releaseId,
+          ...item,
+          status: "skipped",
+          partDbId: null,
+          note: item.kind === "drawing" ? "Drawing" : "Assembly",
+        });
         continue;
       }
 
@@ -644,7 +731,7 @@ export const applyRelease = internalMutation({
         continue;
       }
 
-      const partDbId = await upsertReleasedPart(ctx, item, place, args.isObsoletion);
+      const partDbId = await upsertReleasedPart(ctx, item, place, args.isObsoletion, releaseId);
       if (partDbId) linkedPartIds.push(partDbId);
       await ctx.db.insert("onshapeReleaseItems", {
         releaseId,
@@ -731,9 +818,10 @@ async function assignTabCore(
     const release = await ctx.db.get(row.releaseId);
     const partDbId = await upsertReleasedPart(
       ctx,
-      row,
+      { ...row, process: row.process ?? "", quantity: row.quantity ?? 0, assembly: row.assembly ?? "" },
       { seasonId: season._id, subsystemId },
       release?.isObsoletion ?? false,
+      row.releaseId,
     );
     await ctx.db.patch(row._id, { status: partDbId ? "linked" : "skipped", partDbId });
     releaseIds.add(row.releaseId);
@@ -840,136 +928,6 @@ async function profileForSlack(ctx: MutationCtx | QueryCtx, slackUserId: string)
   return profile;
 }
 
-async function partForProfile(ctx: MutationCtx, profile: Doc<"profiles">, rawPartId: string) {
-  const partId = ctx.db.normalizeId("parts", rawPartId);
-  const part = partId ? await ctx.db.get(partId) : null;
-
-  if (!part) {
-    throw new Error("That part no longer exists.");
-  }
-
-  const season = await ctx.db.get(part.seasonId);
-
-  if (!season) {
-    throw new Error("Season not found.");
-  }
-
-  requirePartsTeamAccess(profile, teamNumberForSeason(season));
-  return part;
-}
-
-export const slackClaim = internalMutation({
-  args: { slackUserId: v.string(), partId: v.string() },
-  handler: async (ctx, args) => {
-    const profile = await profileForSlack(ctx, args.slackUserId);
-    const part = await partForProfile(ctx, profile, args.partId);
-
-    if (part.status === "inManufacturing") {
-      return { message: "Someone already started that part." };
-    }
-
-    if (part.status !== "readyForFab") {
-      return { message: "That part isn't ready to make." };
-    }
-
-    await ctx.db.patch(part._id, { status: "inManufacturing", claimedByProfileId: profile._id });
-    await insertPartEvent(ctx, part._id, "statusChanged", profile._id, part.status, "inManufacturing", "Claimed from Slack.");
-    await scheduleReleaseCardRefresh(ctx, part._id);
-    return { message: null };
-  },
-});
-
-export const slackDone = internalMutation({
-  args: { slackUserId: v.string(), partId: v.string() },
-  handler: async (ctx, args) => {
-    const profile = await profileForSlack(ctx, args.slackUserId);
-    const part = await partForProfile(ctx, profile, args.partId);
-
-    if (part.status === "manufactured") {
-      return { message: "That part is already marked made." };
-    }
-
-    if (part.status !== "inManufacturing" && part.status !== "readyForFab") {
-      return { message: "That part isn't in the shop queue." };
-    }
-
-    const now = Date.now();
-    await ctx.db.patch(part._id, {
-      status: "manufactured",
-      manufacturedAt: now,
-      manufacturedByProfileId: profile._id,
-      claimedByProfileId: part.claimedByProfileId ?? profile._id,
-    });
-    await insertPartEvent(ctx, part._id, "manufactured", profile._id, part.status, "manufactured", "Marked made from Slack.");
-    await scheduleReleaseCardRefresh(ctx, part._id);
-    return { message: null };
-  },
-});
-
-export const processModalContext = internalQuery({
-  args: { partId: v.string() },
-  handler: async (ctx, args): Promise<ProcessModalContext | null> => {
-    const partId = ctx.db.normalizeId("parts", args.partId);
-    const part = partId ? await ctx.db.get(partId) : null;
-
-    if (!part) {
-      return null;
-    }
-
-    const options = async (kind: "tool" | "material") =>
-      (await ctx.db.query("catalogOptions").withIndex("by_kind_sort_order", (q) => q.eq("kind", kind)).take(100))
-        .filter((option) => option.isEnabled)
-        .map((option) => ({ id: option._id as string, label: option.label }));
-
-    return {
-      partId: part._id as string,
-      title: `${part.partNumber ?? ""} ${part.name}`.trim(),
-      quantity: part.quantity,
-      toolOptionId: part.toolOptionId as string | null,
-      materialOptionId: part.materialOptionId as string | null,
-      tools: await options("tool"),
-      materials: await options("material"),
-    };
-  },
-});
-
-export const slackSetProcess = internalMutation({
-  args: {
-    slackUserId: v.string(),
-    partId: v.string(),
-    toolOptionId: v.union(v.string(), v.null()),
-    materialOptionId: v.union(v.string(), v.null()),
-    quantity: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const profile = await profileForSlack(ctx, args.slackUserId);
-    const part = await partForProfile(ctx, profile, args.partId);
-
-    if (!Number.isInteger(args.quantity) || args.quantity < 1 || args.quantity > 500) {
-      throw new Error("Quantity must be a whole number from 1 to 500.");
-    }
-
-    const option = async (raw: string | null, kind: "tool" | "material") => {
-      if (!raw) return null;
-      const id = ctx.db.normalizeId("catalogOptions", raw);
-      const found = id ? await ctx.db.get(id) : null;
-      if (!found || found.kind !== kind || !found.isEnabled) {
-        throw new Error(`Pick an enabled ${kind}.`);
-      }
-      return found._id;
-    };
-
-    await ctx.db.patch(part._id, {
-      toolOptionId: await option(args.toolOptionId, "tool"),
-      materialOptionId: await option(args.materialOptionId, "material"),
-      quantity: args.quantity,
-    });
-    await insertPartEvent(ctx, part._id, "note", profile._id, null, null, "Process set from Slack.");
-    await scheduleReleaseCardRefresh(ctx, part._id);
-    return null;
-  },
-});
-
 export const slackAssignTab = internalMutation({
   args: { slackUserId: v.string(), documentId: v.string(), elementId: v.string(), subsystemId: v.string() },
   handler: async (ctx, args) => {
@@ -1002,18 +960,18 @@ export const releaseCardData = internalQuery({
       .withIndex("by_releaseId", (q) => q.eq("releaseId", args.releaseId))
       .take(200);
     const base = onshapeBaseUrl(process.env.ONSHAPE_BASE_URL);
-    const label = async (id: Id<"catalogOptions"> | null) => (id ? ((await ctx.db.get(id))?.label ?? null) : null);
-    const personName = async (id: Id<"profiles"> | null | undefined) => {
-      const person = id ? await ctx.db.get(id) : null;
-      if (!person) return null;
-      return person.displayName || [person.firstName, person.lastName].filter(Boolean).join(" ") || "a teammate";
-    };
 
     const parts: ReleaseCardPart[] = [];
+    const assemblies: ReleaseCardData["assemblies"] = [];
     const tabs = new Map<string, { documentId: string; elementId: string; names: string[]; url: string }>();
     let skipped = 0;
 
     for (const row of rows) {
+      if (row.kind === "assembly") {
+        assemblies.push({ name: row.name, partNumber: row.partNumber, url: onshapeTabUrl(base, row) });
+        continue;
+      }
+
       if (row.status === "needsSubsystem") {
         const key = `${row.documentId}:${row.elementId}`;
         const tab = tabs.get(key) ?? { documentId: row.documentId, elementId: row.elementId, names: [], url: onshapeTabUrl(base, row) };
@@ -1030,20 +988,27 @@ export const releaseCardData = internalQuery({
       const part = await ctx.db.get(row.partDbId);
       if (!part) continue;
       const subsystem = await ctx.db.get(part.subsystemId);
+      const jobs = await ctx.db
+        .query("shopJobs")
+        .withIndex("by_partId_and_status", (q) => q.eq("partId", part._id))
+        .take(20);
+      const job = jobs.find((item) => item.status === "open") ?? jobs.sort((a, b) => b.createdAt - a.createdAt)[0];
+      const steps = job
+        ? await ctx.db.query("shopSteps").withIndex("by_jobId_and_order", (q) => q.eq("jobId", job._id)).take(12)
+        : [];
 
       parts.push({
         partId: part._id as string,
         partNumber: part.partNumber ?? row.partNumber,
         revision: row.revision,
         name: part.name,
-        kind: part.kind,
         status: part.status,
         quantity: part.quantity,
         subsystem: subsystem ? `${subsystem.letter} – ${subsystem.name}` : "",
-        tool: await label(part.toolOptionId),
-        material: await label(part.materialOptionId),
-        claimedBy: await personName(part.claimedByProfileId),
-        madeBy: await personName(part.manufacturedByProfileId),
+        material: part.materialOptionId ? ((await ctx.db.get(part.materialOptionId))?.label ?? null) : null,
+        chain: steps.length ? stepChain(steps) : "",
+        done: job?.status === "done" || ["manufactured", "stored", "onRobot"].includes(part.status),
+        assembly: row.assembly ?? "",
         onshapeUrl: onshapeTabUrl(base, row),
       });
     }
@@ -1058,6 +1023,8 @@ export const releaseCardData = internalQuery({
         slackMessageTs: release.slackMessageTs,
       },
       parts,
+      assemblies,
+      warnings: release.warnings ?? [],
       tabs: [...tabs.values()],
       skipped,
       subsystemChoices: tabs.size

@@ -11,6 +11,7 @@ import {
   type OrderInteractionPayload,
 } from "./orderSlack";
 import { handleReleaseInteraction, type ReleaseInteractionPayload } from "./onshapeSlack";
+import { SHOP_JOB_STEP, handleShopInteraction, handleShopWorkflowStep, type ShopInteractionPayload } from "./shopQueueSlack";
 import {
   ACTION_FIX_TIME,
   ACTION_HOME_REFRESH,
@@ -71,6 +72,16 @@ export const slackEvents = httpAction(async (ctx, request) => {
     body.event.function?.callback_id === PURCHASE_REQUEST_STEP
   ) {
     await handleWorkflowStep(ctx, body.event as FunctionExecutedEvent);
+    return ok();
+  }
+
+  // "Add to shop queue" step in the #manufacturing Manufacturing Request workflow.
+  if (
+    body.type === "event_callback" &&
+    body.event?.type === "function_executed" &&
+    body.event.function?.callback_id === SHOP_JOB_STEP
+  ) {
+    await handleShopWorkflowStep(ctx, body.event as FunctionExecutedEvent);
     return ok();
   }
 
@@ -175,6 +186,13 @@ export const slackInteractions = httpAction(async (ctx, request) => {
 
   if (releaseResponse) {
     return releaseResponse;
+  }
+
+  // Shop queue Claim / Done / Set steps (Home tab and #manufacturing cards).
+  const shopResponse = await handleShopInteraction(ctx, payload as ShopInteractionPayload);
+
+  if (shopResponse) {
+    return shopResponse;
   }
 
   // ---- Button clicks ---------------------------------------------------
