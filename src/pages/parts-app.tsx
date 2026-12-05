@@ -2295,6 +2295,16 @@ function ProcessSettingsSection() {
     }
   }
 
+  async function removeProcess(label: string) {
+    if (!window.confirm(`Remove ${label} from the process list? Steps already using it keep their name.`)) return;
+    try {
+      await upsertCatalog({ kind: "tool", label, isEnabled: false });
+      toast.success(`${label} removed`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't remove it");
+    }
+  }
+
   async function saveDefault(materialOptionId: string, process: string) {
     try {
       await setDefault({ materialOptionId: materialOptionId as Id<"catalogOptions">, process });
@@ -2326,7 +2336,17 @@ function ProcessSettingsSection() {
       </p>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {settings.processes.map((process) => (
-          <span key={process.id} className="rounded-md border bg-muted px-2 py-1 text-xs">{process.label}</span>
+          <span key={process.id} className="inline-flex items-center gap-1 rounded-md border bg-muted py-1 pl-2 pr-1 text-xs">
+            {process.label}
+            <button
+              type="button"
+              className="rounded px-1 text-muted-foreground hover:bg-background hover:text-foreground"
+              aria-label={`Remove ${process.label}`}
+              onClick={() => void removeProcess(process.label)}
+            >
+              ×
+            </button>
+          </span>
         ))}
       </div>
       <form className="mb-4 grid max-w-md grid-cols-[1fr_auto] gap-2" onSubmit={addProcess}>

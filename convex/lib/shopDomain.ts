@@ -19,20 +19,23 @@ export function parseProcessList(value: string | undefined | null) {
     .slice(0, MAX_STEPS);
 }
 
-// Common shop words → how they're usually named in the process list.
-const ALIASES: Record<string, string[]> = {
-  router: ["cnc router", "omio", "router", "cnc"],
-  laser: ["laser", "laser cutter", "xtool", "metalfab"],
-  lathe: ["lathe", "haas lathe", "tl-1", "tl1"],
-  mill: ["mill", "manual mill", "haas mill"],
-  print: ["3d printer", "3d print", "printer", "print", "bambu", "fdm"],
-  saw: ["bandsaw", "band saw", "saw", "chop saw", "cut to length"],
-  drill: ["drill press", "drill"],
-  tap: ["tap", "tapping", "thread"],
-  deburr: ["deburr", "debur", "sand", "file"],
-  bend: ["bend", "brake", "press brake"],
-  coat: ["powder coat", "powdercoat", "paint", "anodize"],
-};
+// Common shop words, most specific first. A typed name in a group matches the
+// catalog process whose label equals one of the group's words (checked in
+// order), so "laser" finds "Laser Cutter" even when "Metal Fiber Laser" exists.
+const ALIASES: string[][] = [
+  ["cnc router", "router", "omio", "cnc"],
+  ["metal fiber laser", "fiber laser", "metal laser", "metalfab", "xtool", "fiber"],
+  ["laser cutter", "laser", "co2 laser"],
+  ["lathe", "haas lathe", "tl-1", "tl1"],
+  ["mill", "manual mill", "haas mill"],
+  ["3d printer", "3d print", "printer", "print", "bambu", "fdm"],
+  ["bandsaw", "band saw", "saw", "chop saw", "cut to length"],
+  ["drill press", "drill"],
+  ["tap", "tapping", "thread"],
+  ["deburr", "debur", "sand", "file"],
+  ["bend", "brake", "press brake"],
+  ["powder coat", "powdercoat", "paint", "anodize"],
+];
 
 function normalize(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -50,10 +53,13 @@ export function matchProcess<T extends { label: string }>(name: string, options:
   const exact = options.find((option) => normalize(option.label) === wanted);
   if (exact) return exact;
 
-  for (const words of Object.values(ALIASES)) {
+  for (const words of ALIASES) {
     if (!words.some((word) => normalize(word) === wanted)) continue;
-    const hit = options.find((option) => words.some((word) => normalize(option.label).includes(normalize(word))));
-    if (hit) return hit;
+
+    for (const word of words) {
+      const hit = options.find((option) => normalize(option.label) === normalize(word));
+      if (hit) return hit;
+    }
   }
 
   return options.find((option) => normalize(option.label).startsWith(wanted) || wanted.startsWith(normalize(option.label))) ?? null;
