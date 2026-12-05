@@ -666,6 +666,7 @@ export default defineSchema({
   // ---- Onshape releases -> Parts -> #releases --------------------------
   // One row per Onshape release package that reached Released (or obsoleted).
   onshapeReleases: defineTable({
+    team: v.optional(v.string()),
     rpid: v.string(),
     name: v.string(),
     state: v.string(),
@@ -712,6 +713,7 @@ export default defineSchema({
   // Webhook log, used to skip duplicates and to debug transition names.
   onshapeWebhookEvents: defineTable({
     key: v.string(),
+    team: v.optional(v.string()),
     event: v.string(),
     objectId: v.string(),
     objectType: v.string(),
@@ -720,12 +722,15 @@ export default defineSchema({
     receivedAt: v.number(),
   }).index("by_key", ["key"]),
 
-  // Our own Onshape API calls per calendar year (Educator plan: 2,500/yr).
+  // Our own Onshape API calls per team per calendar year (each classroom: 2,500/yr).
   onshapeApiUsage: defineTable({
+    team: v.optional(v.string()),
     year: v.number(),
     calls: v.number(),
     updatedAt: v.number(),
-  }).index("by_year", ["year"]),
+  })
+    .index("by_year", ["year"])
+    .index("by_team_and_year", ["team", "year"]),
 
   websiteEdits: defineTable({
     pagePath: v.string(),

@@ -280,6 +280,7 @@ export type ReleaseCardPart = {
 export type ReleaseCardData = {
   release: {
     _id: string;
+    team: string;
     name: string;
     isObsoletion: boolean;
     slackChannelId?: string;

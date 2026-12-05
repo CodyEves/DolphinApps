@@ -1292,7 +1292,10 @@ function OnshapeTabsCallout() {
           return (
             <div key={key} className="flex flex-col gap-2 rounded-md border bg-card p-2 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{tab.names.join(", ")}</p>
+                <p className="truncate font-medium">
+                  {tab.team ? `${tab.team}: ` : ""}
+                  {tab.names.join(", ")}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {tab.count} released item{tab.count === 1 ? "" : "s"} ·{" "}
                   <a className="underline" href={tab.url} target="_blank" rel="noreferrer">
@@ -1305,16 +1308,19 @@ function OnshapeTabsCallout() {
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                 defaultValue=""
                 disabled={saving === key || pending.subsystems.length === 0}
+                title={tab.team ? `${tab.team} Onshape classroom` : undefined}
                 onChange={(event) => void assign(tab.documentId, tab.elementId, event.currentTarget.value)}
               >
                 <option value="" disabled>
                   {pending.subsystems.length ? "Pick subsystem…" : "No active season"}
                 </option>
-                {pending.subsystems.map((choice) => (
-                  <option key={choice.subsystemId} value={choice.subsystemId}>
-                    {choice.label}
-                  </option>
-                ))}
+                {pending.subsystems
+                  .filter((choice) => !tab.team || choice.team === tab.team)
+                  .map((choice) => (
+                    <option key={choice.subsystemId} value={choice.subsystemId}>
+                      {choice.label}
+                    </option>
+                  ))}
               </select>
             </div>
           );

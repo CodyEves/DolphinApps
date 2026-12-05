@@ -28,7 +28,8 @@ or Dolphin Apps would have to be published under the AGPL too.
   with Onshape's part numbers and revisions, straight to Ready for fab. New revisions of made parts go
   back to the queue; obsoletions deprecate. Subsystem is asked once per Onshape tab (Slack picker or
   Manufacturing page). #releases card per release with Claim / Done / Set process for any linked team
-  member. Follow-ups: quantities from the main assembly BOM (costs API calls), daily summary.
+  member. Each team has its own classroom key, webhook and 2,000-call budget.
+  Follow-ups: quantities from the main assembly BOM (costs API calls), daily summary.
 
 - [ ] **3. Shop Floor queues per machine, gated by tool sign-offs.** Per-copy tracking
   ("3 of 4 side plates done"), batches for one CAM file or print plate, a mentor-only quality

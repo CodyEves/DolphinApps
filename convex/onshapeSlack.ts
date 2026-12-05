@@ -121,7 +121,8 @@ function partBlocks(part: CardPart) {
 
 export function buildReleaseCard(data: CardData) {
   const { release } = data;
-  const verb = release.isObsoletion ? "🗑 Obsoleted in Onshape" : "📦 Released in Onshape";
+  const teamLabel = release.team ? `${release.team} · ` : "";
+  const verb = release.isObsoletion ? `🗑 ${teamLabel}Obsoleted in Onshape` : `📦 ${teamLabel}Released in Onshape`;
   const counts = {
     ready: data.parts.filter((part) => part.status === "readyForFab").length,
     active: data.parts.filter((part) => part.status === "inManufacturing").length,
@@ -197,16 +198,19 @@ function slackReady() {
 export const postReleaseCard = internalAction({
   args: { releaseId: v.id("onshapeReleases") },
   handler: async (ctx, args) => {
-    const channel = process.env.SLACK_RELEASES_CHANNEL_ID;
+    const data = await loadCard(ctx, args.releaseId);
+
+    if (!data) return null;
+
+    // Optional per-team channel (SLACK_RELEASES_CHANNEL_ID_9271), else the shared #releases.
+    const channel =
+      (data.release.team ? process.env[`SLACK_RELEASES_CHANNEL_ID_${data.release.team}`] : undefined) ??
+      process.env.SLACK_RELEASES_CHANNEL_ID;
 
     if (!slackReady() || !channel) {
       console.log("Skipping #releases card: SLACK_BOT_TOKEN or SLACK_RELEASES_CHANNEL_ID not set.");
       return null;
     }
-
-    const data = await loadCard(ctx, args.releaseId);
-
-    if (!data) return null;
 
     if (data.release.slackMessageTs && data.release.slackChannelId) {
       await ctx.runAction(internal.onshapeSlack.refreshReleaseCard, args);

@@ -271,44 +271,43 @@ Releasing a part in Onshape puts it on the shop board and posts it to Slack. Not
   updates itself when parts change in Slack or on the web board. Students can also **Claim** on the web board;
   moving parts into or back out of Ready for fab is still mentor-only.
 
-**API budget:** the Onshape Educator plan allows 2,500 API calls per classroom per year. Webhooks are free; Dolphin
-Apps spends one call per release (submit/approve/reject steps are skipped) and stops at
-`ONSHAPE_ANNUAL_CALL_BUDGET` (default 2000). Check usage and recent webhooks with
-`bunx convex run --prod onshape:status '{}'` (no API call).
+**Teams and API budget:** 5199 and 9271 are separate Onshape classrooms, each with its own API key, its own webhook
+and its own allowance (the Educator plan gives each classroom 2,500 API calls a year). Create each key in that
+classroom's settings, not under a personal account, so calls count against the classroom. Webhooks are free;
+Dolphin Apps spends one call per release (submit/approve/reject steps are skipped) and stops each team at
+`ONSHAPE_ANNUAL_CALL_BUDGET` (default 2000). A release can only be filed under its own team's subsystems. Check usage
+and recent webhooks with `bunx convex run --prod onshape:status '{}'` (no API call).
 
 The data lives in `onshapeReleases`, `onshapeReleaseItems`, `onshapeTabs`, `onshapeWebhookEvents` and
 `onshapeApiUsage`; parsing and filtering rules are in `convex/lib/onshapeDomain.ts`, Slack cards in
 `convex/onshapeSlack.ts`.
 
-### Setup
+### Setup (per team; 5199 shown)
 
-1. Onshape → Classroom settings → **Release management**: Enable managed workflows, turn on automatic part
+1. Onshape → **5199 classroom settings** → **Release management**: Enable managed workflows, turn on automatic part
    numbers, and pick the approvers. Make sure robot documents are owned by the classroom.
-2. Onshape → Classroom settings → **Developer → API keys** → Create new API key with **Read** and **Write**
-   (Write is only needed to register the webhook). Copy the access key and secret key.
-3. Set the Convex variables (add `--prod` for production):
+2. Same classroom settings → **Developer → API keys** → Create new API key with **Read your profile**, **Read your
+   documents** and **Write to your documents**. Copy the access key and secret key (the secret is shown once).
+3. Set the Convex variables (the company id comes from `registerWebhook` below if you don't know it):
 
    ```bash
-   bunx convex env set ONSHAPE_ACCESS_KEY "..."
-   bunx convex env set ONSHAPE_SECRET_KEY "..."
-   bunx convex env set SLACK_RELEASES_CHANNEL_ID "C0123456789"   # #releases (invite the Dolphin Apps bot)
+   bunx convex env set --prod ONSHAPE_5199_ACCESS_KEY "..."
+   bunx convex env set --prod ONSHAPE_5199_SECRET_KEY "..."
+   bunx convex env set --prod ONSHAPE_5199_COMPANY_ID "6584b564775f80057660bfe4"
+   bunx convex env set --prod SLACK_RELEASES_CHANNEL_ID "C0CPA41LNUF"   # #releases (invite the Dolphin Apps bot)
    ```
 
-   The webhook URL's secret is derived from the secret key (or set `ONSHAPE_WEBHOOK_TOKEN` yourself). If you
-   replace the API key, register the webhook again.
-4. Deploy, then set the classroom id(s) that use release management and register the webhook (one API call per
-   classroom). Run `registerWebhook` with `ONSHAPE_COMPANY_ID` unset first to list your Onshape companies and ids:
+4. Deploy, then register the webhook (one API call per team, from that team's allowance):
 
    ```bash
-   bunx convex run --prod onshape:registerWebhook '{}'          # lists companies when no id is set
-   bunx convex env set --prod ONSHAPE_COMPANY_ID "<5199 id>,<9271 id>"
-   bunx convex run --prod onshape:registerWebhook '{}'          # registers one webhook per classroom
+   bunx convex run --prod onshape:registerWebhook '{}'
    ```
 
-   Releases from any other Onshape company are ignored.
-5. Optional: Classroom settings → Webhooks → **Webhook signatures** → generate a key and set it as
-   `ONSHAPE_WEBHOOK_SIGNING_KEY` for a second check on every webhook.
-6. Release a test part. It should show up in #releases within a few seconds.
+5. 9271 later: same steps in the 9271 classroom with `ONSHAPE_9271_*` (company id `659d6b893b6d4a127b4a6d8c`), then
+   run `registerWebhook` again with `'{"team":"9271"}'`. Optional: `SLACK_RELEASES_CHANNEL_ID_9271` gives 9271 its own
+   channel. The webhook URL's secret is derived from each team's secret key, so replacing a key means registering again.
+6. Optional: classroom settings → Webhooks → **Webhook signatures** → set the key as `ONSHAPE_5199_WEBHOOK_SIGNING_KEY`.
+7. Release a test part. It should show up in #releases within a few seconds.
 
 ## Authentication and Roles
 

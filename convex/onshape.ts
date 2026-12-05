@@ -49,39 +49,58 @@ import { scheduleReleaseCardRefresh } from "./lib/onshapeRefresh";
 
 const ok = () => new Response(null, { status: 200 });
 
-/** ONSHAPE_COMPANY_ID: one or more classroom ids, comma separated (5199 and 9271 are separate classrooms). */
-export function allowedCompanyIds() {
-  return (process.env.ONSHAPE_COMPANY_ID ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(isOnshapeId);
-}
+// Each team has its own Onshape classroom, API key and yearly call allowance:
+//   ONSHAPE_5199_ACCESS_KEY / ONSHAPE_5199_SECRET_KEY / ONSHAPE_5199_COMPANY_ID
+//   ONSHAPE_9271_ACCESS_KEY / ONSHAPE_9271_SECRET_KEY / ONSHAPE_9271_COMPANY_ID
+// Create each key in that classroom's settings (Developer > API keys) so calls
+// count against that classroom, not a personal account.
 
-function companyAllowed(companyId: string) {
-  const allowed = allowedCompanyIds();
-  return !companyId || allowed.length === 0 || allowed.includes(companyId);
+export const ONSHAPE_TEAMS = ["5199", "9271"] as const;
+export type OnshapeTeam = (typeof ONSHAPE_TEAMS)[number];
+
+export type TeamConfig = {
+  team: OnshapeTeam;
+  accessKey: string;
+  secretKey: string;
+  companyId: string;
+};
+
+export function teamConfig(team: string): TeamConfig | null {
+  if (!(ONSHAPE_TEAMS as readonly string[]).includes(team)) return null;
+  const accessKey = process.env[`ONSHAPE_${team}_ACCESS_KEY`] ?? "";
+  const secretKey = process.env[`ONSHAPE_${team}_SECRET_KEY`] ?? "";
+  const companyId = (process.env[`ONSHAPE_${team}_COMPANY_ID`] ?? "").trim();
+
+  if (!accessKey || !secretKey) return null;
+  return { team: team as OnshapeTeam, accessKey, secretKey, companyId: isOnshapeId(companyId) ? companyId : "" };
 }
 
 /**
- * The secret in the webhook URL. Uses ONSHAPE_WEBHOOK_TOKEN when set;
- * otherwise it's derived from ONSHAPE_SECRET_KEY (one-way), so setup only
- * needs the two API keys. Rotating the API key means re-registering the webhook.
+ * The secret in a team's webhook URL: ONSHAPE_<team>_WEBHOOK_TOKEN when set,
+ * otherwise derived one-way from that team's secret key. Replacing the key
+ * means registering the webhook again.
  */
-export async function webhookToken() {
-  const explicit = process.env.ONSHAPE_WEBHOOK_TOKEN ?? "";
+export async function webhookToken(config: TeamConfig | null) {
+  if (!config) return "";
+  const explicit = process.env[`ONSHAPE_${config.team}_WEBHOOK_TOKEN`] ?? "";
 
   if (explicit) {
     return explicit.length >= 16 ? explicit : "";
   }
 
-  const secretKey = process.env.ONSHAPE_SECRET_KEY ?? "";
-  return secretKey ? (await sha256Hex(`dolphin-apps-onshape-webhook:${secretKey}`)).slice(0, 40) : "";
+  return (await sha256Hex(`dolphin-apps-onshape-webhook:${config.team}:${config.secretKey}`)).slice(0, 40);
 }
 
-/** POST /onshape/webhook?token=<ONSHAPE_WEBHOOK_TOKEN> */
+function annualBudget() {
+  return Number(process.env.ONSHAPE_ANNUAL_CALL_BUDGET) || DEFAULT_ANNUAL_CALL_BUDGET;
+}
+
+/** POST /onshape/webhook?team=5199&token=<derived token> */
 export const onshapeWebhook = httpAction(async (ctx, request) => {
-  const expectedToken = await webhookToken();
-  const token = new URL(request.url).searchParams.get("token") ?? "";
+  const url = new URL(request.url);
+  const config = teamConfig(url.searchParams.get("team") ?? "");
+  const expectedToken = await webhookToken(config);
+  const token = url.searchParams.get("token") ?? "";
 
   // Fail closed: without a token configured nobody can post releases.
   if (expectedToken.length < 16 || !constantTimeEqual(token, expectedToken)) {
@@ -96,7 +115,7 @@ export const onshapeWebhook = httpAction(async (ctx, request) => {
 
   // Optional second check when a signing key is set in Onshape (Classroom
   // settings > Webhooks > Webhook signatures).
-  const signingKey = process.env.ONSHAPE_WEBHOOK_SIGNING_KEY;
+  const signingKey = config ? process.env[`ONSHAPE_${config.team}_WEBHOOK_SIGNING_KEY`] : undefined;
 
   if (signingKey) {
     const valid = await verifyOnshapeSignature(
@@ -129,10 +148,11 @@ export const onshapeWebhook = httpAction(async (ctx, request) => {
     return ok();
   }
 
-  const result = await ctx.runMutation(internal.onshape.recordTransition, transition);
+  const team = config?.team ?? "";
+  const result = await ctx.runMutation(internal.onshape.recordTransition, { ...transition, team });
 
   if (result.fetch) {
-    await ctx.scheduler.runAfter(0, internal.onshape.fetchRelease, { rpid: transition.objectId });
+    await ctx.scheduler.runAfter(0, internal.onshape.fetchRelease, { rpid: transition.objectId, team });
   }
 
   return ok();
@@ -146,13 +166,17 @@ export const recordTransition = internalMutation({
     transitionName: v.string(),
     companyId: v.string(),
     messageId: v.string(),
+    team: v.string(),
   },
   handler: async (ctx, args) => {
+    const config = teamConfig(args.team);
     let decision: string = transitionDecision(args.transitionName, args.objectType);
 
     if (!isOnshapeId(args.objectId)) {
       decision = "skip:bad-id";
-    } else if (!companyAllowed(args.companyId)) {
+    } else if (!config) {
+      decision = "skip:team-not-configured";
+    } else if (args.companyId && config.companyId && args.companyId !== config.companyId) {
       decision = "skip:other-company";
     }
 
@@ -180,6 +204,7 @@ export const recordTransition = internalMutation({
 
     await ctx.db.insert("onshapeWebhookEvents", {
       key,
+      team: args.team,
       event: args.event,
       objectId: args.objectId,
       objectType: args.objectType,
@@ -197,13 +222,13 @@ export const recordTransition = internalMutation({
 // ---------------------------------------------------------------------------
 
 export const reserveApiCall = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { team: v.string() },
+  handler: async (ctx, args) => {
     const year = new Date().getUTCFullYear();
-    const budget = Number(process.env.ONSHAPE_ANNUAL_CALL_BUDGET) || DEFAULT_ANNUAL_CALL_BUDGET;
+    const budget = annualBudget();
     const usage = await ctx.db
       .query("onshapeApiUsage")
-      .withIndex("by_year", (q) => q.eq("year", year))
+      .withIndex("by_team_and_year", (q) => q.eq("team", args.team).eq("year", year))
       .first();
     const calls = usage?.calls ?? 0;
 
@@ -214,7 +239,7 @@ export const reserveApiCall = internalMutation({
     if (usage) {
       await ctx.db.patch(usage._id, { calls: calls + 1, updatedAt: Date.now() });
     } else {
-      await ctx.db.insert("onshapeApiUsage", { year, calls: 1, updatedAt: Date.now() });
+      await ctx.db.insert("onshapeApiUsage", { team: args.team, year, calls: 1, updatedAt: Date.now() });
     }
 
     return { allowed: true, calls: calls + 1, budget };
@@ -222,28 +247,29 @@ export const reserveApiCall = internalMutation({
 });
 
 type ApiCallCtx = {
-  runMutation: (ref: typeof internal.onshape.reserveApiCall, args: Record<string, never>) => Promise<{
+  runMutation: (ref: typeof internal.onshape.reserveApiCall, args: { team: string }) => Promise<{
     allowed: boolean;
     calls: number;
     budget: number;
   }>;
 };
 
-async function onshapeRequest(ctx: ApiCallCtx, method: "GET" | "POST" | "DELETE", path: string, body?: unknown) {
-  const accessKey = process.env.ONSHAPE_ACCESS_KEY;
-  const secretKey = process.env.ONSHAPE_SECRET_KEY;
-
-  if (!accessKey || !secretKey) {
-    throw new Error("ONSHAPE_ACCESS_KEY / ONSHAPE_SECRET_KEY are not configured.");
-  }
-
-  const reservation = await ctx.runMutation(internal.onshape.reserveApiCall, {});
+async function onshapeRequest(
+  ctx: ApiCallCtx,
+  config: TeamConfig,
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+) {
+  const reservation = await ctx.runMutation(internal.onshape.reserveApiCall, { team: config.team });
 
   if (!reservation.allowed) {
     throw new Error(
-      `Onshape API budget reached (${reservation.calls}/${reservation.budget} calls this year). Raise ONSHAPE_ANNUAL_CALL_BUDGET only if Onshape's limit allows it.`,
+      `Onshape API budget reached for ${config.team} (${reservation.calls}/${reservation.budget} calls this year). Raise ONSHAPE_ANNUAL_CALL_BUDGET only if Onshape's limit allows it.`,
     );
   }
+
+  const { accessKey, secretKey } = config;
 
   const response = await fetch(`${onshapeBaseUrl(process.env.ONSHAPE_BASE_URL)}${path}`, {
     method,
@@ -265,13 +291,15 @@ async function onshapeRequest(ctx: ApiCallCtx, method: "GET" | "POST" | "DELETE"
 }
 
 export const fetchRelease = internalAction({
-  args: { rpid: v.string() },
+  args: { rpid: v.string(), team: v.string() },
   handler: async (ctx, args) => {
-    if (!isOnshapeId(args.rpid)) {
+    const config = teamConfig(args.team);
+
+    if (!isOnshapeId(args.rpid) || !config) {
       return null;
     }
 
-    const json = await onshapeRequest(ctx, "GET", `/api/releasepackages/${args.rpid}?detailed=true`);
+    const json = await onshapeRequest(ctx, config, "GET", `/api/releasepackages/${args.rpid}?detailed=true`);
     const parsed = parseReleasePackage(json);
 
     if (parsed.rpid !== args.rpid) {
@@ -279,7 +307,7 @@ export const fetchRelease = internalAction({
       return null;
     }
 
-    if (!companyAllowed(parsed.companyId)) {
+    if (config.companyId && parsed.companyId && parsed.companyId !== config.companyId) {
       console.error("Release package belongs to another Onshape company", parsed.companyId);
       return null;
     }
@@ -290,6 +318,7 @@ export const fetchRelease = internalAction({
     }
 
     await ctx.runMutation(internal.onshape.applyRelease, {
+      team: config.team,
       rpid: parsed.rpid,
       name: parsed.name,
       state: parsed.state,
@@ -325,11 +354,17 @@ async function findTab(ctx: QueryCtx | MutationCtx, documentId: string, elementI
     .first();
 }
 
-async function activeSeasons(ctx: QueryCtx | MutationCtx) {
-  return await ctx.db
+async function activeSeasons(ctx: QueryCtx | MutationCtx, team?: string) {
+  const seasons = await ctx.db
     .query("seasons")
     .withIndex("by_isActive", (q) => q.eq("isActive", true))
     .take(10);
+  return team ? seasons.filter((season) => teamNumberForSeason(season) === team) : seasons;
+}
+
+async function seasonTeam(ctx: QueryCtx | MutationCtx, seasonId: Id<"seasons">) {
+  const season = await ctx.db.get(seasonId);
+  return season ? teamNumberForSeason(season) : null;
 }
 
 /**
@@ -339,10 +374,11 @@ async function activeSeasons(ctx: QueryCtx | MutationCtx) {
  *   3. exactly one active season already has a part with this part number.
  * Learned answers (2, 3) are saved on the tab for next time.
  */
-async function placeForItem(ctx: MutationCtx, item: ParsedReleaseItem) {
+async function placeForItem(ctx: MutationCtx, item: ParsedReleaseItem, team: string) {
   const tab = await findTab(ctx, item.documentId, item.elementId);
 
-  if (tab) {
+  // A tab only ever belongs to its own team's seasons.
+  if (tab && (await seasonTeam(ctx, tab.seasonId)) === team) {
     return { seasonId: tab.seasonId, subsystemId: tab.subsystemId };
   }
 
@@ -357,10 +393,14 @@ async function placeForItem(ctx: MutationCtx, item: ParsedReleaseItem) {
       .first();
   }
 
+  if (match && (await seasonTeam(ctx, match.seasonId)) !== team) {
+    match = null;
+  }
+
   if (!match && item.partNumber) {
     const matches: Doc<"parts">[] = [];
 
-    for (const season of await activeSeasons(ctx)) {
+    for (const season of await activeSeasons(ctx, team)) {
       const found = await ctx.db
         .query("parts")
         .withIndex("by_seasonId_and_partNumber", (q) => q.eq("seasonId", season._id).eq("partNumber", item.partNumber))
@@ -373,6 +413,11 @@ async function placeForItem(ctx: MutationCtx, item: ParsedReleaseItem) {
 
   if (!match) {
     return null;
+  }
+
+  if (tab) {
+    await ctx.db.patch(tab._id, { seasonId: match.seasonId, subsystemId: match.subsystemId, updatedAt: Date.now() });
+    return { seasonId: match.seasonId, subsystemId: match.subsystemId };
   }
 
   await ctx.db.insert("onshapeTabs", {
@@ -537,6 +582,7 @@ async function upsertReleasedPart(
 
 export const applyRelease = internalMutation({
   args: {
+    team: v.string(),
     rpid: v.string(),
     name: v.string(),
     state: v.union(v.literal("released"), v.literal("obsoleted")),
@@ -556,6 +602,7 @@ export const applyRelease = internalMutation({
     const releaseId =
       existing?._id ??
       (await ctx.db.insert("onshapeReleases", {
+        team: args.team,
         rpid: args.rpid,
         name: args.name,
         state: args.state,
@@ -587,7 +634,7 @@ export const applyRelease = internalMutation({
         continue;
       }
 
-      const place = await placeForItem(ctx, item);
+      const place = await placeForItem(ctx, item, args.team);
 
       if (!place) {
         await ctx.db.insert("onshapeReleaseItems", { releaseId, ...item, status: "needsSubsystem", partDbId: null, note: "" });
@@ -643,6 +690,18 @@ async function assignTabCore(
 
   requirePartsTeamAccess(profile, teamNumberForSeason(season));
 
+  const waiting = await ctx.db
+    .query("onshapeReleaseItems")
+    .withIndex("by_tab_and_status", (q) =>
+      q.eq("documentId", documentId).eq("elementId", elementId).eq("status", "needsSubsystem"),
+    )
+    .take(200);
+  const waitingRelease = waiting[0] ? await ctx.db.get(waiting[0].releaseId) : null;
+
+  if (waitingRelease?.team && waitingRelease.team !== teamNumberForSeason(season)) {
+    throw new Error(`These parts came from the ${waitingRelease.team} Onshape classroom. Pick a ${waitingRelease.team} subsystem.`);
+  }
+
   const tab = await findTab(ctx, documentId, elementId);
 
   if (tab) {
@@ -663,12 +722,6 @@ async function assignTabCore(
     });
   }
 
-  const waiting = await ctx.db
-    .query("onshapeReleaseItems")
-    .withIndex("by_tab_and_status", (q) =>
-      q.eq("documentId", documentId).eq("elementId", elementId).eq("status", "needsSubsystem"),
-    )
-    .take(200);
   const releaseIds = new Set<Id<"onshapeReleases">>();
 
   for (const row of waiting) {
@@ -708,14 +761,25 @@ export const pendingTabs = query({
       .query("onshapeReleaseItems")
       .withIndex("by_status", (q) => q.eq("status", "needsSubsystem"))
       .take(300);
-    const tabs = new Map<string, { documentId: string; elementId: string; names: string[]; count: number; url: string }>();
+    const tabs = new Map<
+      string,
+      { documentId: string; elementId: string; team: string; names: string[]; count: number; url: string }
+    >();
     const base = onshapeBaseUrl(process.env.ONSHAPE_BASE_URL);
+    const releaseTeams = new Map<string, string>();
 
     for (const row of waiting) {
+      if (!releaseTeams.has(row.releaseId)) {
+        releaseTeams.set(row.releaseId, (await ctx.db.get(row.releaseId))?.team ?? "");
+      }
+      const team = releaseTeams.get(row.releaseId) ?? "";
+      if (team && !canAccessPartsTeam(profile, team as "5199" | "9271")) continue;
+
       const key = `${row.documentId}:${row.elementId}`;
       const tab = tabs.get(key) ?? {
         documentId: row.documentId,
         elementId: row.elementId,
+        team,
         names: [],
         count: 0,
         url: onshapeTabUrl(base, row),
@@ -729,12 +793,12 @@ export const pendingTabs = query({
   },
 });
 
-export async function subsystemChoices(ctx: QueryCtx | MutationCtx, profile: Doc<"profiles"> | null) {
-  const choices: { subsystemId: Id<"subsystems">; label: string }[] = [];
+export async function subsystemChoices(ctx: QueryCtx | MutationCtx, profile: Doc<"profiles"> | null, team?: string) {
+  const choices: { subsystemId: Id<"subsystems">; label: string; team: string }[] = [];
 
-  for (const season of await activeSeasons(ctx)) {
-    const team = teamNumberForSeason(season);
-    if (profile && !canAccessPartsTeam(profile, team)) continue;
+  for (const season of await activeSeasons(ctx, team)) {
+    const seasonTeamNumber = teamNumberForSeason(season);
+    if (profile && !canAccessPartsTeam(profile, seasonTeamNumber)) continue;
 
     const subsystems = await ctx.db
       .query("subsystems")
@@ -743,7 +807,7 @@ export async function subsystemChoices(ctx: QueryCtx | MutationCtx, profile: Doc
 
     for (const subsystem of subsystems) {
       if (subsystem.isEnabled) {
-        choices.push({ subsystemId: subsystem._id, label: `${team} · ${subsystem.letter} – ${subsystem.name}` });
+        choices.push({ subsystemId: subsystem._id, label: `${seasonTeamNumber} · ${subsystem.letter} – ${subsystem.name}`, team: seasonTeamNumber });
       }
     }
   }
@@ -984,6 +1048,7 @@ export const releaseCardData = internalQuery({
     return {
       release: {
         _id: release._id,
+        team: release.team ?? "",
         name: release.name,
         isObsoletion: release.isObsoletion,
         slackChannelId: release.slackChannelId,
@@ -993,7 +1058,10 @@ export const releaseCardData = internalQuery({
       tabs: [...tabs.values()],
       skipped,
       subsystemChoices: tabs.size
-        ? (await subsystemChoices(ctx, null)).map((choice) => ({ subsystemId: choice.subsystemId as string, label: choice.label }))
+        ? (await subsystemChoices(ctx, null, release.team)).map((choice) => ({
+            subsystemId: choice.subsystemId as string,
+            label: choice.label,
+          }))
         : [],
     };
   },
@@ -1011,90 +1079,107 @@ export const saveCardMessage = internalMutation({
 // ---------------------------------------------------------------------------
 
 /**
- * Registers the release webhook for each classroom in ONSHAPE_COMPANY_ID
- * (comma separated), or lists your Onshape companies when none is set.
- * Costs one API call per classroom (one to list).
+ * Registers the release webhook for every team with keys set (or just `team`).
+ * A team without ONSHAPE_<team>_COMPANY_ID gets its companies listed instead.
+ * One API call per team, charged to that team's classroom.
  * bunx convex run --prod onshape:registerWebhook '{}'
  */
 export const registerWebhook = internalAction({
-  args: { companyId: v.optional(v.string()) },
+  args: { team: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const token = await webhookToken();
     const siteUrl = process.env.CONVEX_SITE_URL;
 
-    if (token.length < 16 || !siteUrl) {
-      throw new Error("Set ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY first. CONVEX_SITE_URL must exist.");
+    if (!siteUrl) {
+      throw new Error("CONVEX_SITE_URL is missing.");
     }
 
-    const companyIds = args.companyId ? [args.companyId] : allowedCompanyIds();
+    const teams = args.team ? [args.team] : [...ONSHAPE_TEAMS];
+    const results: Record<string, unknown>[] = [];
 
-    if (companyIds.length === 0) {
-      const json = (await onshapeRequest(ctx, "GET", "/api/companies?activeOnly=true")) as
-        | { items?: { id?: string; name?: string }[] }
-        | { id?: string; name?: string }[];
-      const companies = (Array.isArray(json) ? json : (json?.items ?? [])).map((company) => ({
-        id: company.id ?? "",
-        name: company.name ?? "",
-      }));
+    for (const team of teams) {
+      const config = teamConfig(team);
 
-      return {
-        registered: false,
-        message:
-          "Set ONSHAPE_COMPANY_ID to the classroom id(s) that use release management (comma separated), then run this again.",
-        companies,
-      };
-    }
-
-    const results: { companyId: string; webhookId: string | null; error: string | null }[] = [];
-
-    for (const companyId of companyIds) {
-      if (!isOnshapeId(companyId)) {
-        results.push({ companyId, webhookId: null, error: "Not a 24-character Onshape id." });
+      if (!config) {
+        results.push({ team, registered: false, message: `Set ONSHAPE_${team}_ACCESS_KEY and ONSHAPE_${team}_SECRET_KEY to use ${team}.` });
         continue;
       }
 
       try {
-        const result = (await onshapeRequest(ctx, "POST", "/api/v6/webhooks", {
-          companyId,
+        if (!config.companyId) {
+          const json = (await onshapeRequest(ctx, config, "GET", "/api/companies?activeOnly=true")) as
+            | { items?: { id?: string; name?: string }[] }
+            | { id?: string; name?: string }[];
+          results.push({
+            team,
+            registered: false,
+            message: `Set ONSHAPE_${team}_COMPANY_ID to the ${team} classroom id below, then run this again.`,
+            companies: (Array.isArray(json) ? json : (json?.items ?? [])).map((company) => ({
+              id: company.id ?? "",
+              name: company.name ?? "",
+            })),
+          });
+          continue;
+        }
+
+        const token = await webhookToken(config);
+        const result = (await onshapeRequest(ctx, config, "POST", "/api/v6/webhooks", {
+          companyId: config.companyId,
           events: ["onshape.workflow.transition"],
           options: { collapseEvents: false },
           isTransient: false,
-          url: `${siteUrl.replace(/\/$/, "")}/onshape/webhook?token=${encodeURIComponent(token)}`,
+          url: `${siteUrl.replace(/\/$/, "")}/onshape/webhook?team=${team}&token=${encodeURIComponent(token)}`,
         })) as { id?: string } | null;
-        results.push({ companyId, webhookId: result?.id ?? null, error: null });
+        results.push({ team, registered: true, webhookId: result?.id ?? null, companyId: config.companyId });
       } catch (error) {
-        results.push({ companyId, webhookId: null, error: error instanceof Error ? error.message.slice(0, 300) : String(error) });
+        results.push({ team, registered: false, error: error instanceof Error ? error.message.slice(0, 300) : String(error) });
       }
     }
 
-    return { registered: results.every((result) => !result.error), results };
+    return results;
   },
 });
 
-/** bunx convex run --prod onshape:unregisterWebhook '{"webhookId":"..."}' (1 API call) */
+/** bunx convex run --prod onshape:unregisterWebhook '{"team":"5199","webhookId":"..."}' (1 API call) */
 export const unregisterWebhook = internalAction({
-  args: { webhookId: v.string() },
+  args: { team: v.string(), webhookId: v.string() },
   handler: async (ctx, args) => {
+    const config = teamConfig(args.team);
+    if (!config) throw new Error(`No Onshape keys set for ${args.team}.`);
     if (!isOnshapeId(args.webhookId)) throw new Error("webhookId must be a 24-character Onshape id.");
-    await onshapeRequest(ctx, "DELETE", `/api/v6/webhooks/${args.webhookId}`);
+    await onshapeRequest(ctx, config, "DELETE", `/api/v6/webhooks/${args.webhookId}`);
     return { removed: true };
   },
 });
 
-/** bunx convex run --prod onshape:status '{}' — API usage + recent webhook steps (no API calls). */
+/** bunx convex run --prod onshape:status '{}' — API usage per team + recent webhooks (no API calls). */
 export const status = internalQuery({
   args: {},
   handler: async (ctx) => {
     const year = new Date().getUTCFullYear();
-    const usage = await ctx.db.query("onshapeApiUsage").withIndex("by_year", (q) => q.eq("year", year)).first();
+    const usage = [];
+
+    for (const team of ONSHAPE_TEAMS) {
+      const row = await ctx.db
+        .query("onshapeApiUsage")
+        .withIndex("by_team_and_year", (q) => q.eq("team", team).eq("year", year))
+        .first();
+      usage.push({
+        team,
+        configured: !!teamConfig(team),
+        companyIdSet: !!teamConfig(team)?.companyId,
+        apiCallsThisYear: row?.calls ?? 0,
+      });
+    }
+
     const events = await ctx.db.query("onshapeWebhookEvents").order("desc").take(15);
     const waiting = await ctx.db.query("onshapeReleaseItems").withIndex("by_status", (q) => q.eq("status", "needsSubsystem")).take(100);
 
     return {
-      apiCallsThisYear: usage?.calls ?? 0,
-      budget: Number(process.env.ONSHAPE_ANNUAL_CALL_BUDGET) || DEFAULT_ANNUAL_CALL_BUDGET,
+      budgetPerTeam: annualBudget(),
+      usage,
       waitingForSubsystem: waiting.length,
       recentWebhooks: events.map((event) => ({
+        team: event.team ?? "",
         transition: event.transitionName,
         objectType: event.objectType,
         decision: event.decision,
