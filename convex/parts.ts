@@ -6,6 +6,7 @@ import { mutation, query } from "./_generated/server";
 import { requireActiveProfile, requireProfile, requireRole, requireSeasonAccess } from "./lib/authz";
 import { requirePartsTeamAccess, teamNumberForSeason } from "./lib/programs";
 import { formatPartNumber } from "./lib/parts";
+import { scheduleReleaseCardRefresh } from "./lib/onshapeRefresh";
 import { partKindValidator, partStatusValidator, priorityValidator } from "./lib/validators";
 
 type PartStatus = Doc<"parts">["status"];
@@ -479,9 +480,13 @@ export const updateStatus = mutation({
     await requireSeasonAccess(ctx, profile, part.seasonId);
     await requireCatalogOptionKind(ctx, args.storageLocationOptionId, "storageLocation");
 
+    // Claiming released work (Ready for fab -> Manufacturing) is open to the
+    // whole team; every other move in or out of Ready for fab is mentor-only.
+    const isClaim = part.status === "readyForFab" && args.status === "inManufacturing";
+
     if (
       args.status === "readyForFab" ||
-      part.status === "readyForFab" ||
+      (part.status === "readyForFab" && !isClaim) ||
       args.status === "deprecated" ||
       args.status === "stored" ||
       args.status === "onRobot"
@@ -507,6 +512,12 @@ export const updateStatus = mutation({
         args.status === "manufactured" ? profile._id : part.manufacturedByProfileId,
       installedAt: args.status === "onRobot" ? now : part.installedAt,
       deprecatedAt: args.status === "deprecated" ? now : part.deprecatedAt,
+      claimedByProfileId:
+        args.status === "inManufacturing"
+          ? profile._id
+          : ["readyForFab", "inDesign", "submittedForReview", "draft"].includes(args.status)
+            ? null
+            : part.claimedByProfileId,
     };
 
     await ctx.db.patch(args.partId, patch);
@@ -519,6 +530,7 @@ export const updateStatus = mutation({
       args.status,
       args.note.trim(),
     );
+    await scheduleReleaseCardRefresh(ctx, args.partId);
 
     return null;
   },

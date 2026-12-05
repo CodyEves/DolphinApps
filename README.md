@@ -250,6 +250,66 @@ bunx convex env set SLACK_ORDERS_CHANNEL_ID "C0123456789"            # #purchase
 bunx convex env set SLACK_PURCHASE_REQUESTS_CHANNEL_ID "C0730Q4BMU1" # #purchase-requests
 ```
 
+## Onshape Releases
+
+Releasing a part in Onshape puts it on the shop board and posts it to Slack. Nothing has to be typed twice.
+
+- **Release in Onshape** (right-click a part → Release). Onshape assigns the part number and revision; approvers
+  in Classroom settings → Release management are the design review. Pending, rejected and discarded releases never
+  reach the shop.
+- **Dolphin Apps** gets Onshape's webhook (`POST /onshape/webhook?token=...`), reads the release package once, and
+  creates or updates a part per released part or assembly: Onshape part number, revision, link to the released
+  version, and material when it matches a material in the catalog. The part goes straight to **Ready for fab**.
+  A new revision of a part that was already made goes back to Ready for fab with a "needs a remake or rework" note.
+  An obsoletion release marks the part Deprecated. A drawing released with exactly one part is linked to it.
+- **Subsystems:** Onshape doesn't know subsystems, so the first release from each Part Studio or Assembly tab asks
+  once (a picker on the Slack card, or the yellow box on `/parts/manufacturing`). After that, releases from that tab
+  land automatically. If a released part number already exists in exactly one active season, the tab is learned
+  from it with no question.
+- **#releases card** (one per release): Claim, Done, Set process (machine, material, quantity) and Open in Onshape for
+  each part. Any team member with a linked Slack account can use the buttons; guests and the kiosk can't. The card
+  updates itself when parts change in Slack or on the web board. Students can also **Claim** on the web board;
+  moving parts into or back out of Ready for fab is still mentor-only.
+
+**API budget:** the Onshape Educator plan allows 2,500 API calls per classroom per year. Webhooks are free; Dolphin
+Apps spends one call per release (submit/approve/reject steps are skipped) and stops at
+`ONSHAPE_ANNUAL_CALL_BUDGET` (default 2000). Check usage and recent webhooks with
+`bunx convex run --prod onshape:status '{}'` (no API call).
+
+The data lives in `onshapeReleases`, `onshapeReleaseItems`, `onshapeTabs`, `onshapeWebhookEvents` and
+`onshapeApiUsage`; parsing and filtering rules are in `convex/lib/onshapeDomain.ts`, Slack cards in
+`convex/onshapeSlack.ts`.
+
+### Setup
+
+1. Onshape → Classroom settings → **Release management**: Enable managed workflows, turn on automatic part
+   numbers, and pick the approvers. Make sure robot documents are owned by the classroom.
+2. Onshape → Classroom settings → **Developer → API keys** → Create new API key with **Read** and **Write**
+   (Write is only needed to register the webhook). Copy the access key and secret key.
+3. Set the Convex variables (add `--prod` for production):
+
+   ```bash
+   bunx convex env set ONSHAPE_ACCESS_KEY "..."
+   bunx convex env set ONSHAPE_SECRET_KEY "..."
+   bunx convex env set SLACK_RELEASES_CHANNEL_ID "C0123456789"   # #releases (invite the Dolphin Apps bot)
+   ```
+
+   The webhook URL's secret is derived from the secret key (or set `ONSHAPE_WEBHOOK_TOKEN` yourself). If you
+   replace the API key, register the webhook again.
+4. Deploy, then register the webhook (1–2 API calls; or run `onshape:registerWebhook` from the Convex dashboard's
+   Functions page). It prints your classroom's company id; save it:
+
+   ```bash
+   bunx convex run --prod onshape:registerWebhook '{}'
+   bunx convex env set --prod ONSHAPE_COMPANY_ID "<companyId from the output>"
+   ```
+
+   If you belong to more than one Onshape company it lists them instead; run it again with
+   `'{"companyId":"..."}'`.
+5. Optional: Classroom settings → Webhooks → **Webhook signatures** → generate a key and set it as
+   `ONSHAPE_WEBHOOK_SIGNING_KEY` for a second check on every webhook.
+6. Release a test part. It should show up in #releases within a few seconds.
+
 ## Authentication and Roles
 
 Accounts are provisioned by admins instead of open public sign-up. Admins create

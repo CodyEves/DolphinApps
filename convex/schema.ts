@@ -508,8 +508,16 @@ export default defineSchema({
     manufacturedAt: v.union(v.number(), v.null()),
     installedAt: v.union(v.number(), v.null()),
     deprecatedAt: v.union(v.number(), v.null()),
+    // Filled in when the part comes from an Onshape release.
+    onshapeDocumentId: v.optional(v.string()),
+    onshapeElementId: v.optional(v.string()),
+    onshapePartId: v.optional(v.string()),
+    onshapeRevision: v.optional(v.string()),
+    onshapeReleasedAt: v.optional(v.number()),
+    claimedByProfileId: v.optional(v.union(v.id("profiles"), v.null())),
   })
     .index("by_seasonId", ["seasonId"])
+    .index("by_onshape_part", ["onshapeDocumentId", "onshapeElementId", "onshapePartId"])
     .index("by_seasonId_and_partNumber", ["seasonId", "partNumber"])
     .index("by_seasonId_and_subsystemId", ["seasonId", "subsystemId"])
     .index("by_seasonId_and_status", ["seasonId", "status"])
@@ -655,6 +663,70 @@ export default defineSchema({
     placedByProfileId: v.id("profiles"),
     placedAt: v.number(),
   }).index("by_seasonId_and_placedAt", ["seasonId", "placedAt"]),
+  // ---- Onshape releases -> Parts -> #releases --------------------------
+  // One row per Onshape release package that reached Released (or obsoleted).
+  onshapeReleases: defineTable({
+    rpid: v.string(),
+    name: v.string(),
+    state: v.string(),
+    isObsoletion: v.boolean(),
+    releasedAt: v.number(),
+    itemCount: v.number(),
+    slackChannelId: v.optional(v.string()),
+    slackMessageTs: v.optional(v.string()),
+  }).index("by_rpid", ["rpid"]),
+
+  // Every released part/assembly/drawing, linked to a Dolphin part once its
+  // Onshape tab has a subsystem.
+  onshapeReleaseItems: defineTable({
+    releaseId: v.id("onshapeReleases"),
+    kind: v.union(v.literal("part"), v.literal("assembly"), v.literal("drawing")),
+    documentId: v.string(),
+    elementId: v.string(),
+    partId: v.string(),
+    versionId: v.string(),
+    workspaceId: v.string(),
+    partNumber: v.string(),
+    revision: v.string(),
+    name: v.string(),
+    material: v.string(),
+    status: v.union(v.literal("linked"), v.literal("needsSubsystem"), v.literal("skipped")),
+    partDbId: v.union(v.id("parts"), v.null()),
+    note: v.string(),
+  })
+    .index("by_releaseId", ["releaseId"])
+    .index("by_partDbId", ["partDbId"])
+    .index("by_tab_and_status", ["documentId", "elementId", "status"])
+    .index("by_status", ["status"]),
+
+  // Which season + subsystem an Onshape Part Studio / Assembly tab belongs to.
+  onshapeTabs: defineTable({
+    documentId: v.string(),
+    elementId: v.string(),
+    seasonId: v.id("seasons"),
+    subsystemId: v.id("subsystems"),
+    setByProfileId: v.union(v.id("profiles"), v.null()),
+    updatedAt: v.number(),
+  }).index("by_tab", ["documentId", "elementId"]),
+
+  // Webhook log, used to skip duplicates and to debug transition names.
+  onshapeWebhookEvents: defineTable({
+    key: v.string(),
+    event: v.string(),
+    objectId: v.string(),
+    objectType: v.string(),
+    transitionName: v.string(),
+    decision: v.string(),
+    receivedAt: v.number(),
+  }).index("by_key", ["key"]),
+
+  // Our own Onshape API calls per calendar year (Educator plan: 2,500/yr).
+  onshapeApiUsage: defineTable({
+    year: v.number(),
+    calls: v.number(),
+    updatedAt: v.number(),
+  }).index("by_year", ["year"]),
+
   websiteEdits: defineTable({
     pagePath: v.string(),
     targetKey: v.string(),

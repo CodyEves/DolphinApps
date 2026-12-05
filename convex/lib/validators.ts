@@ -152,6 +152,7 @@ export const partEventTypeValidator = v.union(
   v.literal("installed"),
   v.literal("deprecated"),
   v.literal("note"),
+  v.literal("released"),
 );
 
 export const catalogKindValidator = v.union(

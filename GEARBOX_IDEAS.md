@@ -23,14 +23,19 @@ or Dolphin Apps would have to be published under the AGPL too.
   Apps" workflow step, with a read-only status card per request (no student DMs). Every change logged to `orderEvents`.
   Follow-ups: import last season's order sheet (CSV), a wishlist, named lists ("Swerve rebuild").
 
-- [ ] **2. Onshape releases flow into Parts automatically.** Webhook route in `convex/http.ts`
-  (Onshape API key, webhook signing keys, classroom ID, main assembly URL for quantities).
-  Approved releases land on an Ingest page; a re-released part marks the old one obsolete.
+- [x] **2. Onshape releases flow into Parts automatically.** `/onshape/webhook` reads each Released
+  package once (Educator plan: 2,500 API calls/yr, budget capped at 2,000) and creates/updates parts
+  with Onshape's part numbers and revisions, straight to Ready for fab. New revisions of made parts go
+  back to the queue; obsoletions deprecate. Subsystem is asked once per Onshape tab (Slack picker or
+  Manufacturing page). #releases card per release with Claim / Done / Set process for any linked team
+  member. Follow-ups: quantities from the main assembly BOM (costs API calls), daily summary.
 
 - [ ] **3. Shop Floor queues per machine, gated by tool sign-offs.** Per-copy tracking
   ("3 of 4 side plates done"), batches for one CAM file or print plate, a mentor-only quality
   check step, drawing barcode scan, kiosk mode on the shop computer, daily Slack summary.
   Only students signed off on a tool see **Start** on its queue.
+  *Started with #2:* Claim/Done and Set process (machine, material, quantity) from Slack, Claim on the
+  web board. Still to do: per-copy counts, batches, mentor QC step, sign-off gating, daily summary.
 
 ## Before the first event
 

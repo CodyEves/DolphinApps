@@ -1255,6 +1255,75 @@ export function SystemListRoute() {
   );
 }
 
+/** Onshape tabs that released parts but don't have a subsystem yet. */
+function OnshapeTabsCallout() {
+  const pending = useQuery(api.onshape.pendingTabs, {});
+  const assignTab = useMutation(api.onshape.assignTab);
+  const [saving, setSaving] = useState<string | null>(null);
+
+  if (!pending || pending.tabs.length === 0) {
+    return null;
+  }
+
+  async function assign(documentId: string, elementId: string, subsystemId: string) {
+    if (!subsystemId) return;
+    setSaving(`${documentId}:${elementId}`);
+
+    try {
+      const result = await assignTab({ documentId, elementId, subsystemId: subsystemId as Id<"subsystems"> });
+      toast.success(`Added ${result.linked} released part${result.linked === 1 ? "" : "s"} to the board`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't save that subsystem");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  return (
+    <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
+      <p className="font-semibold">Released in Onshape, waiting for a subsystem</p>
+      <p className="mt-0.5 text-muted-foreground">
+        Pick a subsystem once per Onshape tab. Future releases from that tab land on the board automatically.
+      </p>
+      <div className="mt-3 grid gap-2">
+        {pending.tabs.map((tab) => {
+          const key = `${tab.documentId}:${tab.elementId}`;
+
+          return (
+            <div key={key} className="flex flex-col gap-2 rounded-md border bg-card p-2 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{tab.names.join(", ")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {tab.count} released item{tab.count === 1 ? "" : "s"} ·{" "}
+                  <a className="underline" href={tab.url} target="_blank" rel="noreferrer">
+                    Open tab in Onshape
+                  </a>
+                </p>
+              </div>
+              <select
+                aria-label="Subsystem for this Onshape tab"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                defaultValue=""
+                disabled={saving === key || pending.subsystems.length === 0}
+                onChange={(event) => void assign(tab.documentId, tab.elementId, event.currentTarget.value)}
+              >
+                <option value="" disabled>
+                  {pending.subsystems.length ? "Pick subsystem…" : "No active season"}
+                </option>
+                {pending.subsystems.map((choice) => (
+                  <option key={choice.subsystemId} value={choice.subsystemId}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function ManufacturingRoute() {
   const { effectiveRoleView } = useUiStore();
   const updateStatus = useMutation(api.parts.updateStatus);
@@ -1368,6 +1437,10 @@ export function ManufacturingRoute() {
             return false;
           }
 
+          if (draggedPart.status === "readyForFab" && targetStatus === "inManufacturing") {
+            return true;
+          }
+
           if (targetStatus === "readyForFab" || draggedPart.status === "readyForFab") {
             return canApprove;
           }
@@ -1428,7 +1501,10 @@ export function ManufacturingRoute() {
                   <Link to={`/parts/${part._id}`} className="font-semibold leading-tight hover:underline">
                     {part.partNumber ?? "Draft"}
                   </Link>
-                  <p className="mt-0.5 line-clamp-2 leading-snug text-muted-foreground">{part.name}</p>
+                  <p className="mt-0.5 line-clamp-2 leading-snug text-muted-foreground">
+                    {part.name}
+                    {part.onshapeRevision ? <span className="ml-1 text-xs">· Rev {part.onshapeRevision}</span> : null}
+                  </p>
                 </div>
                 <span className={cn("shrink-0 rounded-md border px-2 py-0.5 text-xs", priorityTone(part.priority))}>
                   {part.priority}
@@ -1462,10 +1538,10 @@ export function ManufacturingRoute() {
                     )}
                   </>
                 )}
-                {part.status === "readyForFab" && canApprove && (
+                {part.status === "readyForFab" && (
                   <Button size="sm" className="h-8 text-xs" variant="outline" onClick={() => move(part._id, "inManufacturing")}>
                     <PlayIcon data-icon="inline-start" aria-hidden="true" />
-                    Start
+                    Claim
                   </Button>
                 )}
                 {part.status === "inManufacturing" && (
@@ -1484,6 +1560,7 @@ export function ManufacturingRoute() {
               title="Manufacturing"
               description="Review, approval, and manufacturing status by subsystem or machine."
             />
+            <OnshapeTabsCallout />
             <div className="mb-4 grid gap-3 rounded-lg border bg-card p-3 md:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="manufacturing-group">View</Label>
@@ -1929,7 +2006,7 @@ export function PartDetailRoute() {
             <p className="text-sm text-muted-foreground">{part.notes || "No notes yet."}</p>
             <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
               {part.onshapeDocumentUrl && <Button size="sm" className="w-full sm:w-auto" variant="outline" asChild><a href={part.onshapeDocumentUrl} target="_blank" rel="noreferrer">Onshape doc</a></Button>}
-              {part.onshapePartStudioUrl && <Button size="sm" className="w-full sm:w-auto" variant="outline" asChild><a href={part.onshapePartStudioUrl} target="_blank" rel="noreferrer">Part studio</a></Button>}
+              {part.onshapePartStudioUrl && <Button size="sm" className="w-full sm:w-auto" variant="outline" asChild><a href={part.onshapePartStudioUrl} target="_blank" rel="noreferrer">{part.onshapeRevision ? `Onshape Rev ${part.onshapeRevision}` : "Part studio"}</a></Button>}
               {part.onshapeDrawingUrl && <Button size="sm" className="w-full sm:w-auto" variant="outline" asChild><a href={part.onshapeDrawingUrl} target="_blank" rel="noreferrer">Drawing</a></Button>}
             </div>
           </div>

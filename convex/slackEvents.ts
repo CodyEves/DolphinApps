@@ -10,6 +10,7 @@ import {
   type FunctionExecutedEvent,
   type OrderInteractionPayload,
 } from "./orderSlack";
+import { handleReleaseInteraction, type ReleaseInteractionPayload } from "./onshapeSlack";
 import {
   ACTION_FIX_TIME,
   ACTION_HOME_REFRESH,
@@ -167,6 +168,13 @@ export const slackInteractions = httpAction(async (ctx, request) => {
 
   if (orderResponse) {
     return orderResponse;
+  }
+
+  // #releases cards (Onshape releases) live in convex/onshapeSlack.ts.
+  const releaseResponse = await handleReleaseInteraction(ctx, payload as ReleaseInteractionPayload);
+
+  if (releaseResponse) {
+    return releaseResponse;
   }
 
   // ---- Button clicks ---------------------------------------------------
