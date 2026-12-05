@@ -49,6 +49,19 @@ import { scheduleReleaseCardRefresh } from "./lib/onshapeRefresh";
 
 const ok = () => new Response(null, { status: 200 });
 
+/** ONSHAPE_COMPANY_ID: one or more classroom ids, comma separated (5199 and 9271 are separate classrooms). */
+export function allowedCompanyIds() {
+  return (process.env.ONSHAPE_COMPANY_ID ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(isOnshapeId);
+}
+
+function companyAllowed(companyId: string) {
+  const allowed = allowedCompanyIds();
+  return !companyId || allowed.length === 0 || allowed.includes(companyId);
+}
+
 /**
  * The secret in the webhook URL. Uses ONSHAPE_WEBHOOK_TOKEN when set;
  * otherwise it's derived from ONSHAPE_SECRET_KEY (one-way), so setup only
@@ -135,12 +148,11 @@ export const recordTransition = internalMutation({
     messageId: v.string(),
   },
   handler: async (ctx, args) => {
-    const expectedCompany = process.env.ONSHAPE_COMPANY_ID;
     let decision: string = transitionDecision(args.transitionName, args.objectType);
 
     if (!isOnshapeId(args.objectId)) {
       decision = "skip:bad-id";
-    } else if (expectedCompany && args.companyId && args.companyId !== expectedCompany) {
+    } else if (!companyAllowed(args.companyId)) {
       decision = "skip:other-company";
     }
 
@@ -261,14 +273,13 @@ export const fetchRelease = internalAction({
 
     const json = await onshapeRequest(ctx, "GET", `/api/releasepackages/${args.rpid}?detailed=true`);
     const parsed = parseReleasePackage(json);
-    const expectedCompany = process.env.ONSHAPE_COMPANY_ID;
 
     if (parsed.rpid !== args.rpid) {
       console.error("Onshape release package id mismatch", args.rpid, parsed.rpid);
       return null;
     }
 
-    if (expectedCompany && parsed.companyId && parsed.companyId !== expectedCompany) {
+    if (!companyAllowed(parsed.companyId)) {
       console.error("Release package belongs to another Onshape company", parsed.companyId);
       return null;
     }
@@ -1000,7 +1011,9 @@ export const saveCardMessage = internalMutation({
 // ---------------------------------------------------------------------------
 
 /**
- * Registers the release webhook for the classroom. Costs 1-2 API calls.
+ * Registers the release webhook for each classroom in ONSHAPE_COMPANY_ID
+ * (comma separated), or lists your Onshape companies when none is set.
+ * Costs one API call per classroom (one to list).
  * bunx convex run --prod onshape:registerWebhook '{}'
  */
 export const registerWebhook = internalAction({
@@ -1013,9 +1026,9 @@ export const registerWebhook = internalAction({
       throw new Error("Set ONSHAPE_ACCESS_KEY and ONSHAPE_SECRET_KEY first. CONVEX_SITE_URL must exist.");
     }
 
-    let companyId = args.companyId ?? process.env.ONSHAPE_COMPANY_ID ?? "";
+    const companyIds = args.companyId ? [args.companyId] : allowedCompanyIds();
 
-    if (!companyId) {
+    if (companyIds.length === 0) {
       const json = (await onshapeRequest(ctx, "GET", "/api/companies?activeOnly=true")) as
         | { items?: { id?: string; name?: string }[] }
         | { id?: string; name?: string }[];
@@ -1024,30 +1037,37 @@ export const registerWebhook = internalAction({
         name: company.name ?? "",
       }));
 
-      if (companies.length !== 1) {
-        return {
-          registered: false,
-          message: "Pick your classroom and run again with {\"companyId\": \"...\"}. Also set ONSHAPE_COMPANY_ID.",
-          companies,
-        };
+      return {
+        registered: false,
+        message:
+          "Set ONSHAPE_COMPANY_ID to the classroom id(s) that use release management (comma separated), then run this again.",
+        companies,
+      };
+    }
+
+    const results: { companyId: string; webhookId: string | null; error: string | null }[] = [];
+
+    for (const companyId of companyIds) {
+      if (!isOnshapeId(companyId)) {
+        results.push({ companyId, webhookId: null, error: "Not a 24-character Onshape id." });
+        continue;
       }
 
-      companyId = companies[0].id;
+      try {
+        const result = (await onshapeRequest(ctx, "POST", "/api/v6/webhooks", {
+          companyId,
+          events: ["onshape.workflow.transition"],
+          options: { collapseEvents: false },
+          isTransient: false,
+          url: `${siteUrl.replace(/\/$/, "")}/onshape/webhook?token=${encodeURIComponent(token)}`,
+        })) as { id?: string } | null;
+        results.push({ companyId, webhookId: result?.id ?? null, error: null });
+      } catch (error) {
+        results.push({ companyId, webhookId: null, error: error instanceof Error ? error.message.slice(0, 300) : String(error) });
+      }
     }
 
-    if (!isOnshapeId(companyId)) {
-      throw new Error("companyId must be a 24-character Onshape id.");
-    }
-
-    const result = (await onshapeRequest(ctx, "POST", "/api/v6/webhooks", {
-      companyId,
-      events: ["onshape.workflow.transition"],
-      options: { collapseEvents: false },
-      isTransient: false,
-      url: `${siteUrl.replace(/\/$/, "")}/onshape/webhook?token=${encodeURIComponent(token)}`,
-    })) as { id?: string } | null;
-
-    return { registered: true, webhookId: result?.id ?? null, companyId };
+    return { registered: results.every((result) => !result.error), results };
   },
 });
 

@@ -296,16 +296,16 @@ The data lives in `onshapeReleases`, `onshapeReleaseItems`, `onshapeTabs`, `onsh
 
    The webhook URL's secret is derived from the secret key (or set `ONSHAPE_WEBHOOK_TOKEN` yourself). If you
    replace the API key, register the webhook again.
-4. Deploy, then register the webhook (1–2 API calls; or run `onshape:registerWebhook` from the Convex dashboard's
-   Functions page). It prints your classroom's company id; save it:
+4. Deploy, then set the classroom id(s) that use release management and register the webhook (one API call per
+   classroom). Run `registerWebhook` with `ONSHAPE_COMPANY_ID` unset first to list your Onshape companies and ids:
 
    ```bash
-   bunx convex run --prod onshape:registerWebhook '{}'
-   bunx convex env set --prod ONSHAPE_COMPANY_ID "<companyId from the output>"
+   bunx convex run --prod onshape:registerWebhook '{}'          # lists companies when no id is set
+   bunx convex env set --prod ONSHAPE_COMPANY_ID "<5199 id>,<9271 id>"
+   bunx convex run --prod onshape:registerWebhook '{}'          # registers one webhook per classroom
    ```
 
-   If you belong to more than one Onshape company it lists them instead; run it again with
-   `'{"companyId":"..."}'`.
+   Releases from any other Onshape company are ignored.
 5. Optional: Classroom settings → Webhooks → **Webhook signatures** → generate a key and set it as
    `ONSHAPE_WEBHOOK_SIGNING_KEY` for a second check on every webhook.
 6. Release a test part. It should show up in #releases within a few seconds.
