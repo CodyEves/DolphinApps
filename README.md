@@ -309,6 +309,24 @@ The data lives in `onshapeReleases`, `onshapeReleaseItems`, `onshapeTabs`, `onsh
 6. Optional: classroom settings → Webhooks → **Webhook signatures** → set the key as `ONSHAPE_5199_WEBHOOK_SIGNING_KEY`.
 7. Release a test part. It should show up in #releases within a few seconds.
 
+## Starting a New Season
+
+Every January each team starts a new robot. **Parts → Admin → Season → Start new season…** (admins only, one team
+at a time):
+
+- Archives the current season. Its parts, orders and transmissions stay in the database; **Download CSV** on any
+  season (active or archived) exports its parts and orders.
+- Creates the new season with the same subsystem letters and names; part numbers start again at 001.
+- Optionally copies budget categories (same names and amounts, spending starts at $0).
+- Moves unfinished orders: requests and orders still on the way (default), only requests not yet ordered, or none.
+  Moved orders lose their link to last year's parts and get a history note.
+- Shared things stay: machines, materials, storage locations, vendor notes, people, training, attendance.
+- Onshape: tabs mapped to the archived season are ignored, so each Part Studio's first release in the new season
+  asks for a subsystem again. In Onshape, change the classroom's part number prefixes to the new year (`27P-` →
+  `28P-`) and set **Next** back to 1.
+
+The tool asks you to type the team number to confirm. Code: `convex/seasons.ts`.
+
 ## Authentication and Roles
 
 Accounts are provisioned by admins instead of open public sign-up. Admins create

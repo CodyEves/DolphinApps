@@ -48,6 +48,7 @@ import type * as orderSlack from "../orderSlack.js";
 import type * as parts from "../parts.js";
 import type * as profiles from "../profiles.js";
 import type * as readerApi from "../readerApi.js";
+import type * as seasons from "../seasons.js";
 import type * as setup from "../setup.js";
 import type * as shopAttendance from "../shopAttendance.js";
 import type * as shopSlack from "../shopSlack.js";
@@ -108,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   parts: typeof parts;
   profiles: typeof profiles;
   readerApi: typeof readerApi;
+  seasons: typeof seasons;
   setup: typeof setup;
   shopAttendance: typeof shopAttendance;
   shopSlack: typeof shopSlack;

@@ -363,9 +363,10 @@ async function activeSeasons(ctx: QueryCtx | MutationCtx, team?: string) {
   return team ? seasons.filter((season) => teamNumberForSeason(season) === team) : seasons;
 }
 
+/** The season's team, or null when the season is archived (last year's robot). */
 async function seasonTeam(ctx: QueryCtx | MutationCtx, seasonId: Id<"seasons">) {
   const season = await ctx.db.get(seasonId);
-  return season ? teamNumberForSeason(season) : null;
+  return season?.isActive ? teamNumberForSeason(season) : null;
 }
 
 /**
@@ -378,7 +379,8 @@ async function seasonTeam(ctx: QueryCtx | MutationCtx, seasonId: Id<"seasons">) 
 async function placeForItem(ctx: MutationCtx, item: ParsedReleaseItem, team: string) {
   const tab = await findTab(ctx, item.documentId, item.elementId);
 
-  // A tab only ever belongs to its own team's seasons.
+  // A tab only counts for its own team's active season. After a new season
+  // starts, last year's tabs ask for a subsystem again.
   if (tab && (await seasonTeam(ctx, tab.seasonId)) === team) {
     return { seasonId: tab.seasonId, subsystemId: tab.subsystemId };
   }

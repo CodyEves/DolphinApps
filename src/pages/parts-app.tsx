@@ -1,5 +1,5 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
-import { useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import {
   BadgePlusIcon,
   CheckCircle2Icon,
@@ -2198,6 +2198,197 @@ export function PartDetailRoute() {
   );
 }
 
+/** Quotes CSV cells and defuses spreadsheet formulas in names students typed. */
+function csvCell(value: unknown) {
+  let text = String(value ?? "");
+  if (typeof value !== "number" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function downloadCsv(fileName: string, rows: Record<string, unknown>[]) {
+  const header = rows.length ? Object.keys(rows[0]) : ["empty"];
+  const csv = [header, ...rows.map((row) => header.map((key) => row[key]))]
+    .map((row) => row.map(csvCell).join(","))
+    .join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Admin: archive this team's season and start the next robot. */
+function SeasonRolloverSection({ teamNumber }: { teamNumber: "5199" | "9271" }) {
+  const data = useQuery(api.seasons.overview, { teamNumber });
+  const startNewSeason = useMutation(api.seasons.startNewSeason);
+  const convex = useConvex();
+  const [formOpen, setFormOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+
+  if (!data) {
+    return null;
+  }
+
+  const current = data.current;
+  const nextYear = (current?.year ?? new Date().getFullYear()) + 1;
+
+  async function exportSeason(seasonId: Id<"seasons">) {
+    try {
+      const rows = await convex.query(api.seasons.exportSeason, { seasonId });
+      const slug = `${rows.season.team}-${rows.season.name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      downloadCsv(`${slug}-parts.csv`, rows.parts);
+      downloadCsv(`${slug}-orders.csv`, rows.orders);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Export failed");
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+
+    try {
+      const result = await startNewSeason({
+        teamNumber,
+        name: String(form.get("name") ?? ""),
+        year: Number(form.get("year")),
+        moveOrders: String(form.get("moveOrders") ?? "allOpen") as "allOpen" | "unplaced" | "none",
+        copyBudgetCategories: form.get("copyBudgets") === "on",
+        confirmTeamNumber: String(form.get("confirm") ?? ""),
+      });
+      setFormOpen(false);
+      setDone(
+        `Archived ${result.archived}. Copied ${result.subsystems} subsystems and ${result.budgetCategories} budget categories, moved ${result.movedOrders} orders.`,
+      );
+      toast.success("New season started");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't start the new season");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="rounded-lg border bg-card p-4 lg:col-span-2">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="font-semibold">Season ({teamNumber})</h2>
+          {current ? (
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{current.name}</span> · {current.parts} parts (
+              {current.unfinishedParts} unfinished) · {current.subsystems} subsystems · {current.budgetCategories} budget
+              categories · {current.unplacedOrders} requests not ordered yet · {current.inTransitOrders} orders on the way
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">No active season.</p>
+          )}
+        </div>
+        {current && !formOpen && (
+          <Button variant="outline" onClick={() => setFormOpen(true)}>
+            Start new season…
+          </Button>
+        )}
+      </div>
+
+      {done && (
+        <div className="mb-3 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950/40">
+          <p>{done}</p>
+          <p className="mt-1 text-muted-foreground">
+            In Onshape, update this classroom's part number prefixes for the new year and set Next back to 1 (Classroom
+            settings → Release management).
+          </p>
+        </div>
+      )}
+
+      {current && formOpen && (
+        <form className="grid gap-3 rounded-md border p-3 text-sm" onSubmit={submit}>
+          <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
+            <div className="grid gap-1.5">
+              <Label htmlFor="season-name">New season name</Label>
+              <Input id="season-name" name="name" defaultValue={`${nextYear} Robot`} required maxLength={60} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="season-year">Year</Label>
+              <Input id="season-year" name="year" type="number" defaultValue={nextYear} min={current.year} required />
+            </div>
+          </div>
+
+          <fieldset className="grid gap-1.5">
+            <legend className="mb-1 font-medium">Unfinished orders</legend>
+            <label className="flex gap-2">
+              <input type="radio" name="moveOrders" value="allOpen" defaultChecked />
+              <span>
+                Move requests and orders still on the way ({current.unplacedOrders + current.inTransitOrders}). Their cost
+                counts toward the new season.
+              </span>
+            </label>
+            <label className="flex gap-2">
+              <input type="radio" name="moveOrders" value="unplaced" />
+              <span>
+                Move only requests not ordered yet ({current.unplacedOrders}). Orders on the way stay with {current.name} and
+                won't show in Deliveries.
+              </span>
+            </label>
+            <label className="flex gap-2">
+              <input type="radio" name="moveOrders" value="none" />
+              <span>Leave all orders with {current.name}.</span>
+            </label>
+          </fieldset>
+
+          <label className="flex gap-2">
+            <input type="checkbox" name="copyBudgets" defaultChecked />
+            <span>Copy the {current.budgetCategories} budget categories (same names and amounts, spending starts at $0)</span>
+          </label>
+
+          <div className="rounded-md bg-muted p-2 text-muted-foreground">
+            <p>
+              <span className="font-medium text-foreground">Carries over:</span> subsystem letters and names (numbers start
+              at 001), machines, materials, storage, vendor notes, people, training.
+            </p>
+            <p className="mt-1">
+              <span className="font-medium text-foreground">Stays with {current.name}:</span> its {current.parts} parts
+              {current.unfinishedParts ? ` (including ${current.unfinishedParts} unfinished)` : ""}, transmissions and
+              Onshape subsystem picks. Download a CSV of it below any time.
+            </p>
+          </div>
+
+          <div className="grid gap-1.5 sm:max-w-xs">
+            <Label htmlFor="season-confirm">Type {teamNumber} to confirm</Label>
+            <Input id="season-confirm" name="confirm" autoComplete="off" required />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? "Starting…" : `Archive ${current.name} and start the new season`}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setFormOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <div className="mt-3 grid gap-2">
+        <p className="text-sm font-medium">Seasons</p>
+        {[...(current ? [{ _id: current._id, name: current.name, year: current.year, active: true }] : []),
+          ...data.archived.map((season) => ({ ...season, active: false }))].map((season) => (
+          <div key={season._id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm">
+            <span>
+              {season.name} {season.active ? <span className="text-xs text-emerald-700 dark:text-emerald-400">· active</span> : <span className="text-xs text-muted-foreground">· archived</span>}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => void exportSeason(season._id)}>
+              Download CSV
+            </Button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function AdminRoute() {
   const seedDefaults = useMutation(api.setup.seedDefaults);
   const upsertSubsystem = useMutation(api.subsystems.upsert);
@@ -2301,6 +2492,7 @@ export function AdminRoute() {
                 </form>
                 <p className="text-sm text-muted-foreground">Additional tools, bits, and storage locations can use the same catalog mutation in a later UI pass.</p>
               </section>
+              <SeasonRolloverSection teamNumber={active.season!.teamNumber ?? "5199"} />
               <section className="rounded-lg border bg-card p-4 lg:col-span-2">
                 <h2 className="mb-3 font-semibold">Profiles</h2>
                 <div className="grid gap-2">
