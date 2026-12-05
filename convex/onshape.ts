@@ -67,8 +67,9 @@ export type TeamConfig = {
 
 export function teamConfig(team: string): TeamConfig | null {
   if (!(ONSHAPE_TEAMS as readonly string[]).includes(team)) return null;
-  const accessKey = process.env[`ONSHAPE_${team}_ACCESS_KEY`] ?? "";
-  const secretKey = process.env[`ONSHAPE_${team}_SECRET_KEY`] ?? "";
+  // Trimmed: a pasted key with a trailing space gets "Unauthenticated API request".
+  const accessKey = (process.env[`ONSHAPE_${team}_ACCESS_KEY`] ?? "").trim();
+  const secretKey = (process.env[`ONSHAPE_${team}_SECRET_KEY`] ?? "").trim();
   const companyId = (process.env[`ONSHAPE_${team}_COMPANY_ID`] ?? "").trim();
 
   if (!accessKey || !secretKey) return null;
