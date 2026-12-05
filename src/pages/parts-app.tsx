@@ -1778,7 +1778,8 @@ export function TransmissionsRoute() {
 
         async function handleSubmit(event: FormEvent<HTMLFormElement>) {
           event.preventDefault();
-          const formData = new FormData(event.currentTarget);
+          const form = event.currentTarget;
+          const formData = new FormData(form);
           const subsystem = selectedSubsystem;
 
           if (!subsystem) {
@@ -1804,7 +1805,7 @@ export function TransmissionsRoute() {
               calculatorUrl: String(formData.get("calculatorUrl") ?? ""),
               notes: String(formData.get("notes") ?? ""),
             });
-            event.currentTarget.reset();
+            form.reset();
             toast.success("Transmission saved");
           } catch (error) {
             toast.error(error instanceof Error ? error.message : "Could not save transmission");
@@ -2305,6 +2306,16 @@ function ProcessSettingsSection() {
     }
   }
 
+  async function removeMaterial(label: string) {
+    if (!window.confirm(`Remove the material ${label}? Parts already using it keep it.`)) return;
+    try {
+      await upsertCatalog({ kind: "material", label, isEnabled: false });
+      toast.success(`${label} removed`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't remove it");
+    }
+  }
+
   async function saveDefault(materialOptionId: string, process: string) {
     try {
       await setDefault({ materialOptionId: materialOptionId as Id<"catalogOptions">, process });
@@ -2367,7 +2378,18 @@ function ProcessSettingsSection() {
           >
             <span className="truncate">{material.label}</span>
             <Input name="process" defaultValue={material.steps.join(" -> ")} placeholder="Router -> Deburr" aria-label={`Default steps for ${material.label}`} />
-            <Button type="submit" size="sm" variant="outline">Save</Button>
+            <div className="flex gap-1">
+              <Button type="submit" size="sm" variant="outline">Save</Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-label={`Remove material ${material.label}`}
+                onClick={() => void removeMaterial(material.label)}
+              >
+                ×
+              </Button>
+            </div>
           </form>
         ))}
       </div>
@@ -2606,7 +2628,8 @@ export function AdminRoute() {
 
         async function addSubsystem(event: FormEvent<HTMLFormElement>) {
           event.preventDefault();
-          const formData = new FormData(event.currentTarget);
+          const form = event.currentTarget;
+          const formData = new FormData(form);
           try {
             await upsertSubsystem({
               seasonId: active.season!._id,
@@ -2614,7 +2637,7 @@ export function AdminRoute() {
               name: String(formData.get("name") ?? ""),
               isEnabled: true,
             });
-            event.currentTarget.reset();
+            form.reset();
             toast.success("Subsystem saved");
           } catch (error) {
             toast.error(error instanceof Error ? error.message : "Subsystem failed");
@@ -2623,14 +2646,15 @@ export function AdminRoute() {
 
         async function addCatalog(event: FormEvent<HTMLFormElement>) {
           event.preventDefault();
-          const formData = new FormData(event.currentTarget);
+          const form = event.currentTarget;
+          const formData = new FormData(form);
           try {
             await upsertCatalog({
               kind: "material",
               label: String(formData.get("label") ?? ""),
               isEnabled: true,
             });
-            event.currentTarget.reset();
+            form.reset();
             toast.success("Catalog option saved");
           } catch (error) {
             toast.error(error instanceof Error ? error.message : "Catalog failed");
