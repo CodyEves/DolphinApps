@@ -11,6 +11,7 @@ import {
   type OrderInteractionPayload,
 } from "./orderSlack";
 import { handleReleaseInteraction, type ReleaseInteractionPayload } from "./onshapeSlack";
+import { handleShopCommsInteraction, type ShopCommsInteractionPayload } from "./shopCommsSlack";
 import { SHOP_JOB_STEP, handleShopInteraction, handleShopWorkflowStep, type ShopInteractionPayload } from "./shopQueueSlack";
 import {
   ACTION_FIX_TIME,
@@ -193,6 +194,13 @@ export const slackInteractions = httpAction(async (ctx, request) => {
 
   if (shopResponse) {
     return shopResponse;
+  }
+
+  // Shop plans (which days you're coming) and nightly wrap-ups: convex/shopCommsSlack.ts.
+  const shopCommsResponse = await handleShopCommsInteraction(ctx, payload as ShopCommsInteractionPayload);
+
+  if (shopCommsResponse) {
+    return shopCommsResponse;
   }
 
   // ---- Button clicks ---------------------------------------------------

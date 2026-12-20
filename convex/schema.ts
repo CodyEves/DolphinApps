@@ -957,6 +957,68 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_attendance_session", ["attendanceSessionId"]),
 
+  // Days a person says they're coming to shop (weekly check-in in Slack).
+  // One row per person per day. See convex/shopComms.ts.
+  shopCheckIns: defineTable({
+    userId: v.id("users"),
+    profileId: v.id("profiles"),
+    /** Shop-local date, YYYY-MM-DD. */
+    dayKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_dayKey", ["dayKey"])
+    .index("by_userId_and_dayKey", ["userId", "dayKey"]),
+
+  // Which subsystem a person is on this season (used for wrap-up reminders).
+  subsystemMembers: defineTable({
+    seasonId: v.id("seasons"),
+    subsystemId: v.id("subsystems"),
+    userId: v.id("users"),
+    profileId: v.id("profiles"),
+    updatedAt: v.number(),
+  })
+    .index("by_userId_and_seasonId", ["userId", "seasonId"])
+    .index("by_subsystemId", ["subsystemId"]),
+
+  // One nightly wrap-up per subsystem per shop day (more than one is allowed;
+  // later ones post as thread replies).
+  subsystemWrapups: defineTable({
+    seasonId: v.id("seasons"),
+    subsystemId: v.id("subsystems"),
+    /** Shop-local date of the shop session, YYYY-MM-DD. */
+    dayKey: v.string(),
+    postedByUserId: v.id("users"),
+    postedBySlackUserId: v.string(),
+    presentSlackUserIds: v.array(v.string()),
+    progress: v.string(),
+    nextSteps: v.string(),
+    needs: v.optional(v.string()),
+    slackChannelId: v.optional(v.string()),
+    slackTs: v.optional(v.string()),
+    slackPermalink: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_dayKey", ["dayKey"])
+    .index("by_subsystemId_and_dayKey", ["subsystemId", "dayKey"]),
+
+  // Settings for shop plans and wrap-up reminders (single row, key "main").
+  shopCommsSettings: defineTable({
+    key: v.string(),
+    channel5199: v.optional(v.string()),
+    channel9271: v.optional(v.string()),
+    remindersEnabled: v.boolean(),
+    /** Shop-local minutes after midnight for the evening wrap-up reminder. */
+    reminderMinutes: v.number(),
+    checkInPromptEnabled: v.boolean(),
+    /** 0 = Sunday. */
+    checkInPromptDay: v.number(),
+    checkInPromptMinutes: v.number(),
+    lastReminderKey: v.optional(v.string()),
+    lastPromptKey: v.optional(v.string()),
+    updatedBy: v.optional(v.id("users")),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
+
   slackLinkTokens: defineTable({
     tokenHash: v.string(),
     slackUserId: v.string(),

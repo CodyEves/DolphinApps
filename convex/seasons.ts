@@ -25,7 +25,7 @@ import { teamNumberValidator } from "./lib/validators";
 const UNPLACED = ["requested", "approved"] as const;
 const IN_TRANSIT = ["ordered", "backordered"] as const;
 
-async function activeSeasonFor(ctx: QueryCtx | MutationCtx, teamNumber: TeamNumber) {
+export async function activeSeasonFor(ctx: QueryCtx | MutationCtx, teamNumber: TeamNumber) {
   const season = await ctx.db
     .query("seasons")
     .withIndex("by_teamNumber_and_isActive", (q) => q.eq("teamNumber", teamNumber).eq("isActive", true))

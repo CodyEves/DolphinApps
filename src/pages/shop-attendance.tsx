@@ -35,6 +35,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { toast } from "sonner";
 
 import { PageHeading } from "@/components/page-heading";
+import { ShopPlansPanel } from "@/components/shop-plans-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -498,7 +499,7 @@ export function ShopAttendancePage() {
   const visibleShopTabCount =
     (canDisplayRole ? 1 : 0) +
     (canManage ? 3 : 0) +
-    (canManageEvents ? 1 : 0) +
+    (canManageEvents ? 2 : 0) +
     (showCheckinAsShopTab ? 1 : 0);
   const hasMultipleShopTabs = visibleShopTabCount > 1;
   const showRecordsRoute = location.pathname.startsWith("/shop/records");
@@ -2438,6 +2439,12 @@ export function ShopAttendancePage() {
                 Events
               </TabsTrigger>
             )}
+            {canManageEvents && (
+              <TabsTrigger value="plans" className="shrink-0">
+                <ClipboardList className="size-4" />
+                Plans
+              </TabsTrigger>
+            )}
             {canManage && (
               <>
                 <span
@@ -2658,6 +2665,12 @@ export function ShopAttendancePage() {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+          )}
+
+          {canManageEvents && (
+            <TabsContent value="plans">
+              <ShopPlansPanel />
             </TabsContent>
           )}
 
