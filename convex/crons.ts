@@ -10,4 +10,10 @@ crons.interval(
   internal.shopAttendance.runShopAutomation,
 );
 
+crons.interval(
+  "shop plans and wrap-up reminders",
+  { minutes: 5 },
+  internal.shopComms.runCommsAutomation,
+);
+
 export default crons;

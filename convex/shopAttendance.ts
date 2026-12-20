@@ -43,7 +43,7 @@ export function displayNameFor(profile: Doc<"profiles"> | null, user: Doc<"users
   return profile?.displayName ?? user?.name ?? profile?.email ?? user?.email ?? "Team member";
 }
 
-function zonedParts(timestamp: number) {
+export function zonedParts(timestamp: number) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: SHOP_TIME_ZONE,
     year: "numeric",
@@ -80,7 +80,7 @@ function timeZoneOffsetMs(timestamp: number) {
   return zonedAsUtc - timestamp;
 }
 
-function zonedDateTimeToUtcMs(
+export function zonedDateTimeToUtcMs(
   year: number,
   month: number,
   day: number,
@@ -94,7 +94,7 @@ function zonedDateTimeToUtcMs(
   return utcGuess - timeZoneOffsetMs(firstPass);
 }
 
-function addLocalDays(
+export function addLocalDays(
   date: { year: number; month: number; day: number },
   days: number,
 ) {
@@ -107,7 +107,7 @@ function addLocalDays(
   };
 }
 
-function shopDayBounds(timestamp = Date.now()) {
+export function shopDayBounds(timestamp = Date.now()) {
   const parts = zonedParts(timestamp);
   const start = zonedDateTimeToUtcMs(parts.year, parts.month, parts.day);
   const tomorrow = addLocalDays(parts, 1);
@@ -134,13 +134,13 @@ export function shopWeekBounds(timestamp = Date.now()) {
   };
 }
 
-function shopLocalDayKey(timestamp = Date.now()) {
+export function shopLocalDayKey(timestamp = Date.now()) {
   const parts = zonedParts(timestamp);
 
   return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }
 
-function shopLocalWeekday(timestamp = Date.now()) {
+export function shopLocalWeekday(timestamp = Date.now()) {
   const weekdayText = new Intl.DateTimeFormat("en-US", {
     timeZone: SHOP_TIME_ZONE,
     weekday: "short",
@@ -149,7 +149,7 @@ function shopLocalWeekday(timestamp = Date.now()) {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekdayText);
 }
 
-function shopLocalMinutes(timestamp = Date.now()) {
+export function shopLocalMinutes(timestamp = Date.now()) {
   const parts = zonedParts(timestamp);
 
   return parts.hour * 60 + parts.minute;
@@ -339,7 +339,7 @@ async function closeShopSession(
   };
 }
 
-async function shopScheduleSettings(ctx: QueryCtx | MutationCtx) {
+export async function shopScheduleSettings(ctx: QueryCtx | MutationCtx) {
   return await ctx.db
     .query("shopScheduleSettings")
     .withIndex("by_key", (q) => q.eq("key", SHOP_SCHEDULE_KEY))

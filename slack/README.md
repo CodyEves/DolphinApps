@@ -20,6 +20,7 @@ All Slack traffic goes to Convex HTTP actions. There is no extra server.
 | Order Approve / Deny buttons | `/slack/interactions` | `convex/orderSlack.ts` |
 | "Send to Dolphin Apps" workflow step | `/slack/events` (`function_executed`) | `convex/orderSlack.ts` |
 | Link backfill | (CLI / dashboard) | `convex/slackAdmin.ts` |
+| Shop plans + wrap-ups (Home section, modals, DMs) | `/slack/interactions` | `convex/shopComms.ts`, `convex/shopCommsSlack.ts` |
 
 ## Your existing links carry over
 
@@ -238,6 +239,31 @@ The Slack app needs `lists:read` and `lists:write` (in `manifest.json`); after u
    if the form has them), Post card in = #manufacturing. Then delete the old message step with the
    **I'll Make This!** button; the new card has **I'll make this**, **Done** and **Set steps**.
 4. Publish the workflow.
+
+## Shop plans and nightly wrap-ups
+
+Students tell us which days they're coming to shop, and each subsystem posts one wrap-up per shop night. If a subsystem hasn't posted by the reminder time, the people from that subsystem who are in shop get a DM.
+
+- **Home tab → Shop plans.** Shows your subsystem, the days you're coming, and whether tonight's wrap-up is posted. **Plan my shop days** opens a form with the scheduled shop days for the rest of this week and next week (Mon–Sun), plus "My subsystem". **Post tonight's wrap-up** shows on shop nights.
+- **Wrap-up form.** Subsystem, who was here, what got done, what's next and who's doing it, and anything blocked. It posts to the team's nightly updates channel (a second post for the same subsystem that night goes in the first one's thread).
+- **Evening reminder DM (optional).** At the set time on a day with a shop session, each subsystem with no wrap-up gets a DM to its members who signed in that day. If nobody from that subsystem signed in, the members who planned to come get it instead. The DM has a **Post the wrap-up** button.
+- **Weekly check-in DM (optional).** At the set day and time (default Sunday 6:00 PM), students and leads who haven't planned next week get a DM with a **Plan my shop days** button.
+- **Shop → Plans tab** (mentors, instructors, admins, leads): tonight's wrap-up status per subsystem, who's coming each day, planned vs. signed in for the last two weeks, and a roster to fix anyone's subsystem. Mentors change the settings there.
+
+Subsystems are the ones in Parts for the team's active season, so add or rename them in Parts > Admin.
+
+### Setup (once)
+
+1. Deploy (`bun run deploy:convex`). No new Slack scopes or manifest changes are needed: posting uses `chat:write` and `chat:write.public`.
+2. On apps.robotdolphins.org go to **Shop → Plans → Settings** and paste the channel IDs for #5199-nightly-updates and #9271-nightly-updates.
+3. Ask students to open the Dolphin Apps Home tab and click **Plan my shop days** once to pick their subsystem.
+4. When you're ready, turn on **Wrap-up reminders** (default 9:15 PM) and **Weekly check-in DM**, and save. Both are off until you do.
+
+To see who would get tonight's reminder without sending anything:
+
+```bash
+bunx convex run shopComms:previewReminders
+```
 
 ## How Sign in with Slack decides who you are
 

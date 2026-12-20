@@ -15,6 +15,8 @@ import {
 } from "./lib/slack";
 import { STAFF_ROLES, slackLinkForSlackUser } from "./lib/slackIdentity";
 import { CORRECTION_WINDOW_DAYS } from "./attendanceCorrections";
+import type { PlanData } from "./shopComms";
+import { shopPlanHomeBlocks } from "./shopCommsSlack";
 import { shopHomeBlocks, type HomeQueue } from "./shopQueueSlack";
 import {
   displayNameFor,
@@ -459,6 +461,7 @@ export function buildUnlinkedHomeView(connectUrl: string | undefined) {
 export function buildHomeView(
   data: Extract<HomeData, { linked: true }>,
   shopQueue: HomeQueue = null,
+  shopPlan: PlanData | null = null,
 ) {
   const blocks: Block[] = [];
   const subtitle = [data.programLabel, data.roleLabel].filter(Boolean).join(" · ");
@@ -641,6 +644,13 @@ export function buildHomeView(
   });
 
   blocks.push({ type: "divider" });
+
+  // --- Shop plans + tonight's wrap-up -------------------------------------
+  const planBlocks = shopPlanHomeBlocks(shopPlan);
+
+  if (planBlocks.length) {
+    blocks.push(...planBlocks, { type: "divider" });
+  }
 
   // --- Leaderboard -------------------------------------------------------
   const leaderboardLines =
@@ -851,7 +861,10 @@ export const publishHome = internalAction({
 
     if (data.linked) {
       const shopQueue: HomeQueue = await ctx.runQuery(internal.shop.homeQueue, { slackUserId: args.slackUserId });
-      view = buildHomeView(data, shopQueue);
+      const shopPlan: PlanData | null = await ctx.runQuery(internal.shopComms.slackPlanData, {
+        slackUserId: args.slackUserId,
+      });
+      view = buildHomeView(data, shopQueue, shopPlan);
     } else {
       let connectUrl: string | undefined;
 

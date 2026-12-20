@@ -11,6 +11,7 @@ Dolphin Apps is the shared operations suite for robotics teams. It combines stud
 - Card readers that power a shop tool only for students with a current sign-off
 - Badge catalog and admin-managed badge awards
 - Shop attendance with live sessions, check-in codes, event attendance, corrections, reports, and Slack linking
+- Shop plans: students plan which days they're coming and their subsystem in Slack; each subsystem posts a nightly wrap-up, with reminder DMs when one is missing
 - Slack app: Sign in with Slack, a Home tab with shop sign-in/out, hours, leaderboard, and sign-offs (setup: `slack/README.md`)
 - Battery tracking: which battery ran which match, Battery Beak readings, analyzer runs, and lifetime full cycles (web + `/battery` in Slack)
 - Robot parts workspace with part numbers, BOMs, manufacturing status, and transmissions
