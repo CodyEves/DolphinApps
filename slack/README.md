@@ -20,7 +20,8 @@ All Slack traffic goes to Convex HTTP actions. There is no extra server.
 | Order Approve / Deny buttons | `/slack/interactions` | `convex/orderSlack.ts` |
 | "Send to Dolphin Apps" workflow step | `/slack/events` (`function_executed`) | `convex/orderSlack.ts` |
 | Link backfill | (CLI / dashboard) | `convex/slackAdmin.ts` |
-| Shop plans + wrap-ups (Home section, modals, DMs) | `/slack/interactions` | `convex/shopComms.ts`, `convex/shopCommsSlack.ts` |
+| Shop plans + wrap-ups (Home section, modals, DMs) | `/slack/interactions` | `convex/shopComms.ts`, `convex/shopCommsSlack.ts`, `convex/shopPlans.ts` |
+| #shop-today picture | (posted by a cron) | `convex/shopTodayImage.ts`, `convex/lib/shopTodaySvg.ts` |
 
 ## Your existing links carry over
 
@@ -242,12 +243,15 @@ The Slack app needs `lists:read` and `lists:write` (in `manifest.json`); after u
 
 ## Shop plans and nightly wrap-ups
 
-Students tell us which days they're coming to shop, and each subsystem posts one wrap-up per shop night. If a subsystem hasn't posted by the reminder time, the people from that subsystem who are in shop get a DM.
+Students tell us about when they'll get to shop each day (or that they're not coming), and each subsystem posts one wrap-up per shop night. If a subsystem hasn't posted by the reminder time, the people from that subsystem who are in shop get a DM.
 
-- **Home tab → Shop plans.** Shows your subsystem, the days you're coming, and whether tonight's wrap-up is posted. **Plan my shop days** opens a form with the scheduled shop days for the rest of this week and next week (Mon–Sun), plus "My subsystem". **Post tonight's wrap-up** shows on shop nights.
+- **Home tab → Shop plans.** Shows your subsystem, the days you're coming, and whether tonight's wrap-up is posted. **Plan my shop days** opens a form with the scheduled shop days for the rest of this week and next week (Mon–Sun), each with an arrival-time pick (opening, then every 30 minutes until 9:00 PM) or **Not coming**, plus "My subsystem". At the bottom, **Plan the season** links to the website. There's no "same every week" option on purpose: each day is its own answer.
+- **Shop → My plan** (website, everyone): every scheduled shop day through the season end, same picks, saves as you go.
+- **#shop-today picture (optional).** On scheduled shop days, a set time before opening (default 30 minutes), the bot posts a picture of who's coming, grouped by subsystem (then "No subsystem yet" and Mentors), with arrival times. It has **Plan my days** and **Plan the season** buttons. If nobody has planned, it posts a short text message instead. Pictures are stored in Convex file storage and deleted after 45 days.
+- **Plan button to pin.** Shop → Plans → Settings → **Post plan button** posts a message with **Plan my days** in #shop-today. Pin it in Slack (the bot can't pin), so the button is always there. **Post tonight's wrap-up** shows on shop nights.
 - **Wrap-up form.** Subsystem, who was here, what got done, what's next and who's doing it, and anything blocked. It posts to the team's nightly updates channel (a second post for the same subsystem that night goes in the first one's thread).
 - **Evening reminder DM (optional).** At the set time on a day with a shop session, each subsystem with no wrap-up gets a DM to its members who signed in that day. If nobody from that subsystem signed in, the members who planned to come get it instead. The DM has a **Post the wrap-up** button.
-- **Weekly check-in DM (optional).** At the set day and time (default Sunday 6:00 PM), students and leads who haven't planned next week get a DM with a **Plan my shop days** button.
+- **Weekly check-in DM (optional).** At the set day and time (default Sunday 6:00 PM), students and leads who haven't answered any day of next week get a DM with a **Plan my shop days** button. Answering "Not coming" counts.
 - **Shop → Plans tab** (mentors, instructors, admins, leads): tonight's wrap-up status per subsystem, who's coming each day, planned vs. signed in for the last two weeks, and a roster to fix anyone's subsystem. Mentors change the settings there.
 
 Subsystems are the ones in Parts for the team's active season, so add or rename them in Parts > Admin.
@@ -258,6 +262,9 @@ Subsystems are the ones in Parts for the team's active season, so add or rename 
 2. On apps.robotdolphins.org go to **Shop → Plans → Settings** and paste the channel IDs for #5199-nightly-updates and #9271-nightly-updates.
 3. Ask students to open the Dolphin Apps Home tab and click **Plan my shop days** once to pick their subsystem.
 4. When you're ready, turn on **Wrap-up reminders** (default 9:15 PM) and **Weekly check-in DM**, and save. Both are off until you do.
+5. For the picture: create #shop-today, invite the bot (`/invite @Dolphin Apps`), paste its channel ID under **#shop-today picture**, set **Season ends**, turn it on, and save. **Preview today** draws it without posting; **Post today now** posts it. It only runs on days in the shop schedule (Shop → Display → schedule).
+
+The picture is drawn as SVG and turned into a PNG with `@resvg/resvg-wasm`. The `.wasm` file and fonts are loaded from the website (`public/slack/resvg.wasm`, `public/slack/fonts/`), so the npm package version and that file have to match (both 2.6.2). If you upgrade the package, copy `node_modules/@resvg/resvg-wasm/index_bg.wasm` to `public/slack/resvg.wasm`.
 
 To see who would get tonight's reminder without sending anything:
 

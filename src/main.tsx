@@ -121,6 +121,9 @@ const ShopAttendancePage = lazy(() =>
     default: module.ShopAttendancePage,
   })),
 );
+const ShopMyPlanPage = lazy(() =>
+  import("@/pages/shop-my-plan").then((module) => ({ default: module.ShopMyPlanPage })),
+);
 const SlackLinkPage = lazy(() =>
   import("@/pages/shop-attendance").then((module) => ({
     default: module.SlackLinkPage,
@@ -232,6 +235,7 @@ const router = createBrowserRouter([
       { path: "shop/review/:studentUserId", element: <ShopAttendancePage /> },
       { path: "shop/reports", element: <ShopAttendancePage /> },
       { path: "shop/reports/:studentUserId", element: <ShopAttendancePage /> },
+      { path: "shop/my-plan", element: <ShopMyPlanPage /> },
       { path: "shop/link-slack", element: <SlackLinkPage /> },
       { path: "equipment/:equipmentId", element: <LegacyEquipmentRedirect /> },
       // The public SOP book. Paths match in any letter case (/SOP and /sop both work).

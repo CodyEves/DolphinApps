@@ -964,7 +964,12 @@ export default defineSchema({
     profileId: v.id("profiles"),
     /** Shop-local date, YYYY-MM-DD. */
     dayKey: v.string(),
+    /** Roughly when they'll get there (shop-local minutes after midnight). Missing on older rows. */
+    arrivalMinutes: v.optional(v.number()),
+    /** They answered "not coming" for this day (so they don't get nagged to plan it). */
+    notComing: v.optional(v.boolean()),
     createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
   })
     .index("by_dayKey", ["dayKey"])
     .index("by_userId_and_dayKey", ["userId", "dayKey"]),
@@ -1015,9 +1020,29 @@ export default defineSchema({
     checkInPromptMinutes: v.number(),
     lastReminderKey: v.optional(v.string()),
     lastPromptKey: v.optional(v.string()),
+    /** Last day people can plan on the website (season end). YYYY-MM-DD. */
+    planThroughDayKey: v.optional(v.string()),
+    /** #shop-today: the "who's coming" picture posts here before shop opens. */
+    shopTodayChannel: v.optional(v.string()),
+    shopTodayEnabled: v.optional(v.boolean()),
+    /** Minutes before the scheduled opening to post. */
+    shopTodayLeadMinutes: v.optional(v.number()),
+    lastShopTodayKey: v.optional(v.string()),
     updatedBy: v.optional(v.id("users")),
     updatedAt: v.number(),
   }).index("by_key", ["key"]),
+
+  // The "who's coming" pictures posted to #shop-today (kept so old ones can be cleaned up).
+  shopTodayPosts: defineTable({
+    dayKey: v.string(),
+    storageId: v.id("_storage"),
+    channelId: v.string(),
+    slackTs: v.optional(v.string()),
+    headcount: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_dayKey", ["dayKey"])
+    .index("by_createdAt", ["createdAt"]),
 
   // Which Home tab view (Home, Hours, Shop queue...) each Slack user last picked.
   slackHomeTabs: defineTable({

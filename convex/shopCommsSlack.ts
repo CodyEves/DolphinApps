@@ -1,6 +1,7 @@
 // Slack side of shop plans and nightly wrap-ups (data lives in convex/shopComms.ts):
-//   - "Shop plans" section on the Home tab
-//   - the check-in modal (which days you're coming + your subsystem)
+//   - the plan modal (about when you'll get there each shop day, this week and
+//     next, + your subsystem; links to Shop > My plan for the rest of the season)
+//   - the pinnable "Plan my days" message for #shop-today
 //   - the wrap-up modal, and the wrap-up post in the nightly updates channel
 //   - the evening wrap-up reminder DM and the weekly check-in DM
 
@@ -9,9 +10,10 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
-import { internalAction } from "./_generated/server";
+import { action, internalAction } from "./_generated/server";
 import { escapeMrkdwn, friendlyAttendanceError, jsonResponse, slackApi } from "./lib/slack";
-import { dayLabel, type PlanData, type WrapupContext } from "./shopComms";
+import { arrivalOptions, DEFAULT_SHOP_START } from "./lib/shopPlanTimes";
+import { dayLabel, planPageUrl, type DayChoice, type PlanData, type WrapupContext } from "./shopComms";
 
 export const ACTION_PLAN_OPEN = "shop_plan_open";
 export const ACTION_WRAPUP_OPEN = "shop_wrapup_open";
@@ -20,9 +22,10 @@ export const WRAPUP_MODAL = "shop_wrapup_modal";
 
 const PLAN_SUBSYSTEM_BLOCK = "plan_subsystem_block";
 const PLAN_SUBSYSTEM_INPUT = "plan_subsystem";
-const PLAN_THIS_BLOCK = "plan_this_block";
-const PLAN_NEXT_BLOCK = "plan_next_block";
-const PLAN_DAYS_INPUT = "plan_days";
+/** One select per day: block id is this prefix + the day key. */
+const PLAN_DAY_BLOCK_PREFIX = "plan_day_";
+const PLAN_DAY_INPUT = "plan_day";
+const NOT_COMING = "no";
 const NO_SUBSYSTEM = "none";
 
 const WRAPUP_SUBSYSTEM_BLOCK = "wrapup_subsystem_block";
@@ -47,22 +50,35 @@ function option(text: string, value: string) {
 // Modals
 // ---------------------------------------------------------------------------
 
-function dayCheckboxes(blockId: string, label: string, days: string[], checked: string[]): Block {
-  const options = days.map((day) => option(dayLabel(day), day));
-  const initial = options.filter((item) => checked.includes(item.value));
+function daySelect(day: string, startMinutes: number, choice: DayChoice | undefined): Block {
+  const options = [
+    ...arrivalOptions(startMinutes).map((item) => option(item.label, String(item.minutes))),
+    option("Not coming", NOT_COMING),
+  ];
+  const initial = choice === undefined ? undefined : options.find((item) => item.value === String(choice));
 
   return {
     type: "input",
-    block_id: blockId,
+    block_id: `${PLAN_DAY_BLOCK_PREFIX}${day}`,
     optional: true,
-    label: plain(label),
+    label: plain(dayLabel(day)),
     element: {
-      type: "checkboxes",
-      action_id: PLAN_DAYS_INPUT,
+      type: "static_select",
+      action_id: PLAN_DAY_INPUT,
+      placeholder: plain("When will you get there?"),
       options,
-      ...(initial.length > 0 ? { initial_options: initial } : {}),
+      ...(initial ? { initial_option: initial } : {}),
     },
   };
+}
+
+function weekBlocks(data: PlanData, week: { label: string; days: string[] }): Block[] {
+  if (week.days.length === 0) return [];
+
+  return [
+    { type: "header", text: plain(week.label) },
+    ...week.days.map((day) => daySelect(day, data.starts[day] ?? DEFAULT_SHOP_START, data.choices[day])),
+  ];
 }
 
 export function buildPlanModal(data: PlanData) {
@@ -70,7 +86,7 @@ export function buildPlanModal(data: PlanData) {
     {
       type: "section",
       text: mrkdwn(
-        "Tap the days you're coming to shop. Leads use this to plan the night, parents use it for meals, and wrap-up reminders go to the people who are there.",
+        "For each shop day, pick about when you'll get there, or *Not coming*. Your subsystem sees who to expect, and the plan for tonight posts in #shop-today before shop opens.",
       ),
     },
   ];
@@ -86,7 +102,7 @@ export function buildPlanModal(data: PlanData) {
       type: "input",
       block_id: PLAN_SUBSYSTEM_BLOCK,
       label: plain("My subsystem"),
-      hint: plain("Wrap-up reminders go to people on your subsystem who are in shop that night."),
+      hint: plain("You're listed under it in #shop-today, and wrap-up reminders go to your subsystem."),
       element: {
         type: "static_select",
         action_id: PLAN_SUBSYSTEM_INPUT,
@@ -96,17 +112,25 @@ export function buildPlanModal(data: PlanData) {
     });
   }
 
-  if (data.thisWeek.days.length > 0) {
-    blocks.push(dayCheckboxes(PLAN_THIS_BLOCK, data.thisWeek.label, data.thisWeek.days, data.checkedIn));
-  }
-
-  if (data.nextWeek.days.length > 0) {
-    blocks.push(dayCheckboxes(PLAN_NEXT_BLOCK, data.nextWeek.label, data.nextWeek.days, data.checkedIn));
-  }
+  blocks.push(...weekBlocks(data, data.thisWeek), ...weekBlocks(data, data.nextWeek));
 
   if (data.thisWeek.days.length === 0 && data.nextWeek.days.length === 0) {
     blocks.push({ type: "section", text: mrkdwn("_No shop days are scheduled in the next two weeks._") });
   }
+
+  blocks.push(
+    { type: "divider" },
+    {
+      type: "section",
+      text: mrkdwn(":spiral_calendar_pad: *Know the weeks after that?* Fill in the rest of the season on the website."),
+      accessory: {
+        type: "button",
+        action_id: "shop_plan_season_link",
+        url: data.planUrl,
+        text: plain("Plan the season"),
+      },
+    },
+  );
 
   return {
     type: "modal",
@@ -283,16 +307,17 @@ export async function handleShopCommsInteraction(
 
   if (payload.view?.callback_id === PLAN_MODAL) {
     const shown = metadata<{ days: string[] }>(payload).days ?? [];
-    const picked = [PLAN_THIS_BLOCK, PLAN_NEXT_BLOCK].flatMap(
-      (blockId) => values[blockId]?.[PLAN_DAYS_INPUT]?.selected_options?.map((item) => item.value ?? "") ?? [],
-    );
+    const entries = shown.map((dayKey) => {
+      const value = values[`${PLAN_DAY_BLOCK_PREFIX}${dayKey}`]?.[PLAN_DAY_INPUT]?.selected_option?.value;
+      const choice: DayChoice | null = !value ? null : value === NOT_COMING ? "no" : Number(value);
+      return { dayKey, choice: typeof choice === "number" && !Number.isFinite(choice) ? null : choice };
+    });
     const subsystemValue = values[PLAN_SUBSYSTEM_BLOCK]?.[PLAN_SUBSYSTEM_INPUT]?.selected_option?.value;
 
     try {
       await ctx.runMutation(internal.shopComms.slackSavePlan, {
         slackUserId,
-        shownDays: shown,
-        pickedDays: picked,
+        entries,
         subsystemId: subsystemValue === undefined ? undefined : subsystemValue === NO_SUBSYSTEM ? "" : subsystemValue,
       });
       await refreshHome();
@@ -450,12 +475,12 @@ export const sendCheckInPrompts = internalAction({
     for (const slackUserId of args.slackUserIds) {
       const result = await slackApi("chat.postMessage", {
         channel: slackUserId,
-        text: "Which days are you coming to shop next week?",
+        text: "When are you coming to shop next week?",
         blocks: [
           {
             type: "section",
             text: mrkdwn(
-              `:calendar: *Which days are you coming to shop?* ${escapeMrkdwn(args.weekLabel)}\nTap your days so leads know who's in, parents can plan meals, and wrap-up reminders go to the right people.`,
+              `:calendar: *When are you coming to shop?* ${escapeMrkdwn(args.weekLabel)}\nPick about when you'll get there each day (or Not coming) so your subsystem knows who to expect.`,
             ),
           },
           {
@@ -470,5 +495,48 @@ export const sendCheckInPrompts = internalAction({
     }
 
     return { sent };
+  },
+});
+
+/**
+ * Shop > Plans > "Post plan button" (staff): a message in #shop-today with the
+ * Plan my days button. Pin it in Slack so the button is always one tap away
+ * (the bot can't pin; it doesn't have the pins:write scope).
+ */
+export const postPlanButton = action({
+  args: {},
+  handler: async (ctx): Promise<null> => {
+    await ctx.runQuery(internal.shopPlans.requireStaff, {});
+    const channel = await ctx.runQuery(internal.shopPlans.shopTodayChannel, {});
+
+    if (!channel) {
+      throw new Error("Add the #shop-today channel ID first.");
+    }
+
+    const result = await slackApi("chat.postMessage", {
+      channel,
+      text: "Plan your shop days",
+      blocks: [
+        {
+          type: "section",
+          text: mrkdwn(
+            ":calendar: *Coming to shop?* Tap any time to say about when you'll get there. Tonight's plan posts here before shop opens.",
+          ),
+        },
+        {
+          type: "actions",
+          elements: [
+            { type: "button", action_id: ACTION_PLAN_OPEN, style: "primary", text: plain("Plan my days") },
+            { type: "button", action_id: "shop_plan_season_link", url: planPageUrl(), text: plain("Plan the season") },
+          ],
+        },
+      ],
+    });
+
+    if (!result.ok) {
+      throw new Error(`Slack said ${result.error ?? "no"}. Is the DolphinApps bot in that channel?`);
+    }
+
+    return null;
   },
 });

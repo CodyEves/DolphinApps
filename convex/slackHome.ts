@@ -14,6 +14,7 @@ import {
   slackLinkUrl,
 } from "./lib/slack";
 import { STAFF_ROLES, slackLinkForSlackUser } from "./lib/slackIdentity";
+import { formatShort } from "./lib/shopPlanTimes";
 import { CORRECTION_WINDOW_DAYS } from "./attendanceCorrections";
 import type { PlanData } from "./shopComms";
 import { dayLabel } from "./shopComms";
@@ -678,19 +679,20 @@ function needsYouBlocks(
   }
 
   if (plan?.isPlanner) {
-    const planned = plan.checkedIn.length > 0;
+    const openDays = [...plan.thisWeek.days, ...plan.nextWeek.days].filter((day) => plan.choices[day] === undefined);
     const needsSubsystem = plan.subsystems.length > 0 && !plan.mySubsystemId;
-    const hasDays = plan.thisWeek.days.length + plan.nextWeek.days.length > 0;
+    const needsDays = openDays.length > 0;
+    const daysText = `${openDays.length} shop day${openDays.length === 1 ? "" : "s"}`;
 
-    if ((!planned && hasDays) || needsSubsystem) {
+    if (needsDays || needsSubsystem) {
       items.push({
         type: "section",
         text: mrkdwn(
-          !planned && hasDays && needsSubsystem
-            ? ":calendar: *Plan your shop days and pick your subsystem.*"
+          needsDays && needsSubsystem
+            ? `:calendar: *Plan ${daysText} and pick your subsystem.*`
             : needsSubsystem
               ? ":jigsaw: *Pick your subsystem* so wrap-up reminders reach you."
-              : ":calendar: *Plan your shop days* so leads know who's coming.",
+              : `:calendar: *${daysText} not planned yet.* Say about when you'll get there, or Not coming.`,
         ),
         accessory: shopButton(ACTION_PLAN_OPEN, "Plan my days", true),
       });
@@ -704,13 +706,14 @@ function thisWeekBlocks(data: Extract<HomeData, { linked: true }>, plan: PlanDat
   const fields = [];
 
   if (plan) {
-    const coming = plan.checkedIn.filter((day) => plan.thisWeek.days.includes(day));
-    const next = plan.checkedIn.filter((day) => plan.nextWeek.days.includes(day));
-    fields.push(
-      mrkdwn(
-        `*Coming*\n${coming.length ? weekdays(coming) : "_Not planned_"}${next.length ? `\n_Next week: ${weekdays(next)}_` : ""}`,
-      ),
-    );
+    const withTimes = (days: string[]) =>
+      days
+        .filter((day) => typeof plan.choices[day] === "number")
+        .map((day) => `${weekdays([day])} ${formatShort(plan.choices[day] as number)}`)
+        .join(", ");
+    const coming = withTimes(plan.thisWeek.days);
+    const next = withTimes(plan.nextWeek.days);
+    fields.push(mrkdwn(`*Coming*\n${coming || "_Not planned_"}${next ? `\n_Next week: ${next}_` : ""}`));
   }
 
   fields.push(

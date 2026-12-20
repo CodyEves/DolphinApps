@@ -92,6 +92,7 @@ const managementNavItems: NavItem[] = [
 const shopNavItems: NavItem[] = [
   { href: "/shop", label: "Overview", icon: Clock },
   { href: "/shop/display", label: "Display", icon: Monitor },
+  { href: "/shop/my-plan", label: "My plan", icon: CalendarDays },
   { href: "/shop/records", label: "Records", icon: ClipboardList, managementOnly: true },
   { href: "/shop/review", label: "Review", icon: ShieldCheck, managementOnly: true },
   { href: "/shop/reports", label: "Reports", icon: Download, managementOnly: true },
