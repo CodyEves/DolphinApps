@@ -5,7 +5,7 @@ This folder sets up the Slack side of Dolphin Apps:
 - **Sign in with Slack** on apps.robotdolphins.org. It only works for existing Dolphin accounts and never creates new ones.
 - A **Home tab** in Slack. Students see shop status, sign in/out buttons, their hours, the weekly leaderboard, and their tool sign-offs and badges.
 - The existing **`/shop in CODE` / `/shop out CODE`** command, which works the same as before.
-- **`/battery`** for battery tracking, plus a Batteries section on the Home tab (see "Battery tracking" below).
+- **`/battery`** for battery tracking (see "Battery tracking" below).
 
 All Slack traffic goes to Convex HTTP actions. There is no extra server.
 
@@ -156,8 +156,6 @@ The existing review page on the website still works for anything older than 14 d
 | `/battery in` · `out` · `check` · `analyzer` | Opens that form directly |
 | `/battery comp 3` · `/battery p2` · `/battery sparky` | One battery: cycles, last Beak reading, last analyzer run, buttons |
 | add `9271` | Same thing for the 9271 fleet |
-
-The Home tab shows the 5199 fleet to everyone with the same four buttons.
 
 ### Setup
 

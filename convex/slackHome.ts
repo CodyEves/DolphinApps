@@ -15,8 +15,6 @@ import {
 } from "./lib/slack";
 import { STAFF_ROLES, slackLinkForSlackUser } from "./lib/slackIdentity";
 import { CORRECTION_WINDOW_DAYS } from "./attendanceCorrections";
-import type { BatterySummary } from "./batteries";
-import { batteryHomeBlocks } from "./batterySlack";
 import { shopHomeBlocks, type HomeQueue } from "./shopQueueSlack";
 import {
   displayNameFor,
@@ -416,7 +414,7 @@ function brandBanner(): Block[] {
     : [{ type: "header", text: plain("Dolphin Apps") }];
 }
 
-export function buildUnlinkedHomeView(connectUrl: string | undefined, batteries: BatterySummary[] = []) {
+export function buildUnlinkedHomeView(connectUrl: string | undefined) {
   const blocks: Block[] = [
     ...brandBanner(),
     {
@@ -455,17 +453,11 @@ export function buildUnlinkedHomeView(connectUrl: string | undefined, batteries:
     ],
   });
 
-  // Battery logging works for anyone in the workspace, linked or not.
-  if (batteries.length > 0) {
-    blocks.push({ type: "divider" }, ...batteryHomeBlocks(batteries));
-  }
-
   return { type: "home", blocks };
 }
 
 export function buildHomeView(
   data: Extract<HomeData, { linked: true }>,
-  batteries: BatterySummary[] = [],
   shopQueue: HomeQueue = null,
 ) {
   const blocks: Block[] = [];
@@ -693,11 +685,6 @@ export function buildHomeView(
     ),
   });
 
-  // --- Batteries -----------------------------------------------------------
-  if (batteries.length > 0) {
-    blocks.push({ type: "divider" }, ...batteryHomeBlocks(batteries));
-  }
-
   // --- Footer --------------------------------------------------------------
   const footerButtons: Block[] = [
     { type: "button", action_id: ACTION_HOME_REFRESH, text: plain("Refresh") },
@@ -860,15 +847,11 @@ export const publishHome = internalAction({
     const data: HomeData = await ctx.runQuery(internal.slackHome.homeData, {
       slackUserId: args.slackUserId,
     });
-    // Home tab battery section shows the 5199 fleet.
-    const batteries: BatterySummary[] = await ctx.runQuery(internal.batteries.slackList, {
-      program: "frc_5199",
-    });
     let view;
 
     if (data.linked) {
       const shopQueue: HomeQueue = await ctx.runQuery(internal.shop.homeQueue, { slackUserId: args.slackUserId });
-      view = buildHomeView(data, batteries, shopQueue);
+      view = buildHomeView(data, shopQueue);
     } else {
       let connectUrl: string | undefined;
 
@@ -892,7 +875,7 @@ export const publishHome = internalAction({
         console.error("Could not create Slack link token", error);
       }
 
-      view = buildUnlinkedHomeView(connectUrl, batteries);
+      view = buildUnlinkedHomeView(connectUrl);
     }
 
     const result = await slackApi("views.publish", { user_id: args.slackUserId, view });

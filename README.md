@@ -189,7 +189,7 @@ Viewing `/batteries` needs no sign-in. Logging needs one of:
 
 - a signed-in Dolphin Apps account,
 - the shared **pit PIN** plus a name (set `BATTERY_PIN` in Convex; phones remember it), or
-- Slack: anyone in the workspace can use `/battery` or the Home tab buttons.
+- Slack: anyone in the workspace can use `/battery`.
 
 **What counts as a cycle:** each robot use (logged in, then logged out) is one full
 charge/discharge cycle, and so is each analyzer run unless you uncheck it. Manual
