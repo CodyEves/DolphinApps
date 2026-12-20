@@ -15,6 +15,8 @@ import { handleShopCommsInteraction, type ShopCommsInteractionPayload } from "./
 import { SHOP_JOB_STEP, handleShopInteraction, handleShopWorkflowStep, type ShopInteractionPayload } from "./shopQueueSlack";
 import {
   ACTION_FIX_TIME,
+  ACTION_HOME_MORE,
+  ACTION_HOME_NAV,
   ACTION_HOME_REFRESH,
   ACTION_MISSED_SESSION,
   ACTION_SHOP_CLOSE,
@@ -88,8 +90,10 @@ export const slackEvents = httpAction(async (ctx, request) => {
 
   if (body.type === "event_callback" && body.event?.type === "app_home_opened") {
     if (body.event.tab === "home" && body.event.user) {
+      // Opening the tab always starts on the Home view.
       await ctx.scheduler.runAfter(0, internal.slackHome.publishHome, {
         slackUserId: body.event.user,
+        tab: "home",
       });
     }
   }
@@ -102,7 +106,7 @@ type InteractionPayload = {
   trigger_id?: string;
   user?: { id?: string };
   response_url?: string;
-  actions?: { action_id?: string; value?: string }[];
+  actions?: { action_id?: string; value?: string; selected_option?: { value?: string } }[];
   view?: {
     callback_id?: string;
     private_metadata?: string;
@@ -236,6 +240,23 @@ export const slackInteractions = httpAction(async (ctx, request) => {
       await ctx.scheduler.runAfter(0, internal.slackHome.publishHome, { slackUserId });
     } else if (actionId === ACTION_HOME_REFRESH) {
       await ctx.scheduler.runAfter(0, internal.slackHome.publishHome, { slackUserId });
+    } else if (actionId?.startsWith(`${ACTION_HOME_NAV}_`)) {
+      await ctx.scheduler.runAfter(0, internal.slackHome.publishHome, {
+        slackUserId,
+        tab: payload.actions?.[0]?.value ?? "home",
+      });
+    } else if (actionId === ACTION_HOME_MORE) {
+      const choice = payload.actions?.[0]?.selected_option?.value;
+
+      if (choice === "refresh") {
+        await ctx.scheduler.runAfter(0, internal.slackHome.publishHome, { slackUserId });
+      } else if (choice === "missed" && payload.trigger_id) {
+        const result = await slackApi("views.open", { trigger_id: payload.trigger_id, view: buildMissedSessionModal() });
+
+        if (!result.ok) {
+          console.error("views.open (missed session) failed", result.error);
+        }
+      }
     } else if (actionId === ACTION_FIX_TIME && payload.trigger_id) {
       let view;
 
