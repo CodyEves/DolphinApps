@@ -1,7 +1,8 @@
 // Shop plans and nightly subsystem wrap-ups.
 //
-//   - Weekly check-in: people tap the days they're coming to shop (Slack Home
-//     tab or a Sunday DM). Leads see who's coming; parents can plan meals.
+//   - Plans: people pick roughly when they'll arrive on each shop day (or "not
+//     coming"). Slack covers this week and next; the website (Shop > My plan)
+//     covers the rest of the season. Leads see who's coming; parents can plan meals.
 //   - Subsystem membership: each person picks their subsystem for the season.
 //   - Wrap-ups: one post per subsystem per shop night (Slack modal), posted to
 //     the team's nightly updates channel.
@@ -19,6 +20,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { programForProfile, teamNumberForProgram, type TeamNumber } from "./lib/programs";
+import { DEFAULT_SHOP_START, isValidArrival } from "./lib/shopPlanTimes";
+import { siteUrl } from "./lib/slack";
 import { slackLinkForSlackUser, STAFF_ROLES } from "./lib/slackIdentity";
 import { activeSeasonFor } from "./seasons";
 import {
@@ -38,9 +41,12 @@ const SETTINGS_KEY = "main";
 const AUTOMATION_WINDOW_MINUTES = 10;
 const MAX_TEXT = 1500;
 /** Roles that plan shop days and get wrap-up reminders. */
-const PLANNER_ROLES = new Set<Doc<"profiles">["role"]>(["student", "lead"]);
-const TEAMS: TeamNumber[] = ["5199", "9271"];
+export const PLANNER_ROLES = new Set<Doc<"profiles">["role"]>(["student", "lead"]);
+export const TEAMS: TeamNumber[] = ["5199", "9271"];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Post the #shop-today picture this many minutes before shop opens. */
+export const DEFAULT_SHOP_TODAY_LEAD = 30;
 
 export const DEFAULT_COMMS_SETTINGS = {
   remindersEnabled: false,
@@ -105,6 +111,22 @@ function range(fromKey: string, toKey: string) {
   return keys;
 }
 
+/** Which weekdays shop is scheduled, and when it opens on each. No schedule = every day, default start. */
+export async function shopWeekSchedule(ctx: Ctx) {
+  const schedule = await shopScheduleSettings(ctx);
+  const starts = new Map<number, number>();
+
+  for (const entry of schedule?.isEnabled ? schedule.schedule : []) {
+    if (entry.isActive) starts.set(entry.dayOfWeek, entry.startMinutes);
+  }
+
+  return {
+    hasSchedule: starts.size > 0,
+    isShopDay: (dayKey: string) => starts.size === 0 || starts.has(weekdayOf(dayKey)),
+    startFor: (dayKey: string) => starts.get(weekdayOf(dayKey)) ?? DEFAULT_SHOP_START,
+  };
+}
+
 /**
  * Days people can plan: the rest of this Mon–Sun week (from today) and all of
  * next week, limited to scheduled shop days when a schedule is set.
@@ -116,11 +138,7 @@ export async function planningWeeks(ctx: Ctx, now = Date.now()) {
   const thisWeekEnd = addDays(today, daysToSunday);
   const nextWeekStart = addDays(thisWeekEnd, 1);
   const nextWeekEnd = addDays(nextWeekStart, 6);
-  const schedule = await shopScheduleSettings(ctx);
-  const activeDays = new Set(
-    (schedule?.isEnabled ? schedule.schedule : []).filter((entry) => entry.isActive).map((entry) => entry.dayOfWeek),
-  );
-  const isShopDay = (key: string) => activeDays.size === 0 || activeDays.has(weekdayOf(key));
+  const { isShopDay } = await shopWeekSchedule(ctx);
 
   return {
     today,
@@ -146,11 +164,11 @@ export async function commsSettings(ctx: Ctx) {
     .first();
 }
 
-function teamForProfile(profile: Doc<"profiles">): TeamNumber {
+export function teamForProfile(profile: Doc<"profiles">): TeamNumber {
   return teamNumberForProgram(programForProfile(profile));
 }
 
-async function subsystemsFor(ctx: Ctx, seasonId: Id<"seasons">) {
+export async function subsystemsFor(ctx: Ctx, seasonId: Id<"seasons">) {
   const rows = await ctx.db
     .query("subsystems")
     .withIndex("by_seasonId_and_sortOrder", (q) => q.eq("seasonId", seasonId))
@@ -159,14 +177,14 @@ async function subsystemsFor(ctx: Ctx, seasonId: Id<"seasons">) {
   return rows.filter((row) => row.isEnabled);
 }
 
-async function membershipFor(ctx: Ctx, userId: Id<"users">, seasonId: Id<"seasons">) {
+export async function membershipFor(ctx: Ctx, userId: Id<"users">, seasonId: Id<"seasons">) {
   return await ctx.db
     .query("subsystemMembers")
     .withIndex("by_userId_and_seasonId", (q) => q.eq("userId", userId).eq("seasonId", seasonId))
     .first();
 }
 
-async function profileName(ctx: Ctx, profile: Doc<"profiles">) {
+export async function profileName(ctx: Ctx, profile: Doc<"profiles">) {
   return displayNameFor(profile, await ctx.db.get(profile.userId));
 }
 
@@ -179,7 +197,7 @@ async function nameForUser(ctx: Ctx, userId: Id<"users">) {
   return displayNameFor(profile, await ctx.db.get(userId));
 }
 
-async function checkInsForUser(ctx: Ctx, userId: Id<"users">, dayKeys: string[]) {
+export async function checkInsForUser(ctx: Ctx, userId: Id<"users">, dayKeys: string[]) {
   const rows: Doc<"shopCheckIns">[] = [];
 
   for (const dayKey of dayKeys) {
@@ -232,13 +250,61 @@ async function signedInOn(ctx: Ctx, dayKey: string) {
   return { userIds, hadSession: sessions.length > 0 };
 }
 
-async function plannedOn(ctx: Ctx, dayKey: string) {
+/** Plans for a day from people who said they're coming (not "not coming"). */
+export async function comingOn(ctx: Ctx, dayKey: string) {
   const rows = await ctx.db
     .query("shopCheckIns")
     .withIndex("by_dayKey", (q) => q.eq("dayKey", dayKey))
     .take(500);
 
-  return new Set(rows.map((row) => row.userId));
+  return rows.filter((row) => !row.notComing);
+}
+
+async function plannedOn(ctx: Ctx, dayKey: string) {
+  return new Set((await comingOn(ctx, dayKey)).map((row) => row.userId));
+}
+
+/** What someone picked for a day: minutes they'll arrive, "no" (not coming), or nothing yet. */
+export type DayChoice = number | "no";
+
+export function choiceFor(row: Doc<"shopCheckIns">, startMinutes: number): DayChoice {
+  return row.notComing ? "no" : (row.arrivalMinutes ?? startMinutes);
+}
+
+/** Sets (or clears, with null) one person's plan for one day. The caller checks the day is plannable. */
+export async function writeDayChoice(
+  ctx: MutationCtx,
+  profile: Doc<"profiles">,
+  dayKey: string,
+  startMinutes: number,
+  choice: DayChoice | null,
+) {
+  if (typeof choice === "number" && !isValidArrival(startMinutes, choice)) {
+    throw new Error("Pick an arrival time from the list.");
+  }
+
+  const existing = await ctx.db
+    .query("shopCheckIns")
+    .withIndex("by_userId_and_dayKey", (q) => q.eq("userId", profile.userId).eq("dayKey", dayKey))
+    .first();
+  const now = Date.now();
+
+  if (choice === null) {
+    if (existing) await ctx.db.delete(existing._id);
+    return;
+  }
+
+  const values = {
+    notComing: choice === "no" ? true : undefined,
+    arrivalMinutes: choice === "no" ? undefined : choice,
+    updatedAt: now,
+  };
+
+  if (existing) {
+    await ctx.db.patch(existing._id, values);
+  } else {
+    await ctx.db.insert("shopCheckIns", { userId: profile.userId, profileId: profile._id, dayKey, createdAt: now, ...values });
+  }
 }
 
 async function wrapupsOn(ctx: Ctx, dayKey: string) {
@@ -255,6 +321,18 @@ async function slackUserIdFor(ctx: Ctx, userId: Id<"users">) {
     .first();
 
   return link?.slackUserId;
+}
+
+export function planPageUrl() {
+  let base = "https://apps.robotdolphins.org";
+
+  try {
+    base = siteUrl();
+  } catch {
+    // SITE_URL missing: fall back to the production site.
+  }
+
+  return `${base.replace(/\/$/, "")}/shop/my-plan`;
 }
 
 async function linkedProfile(ctx: Ctx, slackUserId: string) {
@@ -291,7 +369,13 @@ export type PlanData = {
   mySubsystemName?: string;
   thisWeek: { label: string; days: string[] };
   nextWeek: { label: string; days: string[] };
+  /** Days (this week and next) they said they're coming. */
   checkedIn: string[];
+  /** What they picked per day, this week and next. Missing = not answered yet. */
+  choices: Record<string, DayChoice>;
+  /** When shop opens on each of those days (minutes after midnight). */
+  starts: Record<string, number>;
+  planUrl: string;
   tonight: {
     dayKey: string;
     isShopDay: boolean;
@@ -306,7 +390,11 @@ async function planDataFor(ctx: Ctx, profile: Doc<"profiles">): Promise<PlanData
   const membership = season ? await membershipFor(ctx, profile.userId, season._id) : null;
   const mine = membership ? subsystems.find((row) => row._id === membership.subsystemId) : undefined;
   const weeks = await planningWeeks(ctx);
-  const checkedIn = await checkInsForUser(ctx, profile.userId, [...weeks.thisWeek.days, ...weeks.nextWeek.days]);
+  const { startFor } = await shopWeekSchedule(ctx);
+  const planDays = [...weeks.thisWeek.days, ...weeks.nextWeek.days];
+  const rows = await checkInsForUser(ctx, profile.userId, planDays);
+  const starts = Object.fromEntries(planDays.map((day) => [day, startFor(day)]));
+  const choices = Object.fromEntries(rows.map((row) => [row.dayKey, choiceFor(row, starts[row.dayKey] ?? DEFAULT_SHOP_START)]));
   const tonightKey = await currentShopDayKey(ctx);
   const { hadSession } = await signedInOn(ctx, tonightKey);
   let myWrapup: PlanData["tonight"]["myWrapup"];
@@ -335,7 +423,10 @@ async function planDataFor(ctx: Ctx, profile: Doc<"profiles">): Promise<PlanData
     mySubsystemName: mine?.name,
     thisWeek: weeks.thisWeek,
     nextWeek: weeks.nextWeek,
-    checkedIn: checkedIn.map((row) => row.dayKey),
+    checkedIn: rows.filter((row) => !row.notComing).map((row) => row.dayKey),
+    choices,
+    starts,
+    planUrl: planPageUrl(),
     tonight: { dayKey: tonightKey, isShopDay: hadSession, myWrapup },
   };
 }
@@ -355,7 +446,7 @@ export const slackPlanData = internalQuery({
   },
 });
 
-async function setMembership(
+export async function setMembership(
   ctx: MutationCtx,
   profile: Doc<"profiles">,
   seasonId: Id<"seasons">,
@@ -387,37 +478,29 @@ async function setMembership(
   }
 }
 
-/** Saves the check-in modal. `shownDays` are the days the modal offered; only those change. */
+const dayChoiceValidator = v.union(v.number(), v.literal("no"), v.null());
+
+/**
+ * Saves the plan modal. `entries` covers every day the modal showed; null means
+ * the day was left blank. Days that have rolled out of the planning window are skipped.
+ */
 export const slackSavePlan = internalMutation({
   args: {
     slackUserId: v.string(),
-    shownDays: v.array(v.string()),
-    pickedDays: v.array(v.string()),
+    entries: v.array(v.object({ dayKey: v.string(), choice: dayChoiceValidator })),
     subsystemId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const profile = await linkedProfile(ctx, args.slackUserId);
     const weeks = await planningWeeks(ctx);
+    const { startFor } = await shopWeekSchedule(ctx);
     const allowed = new Set([...weeks.thisWeek.days, ...weeks.nextWeek.days]);
-    // Days that were offered and are still plannable (the week may have rolled over).
-    const shown = args.shownDays.filter((day) => allowed.has(day));
-    const picked = new Set(args.pickedDays.filter((day) => shown.includes(day)));
-    const existing = await checkInsForUser(ctx, profile.userId, shown);
-    const now = Date.now();
+    let coming = 0;
 
-    for (const row of existing) {
-      if (!picked.has(row.dayKey)) await ctx.db.delete(row._id);
-    }
-
-    for (const day of picked) {
-      if (!existing.some((row) => row.dayKey === day)) {
-        await ctx.db.insert("shopCheckIns", {
-          userId: profile.userId,
-          profileId: profile._id,
-          dayKey: day,
-          createdAt: now,
-        });
-      }
+    for (const entry of args.entries.slice(0, 20)) {
+      if (!allowed.has(entry.dayKey)) continue;
+      await writeDayChoice(ctx, profile, entry.dayKey, startFor(entry.dayKey), entry.choice);
+      if (typeof entry.choice === "number") coming += 1;
     }
 
     if (args.subsystemId !== undefined) {
@@ -434,7 +517,7 @@ export const slackSavePlan = internalMutation({
       }
     }
 
-    return { count: picked.size };
+    return { count: coming };
   },
 });
 
@@ -683,7 +766,7 @@ export const runCommsAutomation = internalMutation({
   handler: async (ctx) => {
     const settings = await commsSettings(ctx);
 
-    if (!settings) return { reminders: 0, prompts: 0 };
+    if (!settings) return { reminders: 0, prompts: 0, shopToday: false };
 
     const now = Date.now();
     const today = shopLocalDayKey(now);
@@ -723,7 +806,24 @@ export const runCommsAutomation = internalMutation({
       }
     }
 
-    return { reminders, prompts };
+    let shopToday = false;
+    const { isShopDay, startFor, hasSchedule } = await shopWeekSchedule(ctx);
+    const postAt = startFor(today) - (settings.shopTodayLeadMinutes ?? DEFAULT_SHOP_TODAY_LEAD);
+
+    if (
+      settings.shopTodayEnabled &&
+      settings.shopTodayChannel &&
+      hasSchedule &&
+      isShopDay(today) &&
+      inWindow(minutes, postAt) &&
+      settings.lastShopTodayKey !== today
+    ) {
+      await ctx.db.patch(settings._id, { lastShopTodayKey: today });
+      await ctx.scheduler.runAfter(0, internal.shopTodayImage.postShopToday, { dayKey: today });
+      shopToday = true;
+    }
+
+    return { reminders, prompts, shopToday };
   },
 });
 
@@ -740,7 +840,7 @@ export const previewReminders = internalQuery({
 // Web: Shop > Plans tab (mentors, instructors, admins, leads)
 // ---------------------------------------------------------------------------
 
-async function requireViewer(ctx: Ctx) {
+export async function requireViewer(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   const profile = userId
     ? await ctx.db
@@ -811,11 +911,19 @@ export const overview = query({
     };
     const sortPeople = <T extends { name: string }>(rows: T[]) => rows.sort((a, b) => a.name.localeCompare(b.name));
 
-    // Upcoming days: who planned to come.
+    // Upcoming days: who planned to come, and roughly when.
+    const { startFor } = await shopWeekSchedule(ctx);
     const upcoming = await Promise.all(
       [...weeks.thisWeek.days, ...weeks.nextWeek.days].map(async (dayKey) => {
-        const planned = [...(await plannedOn(ctx, dayKey))].map(personRow).filter((row) => row !== null);
-        return { dayKey, label: dayLabel(dayKey), people: sortPeople(planned) };
+        const startMinutes = startFor(dayKey);
+        const planned = (await comingOn(ctx, dayKey))
+          .map((row) => {
+            const person = personRow(row.userId);
+            return person ? { ...person, arrivalMinutes: row.arrivalMinutes ?? startMinutes } : null;
+          })
+          .filter((row) => row !== null)
+          .sort((a, b) => a.arrivalMinutes - b.arrivalMinutes || a.name.localeCompare(b.name));
+        return { dayKey, label: dayLabel(dayKey), startMinutes, people: planned };
       }),
     );
 
@@ -892,6 +1000,10 @@ export const overview = query({
           : {}),
         channel5199: settings?.channel5199 ?? "",
         channel9271: settings?.channel9271 ?? "",
+        planThroughDayKey: settings?.planThroughDayKey ?? "",
+        shopTodayChannel: settings?.shopTodayChannel ?? "",
+        shopTodayEnabled: settings?.shopTodayEnabled ?? false,
+        shopTodayLeadMinutes: settings?.shopTodayLeadMinutes ?? DEFAULT_SHOP_TODAY_LEAD,
       },
       upcoming,
       tonight: { dayKey: tonightKey, label: dayLabel(tonightKey), shopTonight, subsystems: tonight },
@@ -935,6 +1047,10 @@ export const updateSettings = mutation({
     checkInPromptEnabled: v.boolean(),
     checkInPromptDay: v.number(),
     checkInPromptMinutes: v.number(),
+    planThroughDayKey: v.string(),
+    shopTodayChannel: v.string(),
+    shopTodayEnabled: v.boolean(),
+    shopTodayLeadMinutes: v.number(),
   },
   handler: async (ctx, args) => {
     const viewer = await requireViewer(ctx);
@@ -950,6 +1066,22 @@ export const updateSettings = mutation({
       throw new Error("Pick a day for the weekly check-in message.");
     }
 
+    const planThrough = args.planThroughDayKey.trim();
+
+    if (planThrough && !/^\d{4}-\d{2}-\d{2}$/.test(planThrough)) {
+      throw new Error("Pick a date for the end of the season.");
+    }
+
+    if (!Number.isInteger(args.shopTodayLeadMinutes) || args.shopTodayLeadMinutes < 0 || args.shopTodayLeadMinutes > 180) {
+      throw new Error("Post the shop-today picture between 0 and 180 minutes before opening.");
+    }
+
+    const shopTodayChannel = checkChannel(args.shopTodayChannel);
+
+    if (args.shopTodayEnabled && !shopTodayChannel) {
+      throw new Error("Add the #shop-today channel ID before turning on the shop-today post.");
+    }
+
     const values = {
       channel5199: checkChannel(args.channel5199),
       channel9271: checkChannel(args.channel9271),
@@ -958,6 +1090,10 @@ export const updateSettings = mutation({
       checkInPromptEnabled: args.checkInPromptEnabled,
       checkInPromptDay: args.checkInPromptDay,
       checkInPromptMinutes: args.checkInPromptMinutes,
+      planThroughDayKey: planThrough || undefined,
+      shopTodayChannel,
+      shopTodayEnabled: args.shopTodayEnabled,
+      shopTodayLeadMinutes: args.shopTodayLeadMinutes,
       updatedBy: viewer.userId,
       updatedAt: Date.now(),
     };
