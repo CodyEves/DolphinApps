@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalAction, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import {
   escapeMrkdwn,
@@ -16,7 +16,8 @@ import {
 import { STAFF_ROLES, slackLinkForSlackUser } from "./lib/slackIdentity";
 import { CORRECTION_WINDOW_DAYS } from "./attendanceCorrections";
 import type { PlanData } from "./shopComms";
-import { shopPlanHomeBlocks } from "./shopCommsSlack";
+import { dayLabel } from "./shopComms";
+import { ACTION_PLAN_OPEN, ACTION_WRAPUP_OPEN } from "./shopCommsSlack";
 import { shopHomeBlocks, type HomeQueue } from "./shopQueueSlack";
 import {
   displayNameFor,
@@ -33,6 +34,8 @@ import {
 export const ACTION_SHOP_SIGN_IN = "shop_sign_in";
 export const ACTION_SHOP_SIGN_OUT = "shop_sign_out";
 export const ACTION_HOME_REFRESH = "home_refresh";
+export const ACTION_HOME_NAV = "home_nav";
+export const ACTION_HOME_MORE = "home_more";
 export const ACTION_OPEN_APPS = "open_apps";
 export const ACTION_CONNECT_ACCOUNT = "connect_account";
 export const SHOP_CODE_MODAL = "shop_code_modal";
@@ -458,164 +461,174 @@ export function buildUnlinkedHomeView(connectUrl: string | undefined) {
   return { type: "home", blocks };
 }
 
-export function buildHomeView(
-  data: Extract<HomeData, { linked: true }>,
-  shopQueue: HomeQueue = null,
-  shopPlan: PlanData | null = null,
-) {
-  const blocks: Block[] = [];
-  const subtitle = [data.programLabel, data.roleLabel].filter(Boolean).join(" · ");
+// ---------------------------------------------------------------------------
+// Home tab: a short "Home" view plus Hours / Shop queue / Qualifications /
+// Leaderboard views picked with the buttons along the top.
+// ---------------------------------------------------------------------------
 
-  blocks.push(
-    ...brandBanner(),
-    { type: "header", text: plain(`Hi, ${data.name}`) },
-    { type: "context", elements: [mrkdwn(escapeMrkdwn(subtitle))] },
-    { type: "divider" },
-  );
+export const HOME_TABS = ["home", "hours", "queue", "quals", "leaders"] as const;
+export type HomeTab = (typeof HOME_TABS)[number];
 
-  // --- Shop status + sign in/out ---------------------------------------
-  if (data.shop.isOpen) {
-    const lines = [`:large_green_circle: *Shop is open* (since ${slackTime(data.shop.openedAt!)})`];
+const TAB_LABELS: Record<HomeTab, string> = {
+  home: "Home",
+  hours: "Hours",
+  queue: "Shop queue",
+  quals: "Qualifications",
+  leaders: "Leaderboard",
+};
 
-    if (data.me.signedInAt) {
-      const elapsed = Math.max(0, Math.round((data.generatedAt - data.me.signedInAt) / 60000));
-      lines.push(`You're signed in since ${slackTime(data.me.signedInAt)} · ${duration(elapsed)} so far`);
-    } else {
-      lines.push("You're not signed in. Grab the code from a shop screen.");
-    }
+export function isHomeTab(value: string | undefined): value is HomeTab {
+  return HOME_TABS.includes(value as HomeTab);
+}
 
-    blocks.push(
-      { type: "section", text: mrkdwn(lines.join("\n")) },
+function weekdays(dayKeys: string[]) {
+  return dayKeys.map((day) => dayLabel(day).split(" ")[0]).join(", ");
+}
+
+function navBlock(tab: HomeTab, showQueue: boolean): Block {
+  const dashboardUrl = appsUrl("/dashboard");
+
+  return {
+    type: "actions",
+    block_id: "home_nav",
+    elements: [
+      ...HOME_TABS.filter((item) => item !== "queue" || showQueue).map((item) => ({
+        type: "button",
+        action_id: `${ACTION_HOME_NAV}_${item}`,
+        value: item,
+        text: plain(TAB_LABELS[item]),
+        ...(item === tab ? { style: "primary" } : {}),
+      })),
       {
-        type: "actions",
-        elements: [
-          data.me.signedInAt
-            ? {
-                type: "button",
-                action_id: ACTION_SHOP_SIGN_OUT,
-                text: plain("Sign out"),
-                value: "out",
-              }
-            : {
-                type: "button",
-                action_id: ACTION_SHOP_SIGN_IN,
-                style: "primary",
-                text: plain("Sign in to the shop"),
-                value: "in",
-              },
+        type: "overflow",
+        action_id: ACTION_HOME_MORE,
+        options: [
+          { text: plain("Refresh"), value: "refresh" },
+          { text: plain("I forgot to sign in"), value: "missed" },
+          ...(dashboardUrl ? [{ text: plain("Open Dolphin Apps"), value: "apps", url: dashboardUrl }] : []),
         ],
       },
-    );
+    ],
+  };
+}
+
+function shopButton(actionId: string, text: string, primary = false, value?: string): Block {
+  return {
+    type: "button",
+    action_id: actionId,
+    text: plain(text),
+    ...(primary ? { style: "primary" } : {}),
+    ...(value !== undefined ? { value } : {}),
+  };
+}
+
+function rightNowBlocks(data: Extract<HomeData, { linked: true }>, plan: PlanData | null): Block[] {
+  const blocks: Block[] = [];
+  const firstName = data.name.split(" ")[0] || data.name;
+  const hello = `*Hi, ${escapeMrkdwn(firstName)}.*`;
+
+  if (data.shop.isOpen && data.me.signedInAt) {
+    const elapsed = Math.max(0, Math.round((data.generatedAt - data.me.signedInAt) / 60000));
+    blocks.push({
+      type: "section",
+      text: mrkdwn(
+        `${hello} :large_green_circle: Shop is open and you're signed in\nSince ${slackTime(data.me.signedInAt)} · ${duration(elapsed)} so far`,
+      ),
+      accessory: shopButton(ACTION_SHOP_SIGN_OUT, "Sign out", false, "out"),
+    });
+  } else if (data.shop.isOpen) {
+    blocks.push({
+      type: "section",
+      text: mrkdwn(`${hello} :large_green_circle: Shop is open (since ${slackTime(data.shop.openedAt!)})\nYou're not signed in yet.`),
+      accessory: shopButton(ACTION_SHOP_SIGN_IN, "Sign in", true, "in"),
+    });
   } else {
     blocks.push({
       type: "section",
       text: mrkdwn(
         data.me.signedInAt
-          ? `:white_circle: *Shop is closed*, but you still have an open sign-in from ${slackTime(data.me.signedInAt)}.`
-          : ":white_circle: *Shop is closed.*",
+          ? `${hello} :white_circle: Shop is closed\nYou still have an open sign-in from ${slackTime(data.me.signedInAt)}. It will be flagged for review.`
+          : `${hello} :white_circle: Shop is closed.`,
       ),
     });
   }
 
-  // --- Mentor controls -----------------------------------------------------
-  if (data.staff === "trusted") {
-    blocks.push(
-      {
-        type: "context",
-        elements: [
-          mrkdwn(
-            data.shop.isOpen
-              ? `*Mentor:* ${data.shop.signedInCount ?? 0} signed in now · auto-closes ${slackTime(data.shop.autoClosesAt!)}`
-              : "*Mentor:* open the shop so students can sign in.",
-          ),
-        ],
-      },
-      {
-        type: "actions",
-        elements: [
-          data.shop.isOpen
-            ? {
-                type: "button",
-                action_id: ACTION_SHOP_CLOSE,
-                style: "danger",
-                text: plain("Close shop"),
-                confirm: {
-                  title: plain("Close the shop?"),
-                  text: mrkdwn(
-                    `${data.shop.signedInCount ?? 0} student(s) still signed in will be signed out and flagged for review.`,
-                  ),
-                  confirm: plain("Close shop"),
-                  deny: plain("Cancel"),
-                  style: "danger",
-                },
-              }
-            : {
-                type: "button",
-                action_id: ACTION_SHOP_OPEN,
-                style: "primary",
-                text: plain("Open shop"),
-              },
-        ],
-      },
-    );
-  } else if (data.staff === "untrusted") {
-    blocks.push({
-      type: "context",
-      elements: [
-        mrkdwn("*Mentor:* ask an admin to trust your Slack link to get Open/Close shop buttons here."),
-      ],
-    });
-  }
+  // Tonight's wrap-up (shop nights only).
+  if (plan?.tonight.isShopDay && plan.subsystems.length > 0) {
+    const name = plan.mySubsystemName ? escapeMrkdwn(plan.mySubsystemName) : "";
+    const wrapup = plan.tonight.myWrapup;
 
-  blocks.push({ type: "divider" });
-
-  // --- My hours ------------------------------------------------------------
-  blocks.push({
-    type: "section",
-    text: mrkdwn("*Your hours*"),
-    fields: [
-      mrkdwn(`*This week*\n${hours(data.me.weekMinutes)}`),
-      mrkdwn(`*This season (verified)*\n${hours(data.me.seasonVerifiedMinutes)}`),
-      mrkdwn(`*Shop days this season*\n${data.me.seasonShopDays}`),
-      mrkdwn(`*Events this season*\n${data.me.seasonEvents}`),
-    ],
-  });
-
-  blocks.push({ type: "divider" });
-
-  // --- Time sheet fixes ----------------------------------------------------
-  const timeSheetLines = ["*Time sheet*"];
-
-  if (data.me.needsReviewCount > 0) {
-    timeSheetLines.push(
-      `:warning: ${data.me.needsReviewCount} session${data.me.needsReviewCount === 1 ? " was" : "s were"} ` +
-        `auto-closed because you didn't sign out (${hours(data.me.seasonNeedsReviewMinutes)}). ` +
-        "They don't count until fixed.",
-    );
-  } else {
-    timeSheetLines.push("Forgot to sign in or out? Ask for a fix here and a mentor will approve it.");
-  }
-
-  blocks.push({ type: "section", text: mrkdwn(timeSheetLines.join("\n")) });
-
-  for (const item of data.fixable) {
     blocks.push({
       type: "section",
       text: mrkdwn(
-        `${slackDay(item.signInAt)} · signed in ${slackTime(item.signInAt)}` +
-          (item.autoClosedAt ? `, auto-closed ${slackTime(item.autoClosedAt)}` : ""),
+        !name
+          ? ":memo: *Tonight's wrap-ups*\nPost one for your subsystem before you leave."
+          : wrapup
+            ? `:white_check_mark: *${name} wrap-up posted* by ${escapeMrkdwn(wrapup.postedBy)}${wrapup.permalink ? ` · <${wrapup.permalink}|view>` : ""}`
+            : `:memo: *Tonight's ${name} wrap-up isn't posted yet*\nOne person from ${name} posts it before you leave.`,
       ),
-      accessory: {
-        type: "button",
-        action_id: ACTION_FIX_TIME,
-        text: plain("Fix time"),
-        value: item.attendanceSessionId,
-      },
+      accessory: shopButton(
+        ACTION_WRAPUP_OPEN,
+        wrapup ? "Add an update" : "Post wrap-up",
+        Boolean(name && !wrapup),
+        plan.mySubsystemId ?? "",
+      ),
     });
   }
 
-  if (data.pendingRequests.length > 0) {
+  // Mentor controls.
+  if (data.staff === "trusted") {
     blocks.push({
+      type: "section",
+      text: mrkdwn(
+        data.shop.isOpen
+          ? `*Mentor* · ${data.shop.signedInCount ?? 0} signed in · auto-closes ${slackTime(data.shop.autoClosesAt!)}`
+          : "*Mentor* · open the shop so students can sign in.",
+      ),
+      accessory: data.shop.isOpen
+        ? {
+            type: "button",
+            action_id: ACTION_SHOP_CLOSE,
+            style: "danger",
+            text: plain("Close shop"),
+            confirm: {
+              title: plain("Close the shop?"),
+              text: mrkdwn(
+                `${data.shop.signedInCount ?? 0} student(s) still signed in will be signed out and flagged for review.`,
+              ),
+              confirm: plain("Close shop"),
+              deny: plain("Cancel"),
+              style: "danger",
+            },
+          }
+        : shopButton(ACTION_SHOP_OPEN, "Open shop", true),
+    });
+  } else if (data.staff === "untrusted") {
+    blocks.push({
+      type: "context",
+      elements: [mrkdwn("*Mentor:* ask an admin to trust your Slack link to get Open/Close shop buttons here.")],
+    });
+  }
+
+  return blocks;
+}
+
+function fixBlocks(data: Extract<HomeData, { linked: true }>): Block[] {
+  return data.fixable.map((item) => ({
+    type: "section",
+    text: mrkdwn(
+      `${slackDay(item.signInAt)} · signed in ${slackTime(item.signInAt)}` +
+        (item.autoClosedAt ? `, auto-closed ${slackTime(item.autoClosedAt)}` : ""),
+    ),
+    accessory: shopButton(ACTION_FIX_TIME, "Fix time", false, item.attendanceSessionId),
+  }));
+}
+
+function pendingBlock(data: Extract<HomeData, { linked: true }>): Block[] {
+  if (data.pendingRequests.length === 0) return [];
+
+  return [
+    {
       type: "context",
       elements: [
         mrkdwn(
@@ -629,31 +642,146 @@ export function buildHomeView(
               .join(", "),
         ),
       ],
+    },
+  ];
+}
+
+/** Only things the person should act on. Empty when there's nothing. */
+function needsYouBlocks(
+  data: Extract<HomeData, { linked: true }>,
+  shopQueue: HomeQueue,
+  plan: PlanData | null,
+): Block[] {
+  const items: Block[] = [];
+
+  if (data.me.needsReviewCount > 0) {
+    items.push({
+      type: "section",
+      text: mrkdwn(
+        `:warning: *${data.me.needsReviewCount} sign-out${data.me.needsReviewCount === 1 ? "" : "s"} to fix.* ` +
+          `You didn't sign out, so ${hours(data.me.seasonNeedsReviewMinutes)} won't count until it's fixed.`,
+      ),
+    });
+    items.push(...fixBlocks(data));
+  }
+
+  items.push(...pendingBlock(data));
+
+  const claimed = shopQueue?.mine.length ?? 0;
+
+  if (claimed > 0) {
+    items.push({
+      type: "section",
+      text: mrkdwn(`:large_blue_circle: *You have ${claimed} shop job${claimed === 1 ? "" : "s"} claimed.*`),
+      accessory: shopButton(`${ACTION_HOME_NAV}_queue`, "Open queue", false, "queue"),
     });
   }
 
-  blocks.push({
-    type: "actions",
-    elements: [
-      {
-        type: "button",
-        action_id: ACTION_MISSED_SESSION,
-        text: plain("I forgot to sign in"),
-      },
-    ],
-  });
+  if (plan?.isPlanner) {
+    const planned = plan.checkedIn.length > 0;
+    const needsSubsystem = plan.subsystems.length > 0 && !plan.mySubsystemId;
+    const hasDays = plan.thisWeek.days.length + plan.nextWeek.days.length > 0;
 
-  blocks.push({ type: "divider" });
-
-  // --- Shop plans + tonight's wrap-up -------------------------------------
-  const planBlocks = shopPlanHomeBlocks(shopPlan);
-
-  if (planBlocks.length) {
-    blocks.push(...planBlocks, { type: "divider" });
+    if ((!planned && hasDays) || needsSubsystem) {
+      items.push({
+        type: "section",
+        text: mrkdwn(
+          !planned && hasDays && needsSubsystem
+            ? ":calendar: *Plan your shop days and pick your subsystem.*"
+            : needsSubsystem
+              ? ":jigsaw: *Pick your subsystem* so wrap-up reminders reach you."
+              : ":calendar: *Plan your shop days* so leads know who's coming.",
+        ),
+        accessory: shopButton(ACTION_PLAN_OPEN, "Plan my days", true),
+      });
+    }
   }
 
-  // --- Leaderboard -------------------------------------------------------
-  const leaderboardLines =
+  return items.length ? [{ type: "section", text: mrkdwn("*Needs you*") }, ...items] : [];
+}
+
+function thisWeekBlocks(data: Extract<HomeData, { linked: true }>, plan: PlanData | null): Block[] {
+  const fields = [];
+
+  if (plan) {
+    const coming = plan.checkedIn.filter((day) => plan.thisWeek.days.includes(day));
+    const next = plan.checkedIn.filter((day) => plan.nextWeek.days.includes(day));
+    fields.push(
+      mrkdwn(
+        `*Coming*\n${coming.length ? weekdays(coming) : "_Not planned_"}${next.length ? `\n_Next week: ${weekdays(next)}_` : ""}`,
+      ),
+    );
+  }
+
+  fields.push(
+    mrkdwn(`*Hours*\n${hours(data.me.weekMinutes)}`),
+    mrkdwn(`*Rank*\n${data.myRank ? `#${data.myRank} of ${data.rankedCount}` : "_No hours yet_"}`),
+    mrkdwn(`*Season*\n${hours(data.me.seasonVerifiedMinutes)} verified`),
+  );
+
+  if (plan?.mySubsystemName) {
+    fields.push(mrkdwn(`*Subsystem*\n${escapeMrkdwn(plan.mySubsystemName)}`));
+  }
+
+  return [
+    {
+      type: "section",
+      text: mrkdwn("*This week*"),
+      ...(plan ? { accessory: shopButton(ACTION_PLAN_OPEN, "Plan days") } : {}),
+    },
+    { type: "section", fields },
+  ];
+}
+
+function hoursTabBlocks(data: Extract<HomeData, { linked: true }>): Block[] {
+  return [
+    {
+      type: "section",
+      text: mrkdwn("*Your hours*"),
+      fields: [
+        mrkdwn(`*This week*\n${hours(data.me.weekMinutes)}`),
+        mrkdwn(`*This season (verified)*\n${hours(data.me.seasonVerifiedMinutes)}`),
+        mrkdwn(`*Shop days this season*\n${data.me.seasonShopDays}`),
+        mrkdwn(`*Events this season*\n${data.me.seasonEvents}`),
+      ],
+    },
+    { type: "divider" },
+    {
+      type: "section",
+      text: mrkdwn(
+        data.me.needsReviewCount > 0
+          ? `*Time sheet*\n:warning: ${data.me.needsReviewCount} session${data.me.needsReviewCount === 1 ? " was" : "s were"} auto-closed because you didn't sign out (${hours(data.me.seasonNeedsReviewMinutes)}). They don't count until fixed.`
+          : "*Time sheet*\nForgot to sign in or out? Ask for a fix and a mentor will approve it.",
+      ),
+      accessory: shopButton(ACTION_MISSED_SESSION, "I forgot to sign in"),
+    },
+    ...fixBlocks(data),
+    ...pendingBlock(data),
+  ];
+}
+
+function qualsTabBlocks(data: Extract<HomeData, { linked: true }>): Block[] {
+  const dashboardUrl = appsUrl("/dashboard");
+
+  return [
+    {
+      type: "section",
+      fields: [
+        mrkdwn(`*Tools*\n${data.quals.tools.length}`),
+        mrkdwn(`*Badges*\n${data.quals.badges.length}`),
+        mrkdwn(`*Lessons completed*\n${data.quals.lessonsCompleted}`),
+      ],
+    },
+    { type: "section", text: mrkdwn(`*Tools you're signed off on*\n${listOrNone(data.quals.tools, "No tool sign-offs yet")}`) },
+    { type: "section", text: mrkdwn(`*Badges*\n${listOrNone(data.quals.badges, "No badges yet")}`) },
+    ...(dashboardUrl
+      ? [{ type: "context", elements: [mrkdwn(`<${dashboardUrl}|See your training and sign-offs in Dolphin Apps>`)] }]
+      : []),
+  ];
+}
+
+function leadersTabBlocks(data: Extract<HomeData, { linked: true }>): Block[] {
+  const lines =
     data.leaderboard.length > 0
       ? data.leaderboard.map((row, index) => {
           const line = `${index + 1}. ${escapeMrkdwn(row.name)} · ${hours(row.minutes)}`;
@@ -661,63 +789,49 @@ export function buildHomeView(
         })
       : ["_No shop hours logged yet this week._"];
 
-  blocks.push({
-    type: "section",
-    text: mrkdwn(`*This week's leaderboard*\n${leaderboardLines.join("\n")}`),
-  });
-
-  if (data.myRank && data.myRank > LEADERBOARD_SIZE) {
-    blocks.push({
-      type: "context",
-      elements: [mrkdwn(`You're #${data.myRank} of ${data.rankedCount} this week.`)],
-    });
-  }
-
-  blocks.push({ type: "divider" });
-
-  // --- Shop queue ----------------------------------------------------------
-  const shopBlocks = shopHomeBlocks(shopQueue);
-
-  if (shopBlocks.length) {
-    blocks.push(...shopBlocks, { type: "divider" });
-  }
-
-  // --- Qualifications --------------------------------------------------
-  blocks.push({
-    type: "section",
-    text: mrkdwn(
-      [
-        "*Qualifications*",
-        `*Tools:* ${listOrNone(data.quals.tools, "No tool sign-offs yet")}`,
-        `*Badges:* ${listOrNone(data.quals.badges, "No badges yet")}`,
-        `*Lessons completed:* ${data.quals.lessonsCompleted}`,
-      ].join("\n"),
-    ),
-  });
-
-  // --- Footer --------------------------------------------------------------
-  const footerButtons: Block[] = [
-    { type: "button", action_id: ACTION_HOME_REFRESH, text: plain("Refresh") },
+  return [
+    { type: "section", text: mrkdwn(`*This week's leaderboard*\n${lines.join("\n")}`) },
+    ...(data.myRank && data.myRank > LEADERBOARD_SIZE
+      ? [{ type: "context", elements: [mrkdwn(`You're #${data.myRank} of ${data.rankedCount} this week.`)] }]
+      : []),
   ];
-  const dashboardUrl = appsUrl("/dashboard");
+}
 
-  if (dashboardUrl) {
-    footerButtons.unshift({
-      type: "button",
-      action_id: ACTION_OPEN_APPS,
-      text: plain("Open Dolphin Apps"),
-      url: dashboardUrl,
-    });
+export function buildHomeView(
+  data: Extract<HomeData, { linked: true }>,
+  shopQueue: HomeQueue = null,
+  shopPlan: PlanData | null = null,
+  tab: HomeTab = "home",
+) {
+  const current: HomeTab = tab === "queue" && !shopQueue ? "home" : tab;
+  const blocks: Block[] = [];
+
+  if (current === "home") {
+    blocks.push(...brandBanner());
   }
 
-  blocks.push(
-    { type: "divider" },
-    { type: "actions", elements: footerButtons },
-    {
-      type: "context",
-      elements: [mrkdwn(`Updated ${slackTime(data.generatedAt)}`)],
-    },
-  );
+  blocks.push(navBlock(current, Boolean(shopQueue)), { type: "divider" });
+
+  if (current === "home") {
+    blocks.push(...rightNowBlocks(data, shopPlan));
+    const needs = needsYouBlocks(data, shopQueue, shopPlan);
+
+    if (needs.length) {
+      blocks.push({ type: "divider" }, ...needs);
+    }
+
+    blocks.push({ type: "divider" }, ...thisWeekBlocks(data, shopPlan));
+  } else if (current === "hours") {
+    blocks.push(...hoursTabBlocks(data));
+  } else if (current === "queue") {
+    blocks.push(...shopHomeBlocks(shopQueue));
+  } else if (current === "quals") {
+    blocks.push(...qualsTabBlocks(data));
+  } else {
+    blocks.push(...leadersTabBlocks(data));
+  }
+
+  blocks.push({ type: "context", elements: [mrkdwn(`Updated ${slackTime(data.generatedAt)}`)] });
 
   return { type: "home", blocks };
 }
@@ -846,9 +960,40 @@ export function buildMessageModal(title: string, text: string) {
 // Publishing
 // ---------------------------------------------------------------------------
 
-/** Rebuilds and publishes one person's Home tab. Safe to call often. */
-export const publishHome = internalAction({
+export const homeTabFor = internalQuery({
   args: { slackUserId: v.string() },
+  handler: async (ctx, args) => {
+    const row = await ctx.db
+      .query("slackHomeTabs")
+      .withIndex("by_slack_user", (q) => q.eq("slackUserId", args.slackUserId))
+      .first();
+
+    return row?.tab ?? "home";
+  },
+});
+
+export const setHomeTab = internalMutation({
+  args: { slackUserId: v.string(), tab: v.string() },
+  handler: async (ctx, args) => {
+    const row = await ctx.db
+      .query("slackHomeTabs")
+      .withIndex("by_slack_user", (q) => q.eq("slackUserId", args.slackUserId))
+      .first();
+
+    if (row) {
+      if (row.tab !== args.tab) await ctx.db.patch(row._id, { tab: args.tab, updatedAt: Date.now() });
+    } else {
+      await ctx.db.insert("slackHomeTabs", { slackUserId: args.slackUserId, tab: args.tab, updatedAt: Date.now() });
+    }
+  },
+});
+
+/**
+ * Rebuilds and publishes one person's Home tab. Safe to call often. Pass `tab`
+ * to switch views (it's remembered); without it, the last view is kept.
+ */
+export const publishHome = internalAction({
+  args: { slackUserId: v.string(), tab: v.optional(v.string()) },
   handler: async (ctx, args) => {
     if (!process.env.SLACK_BOT_TOKEN) {
       return { published: false, reason: "SLACK_BOT_TOKEN not set" };
@@ -864,7 +1009,14 @@ export const publishHome = internalAction({
       const shopPlan: PlanData | null = await ctx.runQuery(internal.shopComms.slackPlanData, {
         slackUserId: args.slackUserId,
       });
-      view = buildHomeView(data, shopQueue, shopPlan);
+      let tab: string = args.tab ?? (await ctx.runQuery(internal.slackHome.homeTabFor, { slackUserId: args.slackUserId }));
+
+      if (!isHomeTab(tab)) tab = "home";
+      if (args.tab !== undefined) {
+        await ctx.runMutation(internal.slackHome.setHomeTab, { slackUserId: args.slackUserId, tab });
+      }
+
+      view = buildHomeView(data, shopQueue, shopPlan, isHomeTab(tab) ? tab : "home");
     } else {
       let connectUrl: string | undefined;
 

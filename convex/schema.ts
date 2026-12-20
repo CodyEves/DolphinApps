@@ -1019,6 +1019,13 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_key", ["key"]),
 
+  // Which Home tab view (Home, Hours, Shop queue...) each Slack user last picked.
+  slackHomeTabs: defineTable({
+    slackUserId: v.string(),
+    tab: v.string(),
+    updatedAt: v.number(),
+  }).index("by_slack_user", ["slackUserId"]),
+
   slackLinkTokens: defineTable({
     tokenHash: v.string(),
     slackUserId: v.string(),
