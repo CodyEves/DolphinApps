@@ -13,9 +13,16 @@ import {
   Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import {
+  BraunGrille,
+  HardwareFader,
+  ModuleIconLens,
+  OledDisplay,
+  StatusLamp,
+  StepLedStrip,
+} from "@/components/hardware-ui";
 import { TeamPlate, TeamSwitcher } from "@/components/team-plate";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,9 +34,12 @@ import { useEffectiveRole } from "@/providers/role-preview-provider";
 import { api } from "@convex/_generated/api";
 
 type AppTile = {
+  code: string;
   title: string;
   href: string;
   icon: LucideIcon;
+  accent: "neutral" | "blue" | "red" | "green" | "amber";
+  ledState: "off" | "green" | "red" | "amber" | "blue";
   description: string;
 };
 
@@ -49,7 +59,15 @@ function firstName(profile: { firstName?: string; displayName?: string } | null 
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
+const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+const cellStyles = {
+  ready: "bg-[#22c55e]",
+  in_robot: "bg-[#3b82f6]",
+  needs_charge: "bg-[#f59e0b]",
+  unknown: "bg-white/20",
+  retired: "bg-white/15",
+} as const;
 
 export function HomePage() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -75,396 +93,465 @@ export function HomePage() {
   const feed = useQuery(api.notifications.listMine, isAuthenticated ? {} : "skip");
   const batteries = useQuery(api.batteries.list, { program: selectedProgram });
 
-  const apps: AppTile[] = [
-    {
-      title: activeProgramMeta.trainingTitle,
-      href: "/dashboard",
-      icon: GraduationCap,
-      description: "Skills and badges",
-    },
-    { title: "Shop Attendance", href: "/shop", icon: Clock, description: "Sign in, see hours" },
-    { title: "Shop Tools", href: "/tools", icon: Wrench, description: "SOPs and sign-offs" },
-    { title: activeProgramMeta.partsTitle, href: "/parts", icon: Package, description: "BOMs and orders" },
-    { title: "Batteries", href: "/batteries", icon: BatteryCharging, description: "Charge and health" },
-    { title: "SOP Book", href: "/SOP", icon: BookOpenCheck, description: "How the team runs" },
-    ...(hasManagementAccess
-      ? [
-          { title: "Interviews", href: "/interviews", icon: CalendarDays, description: "Tryout schedule" },
-          { title: "Management", href: "/management", icon: Settings, description: "People and reviews" },
-        ]
-      : []),
-  ];
-
   const name = firstName(profile);
   const signedOut = !isLoading && !isAuthenticated;
   const teamNumber = activeProgramMeta.teamNumber;
 
-  return (
-    <div>
-      <section className="starfield bg-app-bar text-white">
-        <div className="mx-auto flex max-w-[75rem] flex-col gap-6 px-4 pt-6 pb-24 sm:flex-row sm:items-center sm:gap-8 sm:px-6 sm:pt-10 sm:pb-28">
-          {canSwitchPrograms && availablePrograms.length > 1 ? (
-            <TeamSwitcher
-              size="lg"
-              tone="onBrand"
-              options={availablePrograms.map((program) => ({ value: program, teamNumber: programMeta[program].teamNumber }))}
-              value={selectedProgram}
-              onChange={selectProgram}
-            />
-          ) : signedOut ? (
-            <div className="flex items-center gap-2" aria-hidden>
-              <TeamPlate number="5199" size="lg" tone="onBrand" />
-              <TeamPlate number="9271" size="lg" tone="onBrand" />
-            </div>
-          ) : (
-            <TeamPlate number={teamNumber} size="lg" tone="onBrand" className="self-start sm:self-auto" />
-          )}
-
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <h1 className="text-[1.875rem] leading-[1.15] font-semibold text-white sm:text-[2.5rem]">
-              {signedOut ? "Robot Dolphins team apps" : name ? `${greeting()}, ${name}` : greeting()}
-            </h1>
-            <p className="text-[15px] text-white/75 sm:text-base">
-              {signedOut
-                ? "Skills, shop hours, parts, and batteries for teams 5199 and 9271."
-                : dateFormat.format(new Date())}
-            </p>
-          </div>
-
-          {signedOut && (
-            <Button asChild variant="cta" size="lg" className="self-start sm:self-auto">
-              <Link to="/auth">
-                <LogIn />
-                Sign in
-              </Link>
-            </Button>
-          )}
-        </div>
-      </section>
-
-      <div className="mx-auto -mt-16 max-w-[75rem] space-y-10 px-4 pb-14 sm:px-6 sm:space-y-12">
-        <section aria-labelledby="now-heading">
-          <h2 id="now-heading" className="sr-only">
-            Right now
-          </h2>
-          <div
-            className={cn(
-              "grid overflow-hidden rounded-xl border bg-card shadow-pop",
-              signedOut ? "grid-cols-1" : "divide-y md:grid-cols-3 md:divide-x md:divide-y-0",
-            )}
-          >
-            {!signedOut && (
-              <ShopStatus
-                shop={shop}
-                myAttendance={myAttendance}
-                canCheckIn={effectiveRole !== "kiosk" && isActive}
-              />
-            )}
-            <BatteryStatus batteries={batteries} teamNumber={teamNumber} />
-            {!signedOut && <WaitingOnYou feed={feed} />}
-          </div>
-        </section>
-
-        {!signedOut && <LearningFeature learning={learning} />}
-
-        <section aria-labelledby="apps-heading" className="space-y-4">
-          <h2 id="apps-heading" className="text-xl">
-            Apps
-          </h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {apps.map((app) => (
-              <li key={app.href}>
-                <Link
-                  to={app.href}
-                  className="group flex h-full flex-col gap-4 rounded-lg border bg-card p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-pop focus-visible:ring-[3px] focus-visible:ring-ring/45 sm:p-5"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-[11px] bg-primary text-primary-foreground shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)]">
-                    <app.icon className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-heading text-[15px] leading-5 font-semibold">{app.title}</span>
-                    <span className="mt-1 block text-sm leading-5 text-muted-foreground">{app.description}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-/* Right now: three short status readouts in one panel                       */
-/* ------------------------------------------------------------------------ */
-
-function StatusCell({
-  title,
-  children,
-  action,
-}: {
-  title: string;
-  children: ReactNode;
-  action?: { label: string; href: string };
-}) {
-  return (
-    <div className="flex min-h-36 flex-col gap-3 p-5">
-      <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-      <div className="flex-1 space-y-1">{children}</div>
-      {action && (
-        <Link
-          to={action.href}
-          className="inline-flex items-center gap-1.5 self-start rounded-sm text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
-          {action.label}
-          <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function CellSkeleton() {
-  return (
-    <div className="space-y-2" aria-hidden>
-      <Skeleton className="h-6 w-32" />
-      <Skeleton className="h-4 w-44" />
-    </div>
-  );
-}
-
-type ShopData = ReturnType<typeof useQuery<typeof api.shopAttendance.currentShopSession>>;
-type MyAttendanceData = ReturnType<typeof useQuery<typeof api.shopAttendance.myCurrentAttendance>>;
-
-function ShopStatus({
-  shop,
-  myAttendance,
-  canCheckIn,
-}: {
-  shop: ShopData;
-  myAttendance: MyAttendanceData;
-  canCheckIn: boolean;
-}) {
-  if (shop === undefined) {
-    return (
-      <StatusCell title="Shop">
-        <CellSkeleton />
-      </StatusCell>
-    );
-  }
-
-  const isOpen = Boolean(shop.session);
-  const signedIn = Boolean(myAttendance);
-
-  const action = !canCheckIn
-    ? { label: "Open attendance", href: "/shop" }
-    : !isOpen
-      ? { label: "See your hours", href: "/shop?tab=checkin" }
-      : signedIn
-        ? { label: "Sign out", href: "/shop?tab=checkin" }
-        : { label: "Sign in to the shop", href: "/shop?tab=checkin" };
-
-  return (
-    <StatusCell title="Shop" action={action}>
-      <p className="flex items-center gap-2 font-heading text-xl font-semibold">
-        <span
-          aria-hidden
-          className={cn(
-            "size-2.5 shrink-0 rounded-full",
-            isOpen ? "bg-success shadow-[0_0_0_3px_color-mix(in_srgb,var(--success)_22%,transparent)]" : "bg-muted-foreground/50",
-          )}
-        />
-        {isOpen ? "Open" : "Closed"}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {!isOpen
-          ? "No shop session is running."
-          : signedIn && myAttendance
-            ? `You signed in at ${timeFormat.format(myAttendance.signInAt)}. ${shop.openCount} here now.`
-            : `${shop.openCount} ${shop.openCount === 1 ? "person is" : "people are"} signed in.`}
-      </p>
-    </StatusCell>
-  );
-}
-
-type BatteryData = ReturnType<typeof useQuery<typeof api.batteries.list>>;
-
-const cellStyles = {
-  ready: "bg-success",
-  in_robot: "bg-primary",
-  needs_charge: "bg-warning/70",
-  unknown: "bg-muted-foreground/30",
-  retired: "bg-muted-foreground/30",
-} as const;
-
-function BatteryStatus({ batteries, teamNumber }: { batteries: BatteryData; teamNumber: string }) {
-  const title = `Team ${teamNumber} batteries`;
-
-  if (batteries === undefined) {
-    return (
-      <StatusCell title={title}>
-        <CellSkeleton />
-      </StatusCell>
-    );
-  }
-
-  const active = batteries.filter((battery) => !battery.retired);
-
-  if (active.length === 0) {
-    return (
-      <StatusCell title={title} action={{ label: "Set up batteries", href: "/batteries" }}>
-        <p className="text-sm text-muted-foreground">No batteries are set up for this team yet.</p>
-      </StatusCell>
-    );
-  }
-
-  const ready = active.filter((battery) => battery.state === "ready").length;
-  const inRobot = active.filter((battery) => battery.state === "in_robot").length;
-  const needsCharge = active.filter((battery) => battery.state === "needs_charge").length;
-  const noReading = active.filter((battery) => battery.state === "unknown").length;
-  const detail = [
-    inRobot > 0 ? `${inRobot} in the robot` : null,
-    needsCharge > 0 ? `${needsCharge} ${needsCharge === 1 ? "needs" : "need"} a charge` : null,
-    noReading > 0 ? `${noReading} ${noReading === 1 ? "has" : "have"} no Beak reading yet` : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  return (
-    <StatusCell title={title} action={{ label: "Open batteries", href: "/batteries" }}>
-      <p className="font-heading text-xl font-semibold tabular-nums">
-        {ready} of {active.length} charged
-      </p>
-      <ul className="flex h-7 items-end gap-1 pt-1" aria-label="Battery charge states">
-        {active.slice(0, 24).map((battery, index) => (
-          <li
-            key={battery._id}
-            title={`${battery.displayName}: ${battery.state.replace("_", " ")}`}
-            className="relative h-6 w-2.5 overflow-hidden rounded-[3px] bg-muted"
-          >
-            <span
-              className={cn("absolute inset-0 origin-bottom animate-cell", cellStyles[battery.state])}
-              style={{ animationDelay: `${index * 35}ms` }}
-            />
-            <span className="sr-only">
-              {battery.displayName}: {battery.state.replace("_", " ")}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {detail && <p className="text-sm text-muted-foreground">{detail}.</p>}
-    </StatusCell>
-  );
-}
-
-type FeedData = ReturnType<typeof useQuery<typeof api.notifications.listMine>>;
-
-function WaitingOnYou({ feed }: { feed: FeedData }) {
-  if (feed === undefined) {
-    return (
-      <StatusCell title="Waiting on you">
-        <CellSkeleton />
-      </StatusCell>
-    );
-  }
-
-  const items = feed.notifications;
-
-  if (items.length === 0) {
-    return (
-      <StatusCell title="Waiting on you">
-        <p className="font-heading text-xl font-semibold">All caught up</p>
-        <p className="text-sm text-muted-foreground">Reviews and feedback for you will show up here.</p>
-      </StatusCell>
-    );
-  }
-
-  return (
-    <StatusCell
-      title="Waiting on you"
-      action={feed.canReview ? { label: "Open review queue", href: "/management/reviews" } : undefined}
-    >
-      <p className="font-heading text-xl font-semibold tabular-nums">
-        {feed.unreadCount > 100 ? "100+" : feed.unreadCount} {feed.unreadCount === 1 ? "item" : "items"}
-      </p>
-      <ul className="space-y-0.5">
-        {items.slice(0, 2).map((item) => (
-          <li key={item.id} className="truncate text-sm">
-            <Link to={item.href} className="rounded-sm text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
-              {item.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </StatusCell>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-/* Next skill                                                                */
-/* ------------------------------------------------------------------------ */
-
-type LearningData = ReturnType<typeof useQuery<typeof api.learning.myLearning>>;
-
-function LearningFeature({ learning }: { learning: LearningData }) {
-  if (learning === undefined) {
-    return (
-      <section className="space-y-5 rounded-xl border bg-card p-6 sm:p-8" aria-busy>
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-9 w-3/4" />
-        <Skeleton className="h-2 w-full" />
-      </section>
-    );
-  }
+  const isShopOpen = Boolean(shop?.session);
+  const isSignedInShop = Boolean(myAttendance);
+  const activeBatteries = batteries?.filter((battery) => !battery.retired) ?? [];
+  const readyBatteries = activeBatteries.filter((battery) => battery.state === "ready").length;
+  const unreadCount = feed?.unreadCount ?? 0;
 
   const paths = learning?.paths ?? [];
-  const focus = paths.find((path) => path._id === learning?.focusPathId) ?? paths[0];
-  const next =
-    focus?.skills.find((skill) => skill.status === "needs_work") ??
-    focus?.skills.find((skill) => skill.status === null);
-  const done = focus?.skills.filter((skill) => skill.status === "completed").length ?? 0;
-  const total = focus?.skills.length ?? 0;
-  const percent = total ? Math.round((done / total) * 100) : 0;
+  const focusPath = paths.find((path) => path._id === learning?.focusPathId) ?? paths[0];
+  const nextSkill =
+    focusPath?.skills.find((skill) => skill.status === "needs_work") ??
+    focusPath?.skills.find((skill) => skill.status === null);
+  const skillsDone = focusPath?.skills.filter((skill) => skill.status === "completed").length ?? 0;
+  const skillsTotal = focusPath?.skills.length ?? 0;
+  const skillsPercent = skillsTotal ? Math.round((skillsDone / skillsTotal) * 100) : 0;
+
+  const canCheckIn = effectiveRole !== "kiosk" && isActive;
+  const shopAction = !canCheckIn
+    ? { label: "Open attendance", href: "/shop" }
+    : !isShopOpen
+      ? { label: "See hours", href: "/shop?tab=checkin" }
+      : isSignedInShop
+        ? { label: "Sign out", href: "/shop?tab=checkin" }
+        : { label: "Sign in to shop", href: "/shop?tab=checkin" };
+
+  const apps: AppTile[] = [
+    {
+      code: "01",
+      title: activeProgramMeta.trainingTitle,
+      href: "/dashboard",
+      icon: GraduationCap,
+      accent: "blue",
+      ledState: nextSkill ? "blue" : "off",
+      description: "Skills, interactive labs, and badges",
+    },
+    {
+      code: "02",
+      title: "Shop Attendance",
+      href: "/shop",
+      icon: Clock,
+      accent: "neutral",
+      ledState: isShopOpen ? "green" : "off",
+      description: "Check in, live roster, and hours",
+    },
+    {
+      code: "03",
+      title: "Shop Tools",
+      href: "/tools",
+      icon: Wrench,
+      accent: "red",
+      ledState: "red",
+      description: "Machine SOPs and badge interlocks",
+    },
+    {
+      code: "04",
+      title: activeProgramMeta.partsTitle,
+      href: "/parts",
+      icon: Package,
+      accent: "neutral",
+      ledState: "off",
+      description: "BOMs, shop queue, and orders",
+    },
+    {
+      code: "05",
+      title: "Batteries",
+      href: "/batteries",
+      icon: BatteryCharging,
+      accent: "green",
+      ledState: readyBatteries > 0 ? "green" : "off",
+      description: "12V Beak health and match cycles",
+    },
+    {
+      code: "06",
+      title: "SOP Book",
+      href: "/SOP",
+      icon: BookOpenCheck,
+      accent: "neutral",
+      ledState: "off",
+      description: "Operating handbook by subteam",
+    },
+    ...(hasManagementAccess
+      ? [
+          {
+            code: "07",
+            title: "Interviews",
+            href: "/interviews",
+            icon: CalendarDays,
+            accent: "amber" as const,
+            ledState: "amber" as const,
+            description: "Tryout board and mentor slots",
+          },
+          {
+            code: "08",
+            title: "Management",
+            href: "/management",
+            icon: Settings,
+            accent: "neutral" as const,
+            ledState: unreadCount > 0 ? ("red" as const) : ("off" as const),
+            description: "People, reviews, and badge admin",
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <section aria-labelledby="learning-heading" className="rounded-xl border bg-card">
-      <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 max-w-2xl space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">
-            {next ? "Your next skill" : "Learning"}
-            {focus ? ` in ${focus.title}` : ""}
-          </p>
-          <h2 id="learning-heading" className="text-2xl leading-tight font-semibold sm:text-[1.75rem]">
-            {next ? next.title : total === 0 ? "No skills are published yet" : "You've finished this path"}
-          </h2>
-          {next?.stage && <p className="text-sm text-muted-foreground">Part of {next.stage}</p>}
-        </div>
-        <Button asChild variant="cta" size="lg" className="self-start lg:self-auto">
-          <Link to={next ? `/training/skills/${next._id}` : "/training"}>
-            {next ? "Continue" : "Open Learning"}
-            <ArrowRight />
-          </Link>
-        </Button>
-      </div>
+    <div className="mx-auto max-w-[75rem] px-4 py-6 sm:px-6 sm:py-9">
+      {/* Main OP-XY Obsidian / Braun Atelier Hardware Console */}
+      <div className="chassis-panel overflow-hidden rounded-[20px]">
+        {/* Top Machined Bezel Strip */}
+        <div className="chassis-seam flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            {canSwitchPrograms && availablePrograms.length > 1 ? (
+              <TeamSwitcher
+                size="md"
+                options={availablePrograms.map((program) => ({
+                  value: program,
+                  teamNumber: programMeta[program].teamNumber,
+                }))}
+                value={selectedProgram}
+                onChange={selectProgram}
+              />
+            ) : signedOut ? (
+              <div className="flex items-center gap-1.5" aria-hidden>
+                <TeamPlate number="5199" size="md" />
+                <TeamPlate number="9271" size="md" muted />
+              </div>
+            ) : (
+              <TeamPlate number={teamNumber} size="md" />
+            )}
 
-      {total > 0 && (
-        <div className="flex items-center gap-4 border-t px-6 py-4 sm:px-8">
-          <div
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={done}
-            aria-label={`${done} of ${total} skills done`}
-          >
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${percent}%` }} />
+            <div className="flex items-center gap-2 font-mono text-xs tracking-[0.06em] text-muted-foreground uppercase">
+              <span className="font-semibold text-foreground">Dolphin Apps</span>
+              <span aria-hidden>/</span>
+              <span>OPS CONSOLE</span>
+            </div>
           </div>
-          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-            {done} of {total} done
-          </span>
+
+          <div className="flex items-center gap-4">
+            <BraunGrille className="hidden h-6 w-28 rounded-[4px] md:block" />
+            <div className="milled-recess flex items-center gap-2 rounded-full px-3 py-1">
+              <StatusLamp state={isShopOpen ? "green" : "off"} size="xs" />
+              <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-foreground/85 uppercase">
+                {signedOut ? `FRC ${teamNumber}` : isShopOpen ? "Shop Open" : "Shop Standby"}
+              </span>
+            </div>
+          </div>
         </div>
-      )}
-    </section>
+
+        {/* Console Instrument Deck */}
+        <div className="space-y-6 p-5 sm:p-7">
+          <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+            {/* Left: Recessed Obsidian Glass OLED Telemetry Screen */}
+            <OledDisplay className="p-5 sm:p-6">
+              <div className="flex flex-col justify-between gap-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <p className="font-mono text-[11px] tracking-[0.08em] text-white/45 uppercase">
+                      {signedOut ? "FRC 5199 · 9271 OPERATIONS" : dateFormat.format(new Date())}
+                    </p>
+                    <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[1.875rem]">
+                      {signedOut
+                        ? "Robot Dolphins team apps"
+                        : name
+                          ? `${greeting()}, ${name}`
+                          : greeting()}
+                    </h1>
+                  </div>
+                  <span className="rounded-[5px] border border-white/12 bg-white/6 px-2 py-1 font-mono text-[11px] font-medium text-[#60a5fa] tabular-nums">
+                    TEAM {teamNumber}
+                  </span>
+                </div>
+
+                {/* 3 Live Telemetry Counters Inside the OLED Glass */}
+                <div
+                  className={cn(
+                    "grid gap-4 border-t border-white/10 pt-4",
+                    signedOut ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-3",
+                  )}
+                >
+                  {!signedOut && (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
+                        <StatusLamp state={isShopOpen ? "green" : "off"} size="xs" />
+                        <span>Shop</span>
+                      </div>
+                      {shop === undefined ? (
+                        <Skeleton className="h-7 w-14 bg-white/10" />
+                      ) : (
+                        <>
+                          <p className="font-mono text-2xl font-semibold text-white tabular-nums">
+                            {isShopOpen ? String(shop.openCount).padStart(2, "0") : "00"}
+                          </p>
+                          <p className="truncate text-xs text-white/55">
+                            {!isShopOpen
+                              ? "Closed"
+                              : isSignedInShop && myAttendance
+                                ? `In ${timeFormat.format(myAttendance.signInAt)}`
+                                : "On floor"}
+                          </p>
+                          <Link
+                            to={shopAction.href}
+                            className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#60a5fa] hover:underline"
+                          >
+                            {shopAction.label}
+                            <ArrowRight className="size-3" aria-hidden />
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <div className="font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
+                      12V Fleet
+                    </div>
+                    {batteries === undefined ? (
+                      <Skeleton className="h-7 w-16 bg-white/10" />
+                    ) : activeBatteries.length === 0 ? (
+                      <>
+                        <p className="font-mono text-2xl font-semibold text-white/75 tabular-nums">--</p>
+                        <Link
+                          to="/batteries"
+                          className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#60a5fa] hover:underline"
+                        >
+                          Set up fleet
+                          <ArrowRight className="size-3" aria-hidden />
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                          {readyBatteries}
+                          <span className="text-sm text-white/40">/{activeBatteries.length}</span>
+                        </p>
+                        <ul className="flex h-4 items-end gap-[3px] pt-0.5" aria-label="Battery charge states">
+                          {activeBatteries.slice(0, 16).map((battery, index) => (
+                            <li
+                              key={battery._id}
+                              title={`${battery.displayName}: ${battery.state.replace("_", " ")}`}
+                              className="relative h-3.5 w-1.5 overflow-hidden rounded-[1px] bg-white/12"
+                            >
+                              <span
+                                className={cn("absolute inset-0 origin-bottom animate-cell", cellStyles[battery.state])}
+                                style={{ animationDelay: `${index * 28}ms` }}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                        <Link
+                          to="/batteries"
+                          className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#60a5fa] hover:underline"
+                        >
+                          Batteries
+                          <ArrowRight className="size-3" aria-hidden />
+                        </Link>
+                      </>
+                    )}
+                  </div>
+
+                  {!signedOut ? (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
+                        <StatusLamp state={unreadCount > 0 ? "red" : "green"} size="xs" />
+                        <span>Queue</span>
+                      </div>
+                      {feed === undefined ? (
+                        <Skeleton className="h-7 w-14 bg-white/10" />
+                      ) : (
+                        <>
+                          <p
+                            className={cn(
+                              "font-mono text-2xl font-semibold tabular-nums",
+                              unreadCount > 0 ? "text-[#f87171]" : "text-white",
+                            )}
+                          >
+                            {unreadCount > 99 ? "99+" : String(unreadCount).padStart(2, "0")}
+                          </p>
+                          <p className="truncate text-xs text-white/55">
+                            {unreadCount === 0 ? "All clear" : feed.notifications[0]?.title ?? "Waiting"}
+                          </p>
+                          {feed.canReview && unreadCount > 0 && (
+                            <Link
+                              to="/management/reviews"
+                              className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#f87171] hover:underline"
+                            >
+                              Reviews
+                              <ArrowRight className="size-3" aria-hidden />
+                            </Link>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col justify-between gap-2">
+                      <div className="font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
+                        Team Access
+                      </div>
+                      <p className="text-xs leading-relaxed text-white/65">
+                        Sign in to check shop hours, skill sign-offs, and tool locks.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </OledDisplay>
+
+            {/* Right: Recessed Active Track / Sign-In Tactile Unit */}
+            <div className="milled-recess flex flex-col justify-between gap-4 rounded-[12px] p-5">
+              {signedOut ? (
+                <>
+                  <div className="flex items-center gap-4">
+                    <img
+                      src="/robot-dolphins-error.png"
+                      alt="Robot Dolphins from Outer Space logo"
+                      width={60}
+                      height={60}
+                      className="size-15 shrink-0 rounded-[12px] border border-white/15 shadow-md"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                        Operator Access
+                      </p>
+                      <h2 className="text-lg font-semibold leading-snug">
+                        Sign in with Slack or team ID
+                      </h2>
+                    </div>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Training paths, shop attendance, badge-reader tool interlocks, robot BOMs, and 12V battery tracking for 5199 &amp; 9271.
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <Button asChild size="lg" className="te-key-red border-0">
+                      <Link to="/auth">
+                        <LogIn />
+                        Sign in
+                      </Link>
+                    </Button>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      TEAMS 5199 · 9271
+                    </span>
+                  </div>
+                </>
+              ) : learning === undefined ? (
+                <div className="space-y-3" aria-busy>
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-7 w-4/5" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-mono text-[11px] tracking-[0.07em] text-muted-foreground uppercase">
+                        {nextSkill ? "Active Track" : "Learning"}
+                        {focusPath ? ` · ${focusPath.title}` : ""}
+                      </p>
+                      <h2 className="text-lg font-semibold leading-snug">
+                        {nextSkill
+                          ? nextSkill.title
+                          : skillsTotal === 0
+                            ? "No skills published yet"
+                            : "Path complete"}
+                      </h2>
+                      {nextSkill?.stage && (
+                        <p className="text-xs text-muted-foreground">{nextSkill.stage}</p>
+                      )}
+                    </div>
+                    <Button asChild size="sm" className="te-key-red shrink-0 border-0">
+                      <Link to={nextSkill ? `/training/skills/${nextSkill._id}` : "/training"}>
+                        {nextSkill ? "Open" : "Paths"}
+                        <ArrowRight className="size-3.5" />
+                      </Link>
+                    </Button>
+                  </div>
+
+                  {skillsTotal > 0 && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+                        <span>PATH PROGRESS</span>
+                        <span>
+                          {skillsDone}/{skillsTotal} · {skillsPercent}%
+                        </span>
+                      </div>
+                      <HardwareFader
+                        percent={skillsPercent}
+                        label={`${skillsDone} of ${skillsTotal} skills done`}
+                      />
+                      <StepLedStrip percent={skillsPercent} steps={10} className="pt-0.5" />
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Main 6 (or 8) Tactile Module Keycaps — each with a crisp icon graphic */}
+          <section aria-labelledby="apps-heading" className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2
+                id="apps-heading"
+                className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+              >
+                Operations Modules
+              </h2>
+              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                {String(apps.length).padStart(2, "0")} KEYS
+              </span>
+            </div>
+
+            <ul
+              className={cn(
+                "grid grid-cols-2 gap-3 sm:grid-cols-3",
+                apps.length > 6 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+              )}
+            >
+              {apps.map((app) => (
+                <li key={app.href}>
+                  <Link
+                    to={app.href}
+                    className="te-key group flex h-full flex-col justify-between gap-4 rounded-[12px] p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <ModuleIconLens
+                        icon={app.icon}
+                        accent={app.accent}
+                        className="transition-transform duration-150 group-hover:scale-[1.04]"
+                      />
+                      <div className="flex flex-col items-end gap-1.5">
+                        <span className="font-mono text-[11px] font-medium text-muted-foreground">
+                          {app.code}
+                        </span>
+                        <StatusLamp state={app.ledState} size="xs" />
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 space-y-0.5">
+                      <span className="flex items-center justify-between gap-1.5 font-heading text-[15px] leading-5 font-semibold text-foreground">
+                        <span className="truncate">{app.title}</span>
+                        <ArrowRight
+                          className="size-3.5 shrink-0 text-muted-foreground opacity-50 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
+                          aria-hidden
+                        />
+                      </span>
+                      <span className="block text-xs leading-4.5 text-muted-foreground">
+                        {app.description}
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

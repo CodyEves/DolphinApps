@@ -18,6 +18,11 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
+import {
+  BraunGrille,
+  OledDisplay,
+  StatusLamp,
+} from "@/components/hardware-ui";
 import { TeamSwitcher } from "@/components/team-plate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -972,37 +977,50 @@ function downloadCsv(rows: Record<string, unknown>[], filename: string) {
 function BatteryCard({ battery }: { battery: BatterySummary }) {
   const charge = battery.lastChargePercent;
   const fill = battery.state === "in_robot" ? 100 : charge === undefined ? 0 : Math.max(6, Math.min(100, charge));
+  const lampState =
+    battery.health === "bad"
+      ? "red"
+      : battery.state === "ready"
+        ? "green"
+        : battery.state === "in_robot"
+          ? "blue"
+          : battery.state === "needs_charge" || battery.health === "watch"
+            ? "amber"
+            : "off";
 
   return (
     <Link
       to={`/batteries/${battery._id}`}
       className={cn(
-        "group flex gap-4 rounded-xl border bg-card p-4 outline-none transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        battery.health === "bad" && "border-destructive/50",
-        battery.health === "watch" && "border-warning/50",
+        "te-key group flex gap-4 rounded-[14px] p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        battery.health === "bad" && "ring-1 ring-destructive/60",
+        battery.health === "watch" && "ring-1 ring-warning/50",
         battery.retired && "opacity-60",
       )}
     >
       <span
         aria-hidden
-        className="relative w-3 shrink-0 overflow-hidden rounded-[4px] bg-muted shadow-[inset_0_0_0_1px_var(--border)]"
+        className="milled-recess relative w-3.5 shrink-0 overflow-hidden rounded-[5px]"
       >
         <span
-          className={cn("absolute inset-x-0 bottom-0 rounded-[3px] transition-[height] duration-500", METER_STYLES[battery.state])}
+          className={cn("absolute inset-x-0 bottom-0 rounded-[4px] transition-[height] duration-500", METER_STYLES[battery.state])}
           style={{ height: `${fill}%` }}
         />
       </span>
       <div className="grid min-w-0 flex-1 gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <span className="block font-heading text-lg leading-tight font-semibold [font-stretch:87.5%]">{battery.name}</span>
+            <span className="flex items-center gap-2 font-heading text-lg leading-tight font-semibold">
+              <StatusLamp state={lampState} size="xs" />
+              <span className="truncate">{battery.name}</span>
+            </span>
             {battery.nickname && (
-              <span className="block truncate text-sm text-muted-foreground">&ldquo;{battery.nickname}&rdquo;</span>
+              <span className="block truncate text-xs text-muted-foreground">&ldquo;{battery.nickname}&rdquo;</span>
             )}
           </div>
           <StatePill battery={battery} />
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="milled-recess grid grid-cols-3 gap-2 rounded-[8px] px-3 py-2">
           <Stat label="Cycles" value={battery.cycleCount} />
           <Stat label="Charge" value={formatPercent(battery.lastChargePercent)} />
           <Stat label="IR" value={formatResistance(battery.lastResistanceOhms)} className={HEALTH_STYLES[battery.health]} />
@@ -1037,50 +1055,92 @@ export function BatteriesPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[1.625rem] leading-tight font-semibold sm:text-[1.875rem]">Which batteries are ready</h1>
-          <LoggerLine writer={actions.writer} />
+    <div className="mx-auto grid max-w-6xl gap-6">
+      {/* OP-XY Obsidian 12V Pit Telemetry Console */}
+      <section className="chassis-panel overflow-hidden rounded-[20px]">
+        <div className="chassis-seam flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <TeamSwitcher
+              options={[
+                { value: "frc_5199" as const, teamNumber: "5199" },
+                { value: "frc_9271" as const, teamNumber: "9271" },
+              ]}
+              value={program}
+              onChange={setProgram}
+            />
+            <div>
+              <h1 className="text-lg leading-tight font-semibold sm:text-xl">12V Pit Telemetry</h1>
+              <LoggerLine writer={actions.writer} />
+            </div>
+          </div>
+          <BraunGrille className="hidden h-6 w-24 rounded-[3px] sm:block" />
         </div>
-        <TeamSwitcher
-          options={[
-            { value: "frc_5199" as const, teamNumber: "5199" },
-            { value: "frc_9271" as const, teamNumber: "9271" },
-          ]}
-          value={program}
-          onChange={setProgram}
-        />
-      </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Button size="lg" variant="cta" className="h-12" onClick={() => actions.open("into")}>
-          <Bot /> Into robot
-        </Button>
-        <Button size="lg" variant="outline" className="h-12" onClick={() => actions.open("out")}>
-          <BatteryCharging /> Out of robot
-        </Button>
-        <Button size="lg" variant="outline" className="h-12" onClick={() => actions.open("check")}>
-          <Gauge /> Beak check
-        </Button>
-        <Button size="lg" variant="outline" className="h-12" onClick={() => actions.open("analyzer")}>
-          <FlaskConical /> Analyzer run
-        </Button>
-      </div>
+        <div className="space-y-4 p-5 sm:p-6">
+          {batteries !== undefined && active.length > 0 && (
+            <OledDisplay className="p-4 sm:p-5">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:divide-x sm:divide-white/10">
+                <div className="space-y-1 sm:pr-3">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                    <StatusLamp state={counts.inRobot > 0 ? "blue" : "off"} size="xs" />
+                    <span>In Robot</span>
+                  </div>
+                  <p className="font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+                    {String(counts.inRobot).padStart(2, "0")}
+                  </p>
+                </div>
+                <div className="space-y-1 sm:px-3">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                    <StatusLamp state={counts.ready > 0 ? "green" : "off"} size="xs" />
+                    <span>Charged</span>
+                  </div>
+                  <p className="font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                    {String(counts.ready).padStart(2, "0")}
+                  </p>
+                </div>
+                <div className="space-y-1 sm:px-3">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                    <StatusLamp state={counts.charge > 0 ? "amber" : "off"} size="xs" />
+                    <span>Need Charge</span>
+                  </div>
+                  <p className="font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+                    {String(counts.charge).padStart(2, "0")}
+                  </p>
+                </div>
+                <div className="space-y-1 sm:pl-3">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                    <StatusLamp state={counts.flagged > 0 ? "red" : "off"} size="xs" />
+                    <span>Flagged IR</span>
+                  </div>
+                  <p className="font-mono text-2xl font-semibold text-[#f87171] tabular-nums">
+                    {String(counts.flagged).padStart(2, "0")}
+                  </p>
+                </div>
+              </div>
+            </OledDisplay>
+          )}
 
-      {batteries !== undefined && active.length > 0 && (
-        <div className="grid grid-cols-2 divide-border rounded-xl border bg-card sm:grid-cols-4 sm:divide-x [&>*]:px-4 [&>*]:py-3">
-          <Stat label="In robot" value={counts.inRobot} />
-          <Stat label="Charged" value={counts.ready} className={counts.ready ? "text-success" : undefined} />
-          <Stat label="Need charge" value={counts.charge} className={counts.charge ? "text-warning" : undefined} />
-          <Stat label="Flagged" value={counts.flagged} className={counts.flagged ? "text-destructive" : undefined} />
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <Button size="lg" variant="cta" className="h-12" onClick={() => actions.open("into")}>
+              <Bot /> Into robot
+            </Button>
+            <Button size="lg" variant="outline" className="h-12" onClick={() => actions.open("out")}>
+              <BatteryCharging /> Out of robot
+            </Button>
+            <Button size="lg" variant="outline" className="h-12" onClick={() => actions.open("check")}>
+              <Gauge /> Beak check
+            </Button>
+            <Button size="lg" variant="outline" className="h-12" onClick={() => actions.open("analyzer")}>
+              <FlaskConical /> Analyzer run
+            </Button>
+          </div>
         </div>
-      )}
+      </section>
 
       {batteries === undefined && <ListSkeleton label="Loading batteries" />}
 
       {batteries !== undefined && list.length === 0 && (
-        <div className="rounded-lg border border-dashed bg-card p-6 text-center">
+        <div className="chassis-panel rounded-[16px] border-dashed p-7 text-center">
           <p className="font-medium">No batteries yet for {program === "frc_5199" ? "5199" : "9271"}.</p>
           <p className="mt-1 text-sm text-muted-foreground">Add them one at a time, or have a mentor run the seed command.</p>
         </div>
@@ -1089,9 +1149,16 @@ export function BatteriesPage() {
       {groups.map(
         (group) =>
           group.items.length > 0 && (
-            <section key={group.label} className="grid gap-2">
-              <h2 className="text-base font-semibold">{group.label}</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <section key={group.label} className="grid gap-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                  {group.label} Pool
+                </h2>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {String(group.items.length).padStart(2, "0")} PACKS
+                </span>
+              </div>
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {group.items.map((battery) => (
                   <BatteryCard key={battery._id} battery={battery} />
                 ))}
@@ -1178,7 +1245,7 @@ function ResistanceChart({ readings }: { readings: { takenAt: number; resistance
 
 function Section({ title, icon, children, action }: { title: string; icon: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="grid gap-3 rounded-lg border bg-card p-4">
+    <section className="chassis-panel grid gap-3 rounded-[16px] p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold">
           {icon}
@@ -1246,32 +1313,56 @@ export function BatteryDetailPage() {
         <ArrowLeft className="size-4" /> All batteries
       </Link>
 
-      <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="chassis-panel grid gap-4 rounded-[18px] p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">
-              {battery.program === "frc_5199" ? "5199" : "9271"} · {battery.pool === "competition" ? "Competition" : "Practice"}
+            <p className="font-mono text-xs text-muted-foreground uppercase">
+              TEAM {battery.program === "frc_5199" ? "5199" : "9271"} · {battery.pool === "competition" ? "Competition" : "Practice"}
             </p>
             <h1 className="text-[1.625rem] leading-tight font-semibold">{battery.name}</h1>
             {battery.nickname && <p className="text-muted-foreground">"{battery.nickname}"</p>}
           </div>
           <StatePill battery={battery} />
         </div>
-        <div className="grid grid-cols-4 gap-2">
-          <Stat label="Cycles" value={battery.cycleCount} />
-          <Stat label="Matches" value={battery.matchCount} />
-          <Stat label="Practice" value={battery.practiceCount} />
-          <Stat label="Analyzer" value={battery.analyzerCount} />
-        </div>
-        <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/60 p-3">
-          <Stat label="Last charge" value={formatPercent(battery.lastChargePercent)} />
-          <Stat
-            label={`Last IR · ${HEALTH_LABELS[battery.health]}`}
-            value={formatResistance(battery.lastResistanceOhms)}
-            className={HEALTH_STYLES[battery.health]}
-          />
-          <p className="col-span-2 text-xs text-muted-foreground">Last reading {formatWhen(battery.lastReadingAt)}</p>
-        </div>
+        <OledDisplay className="p-4">
+          <div className="grid grid-cols-4 gap-3 border-b border-white/10 pb-3.5">
+            <div>
+              <p className="font-mono text-[10px] text-white/45 uppercase">Cycles</p>
+              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.cycleCount}</p>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] text-white/45 uppercase">Matches</p>
+              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.matchCount}</p>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] text-white/45 uppercase">Practice</p>
+              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.practiceCount}</p>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] text-white/45 uppercase">Analyzer</p>
+              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.analyzerCount}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 pt-3.5">
+            <div>
+              <p className="font-mono text-[10px] text-white/45 uppercase">Last Charge</p>
+              <p className="mt-0.5 font-mono text-xl font-semibold text-[#34d399] tabular-nums">
+                {formatPercent(battery.lastChargePercent)}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] text-white/45 uppercase">
+                Last IR · {HEALTH_LABELS[battery.health]}
+              </p>
+              <p className={cn("mt-0.5 font-mono text-xl font-semibold tabular-nums", HEALTH_STYLES[battery.health])}>
+                {formatResistance(battery.lastResistanceOhms)}
+              </p>
+            </div>
+            <p className="col-span-2 font-mono text-[11px] text-white/45">
+              LAST READING · {formatWhen(battery.lastReadingAt)}
+            </p>
+          </div>
+        </OledDisplay>
         {!battery.retired && (
           <div className="grid grid-cols-2 gap-2">
             {battery.state === "in_robot" ? (

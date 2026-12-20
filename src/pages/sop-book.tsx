@@ -17,9 +17,15 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { createElement, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 
+import {
+  BraunGrille,
+  ModuleIconLens,
+  OledDisplay,
+  StatusLamp,
+} from "@/components/hardware-ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -51,8 +57,12 @@ const deptIcons: Record<string, LucideIcon> = {
   "people-program": Users,
 };
 
-function DeptIcon({ slug, className }: { slug: string; className?: string }) {
-  return createElement(deptIcons[slug] ?? BookOpenCheck, { className, "aria-hidden": true });
+function deptAccent(slug: string): "neutral" | "blue" | "red" | "green" | "amber" {
+  if (slug === "shop-safety" || slug === "machines") return "red";
+  if (slug === "start-here" || slug === "design") return "blue";
+  if (slug === "electrical-software") return "amber";
+  if (slug === "competition" || slug === "build-season") return "green";
+  return "neutral";
 }
 
 export function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
@@ -85,13 +95,10 @@ function StatusBadges({ sop }: { sop: SopEntry }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {sop.hazards > 0 && (
-        <span
-          className="inline-flex items-center gap-1 rounded-full bg-[#f26a1b] px-2.5 py-0.5 text-xs font-semibold text-[#111]"
-          title="Danger, warning and caution messages on this SOP"
-        >
+        <Badge variant="destructive" title="Danger, warning and caution messages on this SOP">
           <TriangleAlert className="size-3" aria-hidden />
           {sop.hazards} hazard{sop.hazards === 1 ? "" : "s"}
-        </span>
+        </Badge>
       )}
       <Badge variant={approved ? "success" : "warning"}>{sop.status}</Badge>
       <Badge variant="secondary" title={sopStyles[sop.style]}>
@@ -107,43 +114,36 @@ function StatusBadges({ sop }: { sop: SopEntry }) {
 }
 
 function SopCard({ sop, showDept = false }: { sop: SopEntry; showDept?: boolean }) {
+  const approved = sop.status.toLowerCase() === "approved";
+
   return (
     <Link
       to={sopHref(sop)}
-      className="group flex h-full flex-col rounded-lg border border-t-4 border-t-primary bg-card shadow-card outline-none transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:shadow-pop focus-visible:ring-[3px] focus-visible:ring-ring/45"
+      className="te-key group flex h-full flex-col overflow-hidden rounded-[14px] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45"
     >
-      <span className="flex flex-1 flex-col gap-1.5 p-4 sm:p-5">
-        <span className="font-mono text-xs tracking-wide text-muted-foreground">
-          {sop.id}
-          {showDept && <span className="font-sans"> · {sop.dept}</span>}
+      <span className="chassis-seam flex items-center justify-between gap-2 border-b px-4 py-2.5">
+        <span className="flex items-center gap-2">
+          <StatusLamp state={sop.hazards > 0 ? "red" : approved ? "green" : "amber"} size="xs" />
+          <span className="font-mono text-xs tracking-wide text-muted-foreground">
+            {sop.id}
+            {showDept && <span className="font-sans"> · {sop.dept}</span>}
+          </span>
         </span>
-        <span className="font-heading text-[17px] leading-snug font-semibold text-primary group-hover:underline group-hover:underline-offset-4 dark:text-foreground">
+        <ArrowRight
+          className="size-3.5 text-muted-foreground opacity-50 transition-all group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
+          aria-hidden
+        />
+      </span>
+      <span className="flex flex-1 flex-col gap-1.5 p-4 sm:p-5">
+        <span className="font-heading text-[16.5px] leading-snug font-semibold text-foreground">
           {sop.title}
         </span>
         <span className="line-clamp-3 text-sm leading-6 text-muted-foreground">{sop.summary}</span>
       </span>
-      <span className="border-t px-4 py-3 sm:px-5">
+      <span className="border-t border-border/70 px-4 py-3 sm:px-5">
         <StatusBadges sop={sop} />
       </span>
     </Link>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="px-4 py-3 sm:px-5">
-      <dt className="text-xs text-white/70">{label}</dt>
-      <dd className="font-heading text-xl font-semibold text-white">{value}</dd>
-    </div>
-  );
-}
-
-/** Full-bleed brand band at the top of the catalog, matching the suite home page. */
-function SopHero({ children }: { children: ReactNode }) {
-  return (
-    <section className="starfield -mx-4 -mt-6 bg-app-bar text-white sm:-mx-6 sm:-mt-10">
-      <div className="mx-auto max-w-[75rem] px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">{children}</div>
-    </section>
   );
 }
 
@@ -156,43 +156,82 @@ export function SopCatalogPage() {
   const start = findSop("ORG-000");
 
   return (
-    <div>
-      <SopHero>
-        <p className="mb-3 text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
-          Operations manual · Team 5199 · Team 9271
-        </p>
-        <h1 className="max-w-[20ch] text-[2rem] leading-[1.1] font-semibold text-white sm:text-[2.75rem]">
-          How the Robot Dolphins run
-        </h1>
-        <p className="mt-3 max-w-[62ch] text-[15px] leading-7 text-white/80 sm:text-base">
-          Every process our team runs, written down so any member, or any team, can run it the same way. Anyone can
-          read these. Team members can sign in to suggest an edit.
-        </p>
-        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <label className="block w-full max-w-xl">
+    <div className="mx-auto max-w-[75rem] space-y-8">
+      {/* OP-XY Obsidian Manual Header Console */}
+      <section className="chassis-panel overflow-hidden rounded-[20px]">
+        <div className="chassis-seam flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-7">
+          <div className="flex items-center gap-2.5">
+            <StatusLamp state="green" size="xs" />
+            <span className="font-mono text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
+              Operations Manual // Teams 5199 · 9271
+            </span>
+          </div>
+          <BraunGrille className="hidden h-5 w-24 rounded-[3px] sm:block" />
+        </div>
+
+        <div className="space-y-5 p-5 sm:p-7">
+          <OledDisplay className="p-5 sm:p-6">
+            <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
+              <div className="space-y-2.5">
+                <p className="font-mono text-[11px] tracking-[0.08em] text-[#60a5fa] uppercase">
+                  Standard Operating Procedures
+                </p>
+                <h1 className="max-w-[20ch] text-[1.875rem] leading-[1.1] font-semibold text-white sm:text-[2.5rem]">
+                  How the Robot Dolphins run
+                </h1>
+                <p className="max-w-[60ch] text-sm leading-6 text-white/65 sm:text-[15px]">
+                  Every process our team runs, written down so any member, or any team, can run it the same way. Anyone can
+                  read these. Team members can sign in to suggest an edit.
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:grid-cols-4 lg:grid-cols-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                <div>
+                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">SOPs</dt>
+                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-white tabular-nums">
+                    {sopCatalog.length}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">Sections</dt>
+                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-white tabular-nums">
+                    {sopDepartments.length}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">Approved</dt>
+                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                    {approved}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">Blanks</dt>
+                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+                    {blanks}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </OledDisplay>
+
+          <label className="block w-full">
             <span className="sr-only">Search the SOP book</span>
             <span className="relative block">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search: battery, scouting, sponsor, CNC…"
-                className="h-12 rounded-full border-transparent bg-card pl-10 text-base text-foreground shadow-pop"
+                placeholder="Search SOPs: battery, scouting, sponsor, CNC..."
+                className="h-12 rounded-[10px] pl-11 text-base"
                 autoComplete="off"
               />
             </span>
           </label>
-          <dl className="flex shrink-0 divide-x divide-white/20 overflow-hidden rounded-xl border border-white/20 bg-white/5">
-            <Stat label="SOPs" value={sopCatalog.length} />
-            <Stat label="Sections" value={sopDepartments.length} />
-            <Stat label="Approved" value={approved} />
-            <Stat label="Blanks to fill" value={blanks} />
-          </dl>
         </div>
-      </SopHero>
+      </section>
 
-      <div className="mx-auto max-w-[75rem] pt-8 sm:pt-10">
+      <div>
         {searching ? (
           <section aria-live="polite">
             <h2 className="mb-4 text-lg">
@@ -217,13 +256,13 @@ export function SopCatalogPage() {
             {start && (
               <Link
                 to={sopHref(start)}
-                className="mb-8 flex items-center gap-4 rounded-lg border bg-card p-4 shadow-card outline-none transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/45 sm:p-5"
+                className="te-key mb-7 flex items-center gap-4 rounded-[14px] p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 sm:p-5"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-[11px] bg-cta text-cta-foreground">
-                  <Compass className="size-5" aria-hidden />
-                </span>
+                <ModuleIconLens icon={Compass} accent="red" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-[15px] font-semibold">New here? Start with {start.shortId}</span>
+                  <span className="block font-heading text-[15.5px] font-semibold">
+                    New here? Start with {start.shortId}
+                  </span>
                   <span className="block text-sm text-muted-foreground">
                     How this manual works, and how to suggest a change.
                   </span>
@@ -231,28 +270,43 @@ export function SopCatalogPage() {
                 <ArrowRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             )}
-            <h2 className="mb-4 text-xl">Sections</h2>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                Manual Sections
+              </h2>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {String(sopDepartments.length).padStart(2, "0")} DEPARTMENTS
+              </span>
+            </div>
+
+            <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {sopDepartments.map((dept) => {
                 const items = sopsInDepartment(dept.slug);
+                const Icon = deptIcons[dept.slug] ?? BookOpenCheck;
 
                 return (
                   <li key={dept.slug}>
                     <Link
                       to={deptHref(dept)}
-                      className="group flex h-full gap-4 rounded-lg border bg-card p-4 shadow-card outline-none transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-pop focus-visible:ring-[3px] focus-visible:ring-ring/45 sm:p-5"
+                      className="te-key group flex h-full gap-4 rounded-[14px] p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 sm:p-5"
                     >
-                      <span className="grid size-11 shrink-0 place-items-center rounded-[11px] bg-primary text-primary-foreground shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)]">
-                        <DeptIcon slug={dept.slug} className="size-5" />
-                      </span>
+                      <ModuleIconLens
+                        icon={Icon}
+                        accent={deptAccent(dept.slug)}
+                        className="transition-transform duration-150 group-hover:scale-[1.04]"
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="font-heading text-[16px] leading-5 font-semibold">{dept.name}</span>
-                          <span className="font-mono text-xs text-muted-foreground">{String(dept.number).padStart(2, "0")}</span>
+                          <span className="font-heading text-[15.5px] leading-5 font-semibold">{dept.name}</span>
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {String(dept.number).padStart(2, "0")}
+                          </span>
                         </span>
-                        <span className="mt-1 block text-sm leading-5 text-muted-foreground">{dept.blurb}</span>
-                        <span className="mt-3 block text-xs font-medium text-primary dark:text-foreground">
+                        <span className="mt-1 block text-xs leading-5 text-muted-foreground">{dept.blurb}</span>
+                        <span className="mt-3 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-primary dark:text-[#60a5fa]">
                           {items.length} SOP{items.length === 1 ? "" : "s"}
+                          <ArrowRight className="size-3" aria-hidden />
                         </span>
                       </span>
                     </Link>
@@ -260,14 +314,15 @@ export function SopCatalogPage() {
                 );
               })}
             </ul>
-            <section className="mt-12 rounded-lg border bg-card p-5 sm:p-6">
+
+            <section className="chassis-panel mt-10 rounded-[16px] p-5 sm:p-6">
               <h2 className="mb-1 text-lg">SOP styles</h2>
               <p className="mb-4 text-sm text-muted-foreground">Each SOP uses the style that fits the work.</p>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {Object.entries(sopStyles).map(([style, description]) => (
-                  <div key={style}>
-                    <dt className="font-heading text-sm font-semibold">{style}</dt>
-                    <dd className="text-sm text-muted-foreground">{description}</dd>
+                  <div key={style} className="milled-recess rounded-[10px] p-3">
+                    <dt className="font-mono text-xs font-semibold uppercase tracking-wide">{style}</dt>
+                    <dd className="mt-1 text-xs leading-5 text-muted-foreground">{description}</dd>
                   </div>
                 ))}
               </dl>
@@ -288,26 +343,27 @@ export function SopDepartmentPage() {
   const sop = dept ? undefined : findSop(deptParam);
 
   if (!dept) {
-    // /SOP/MACH-001 still works: send it to the SOP's real address.
     return sop ? <Navigate to={sopHref(sop)} replace /> : <SopNotFound />;
   }
 
   const items = sopsInDepartment(dept.slug);
+  const Icon = deptIcons[dept.slug] ?? BookOpenCheck;
 
   return (
     <div className="mx-auto max-w-[75rem]">
       <Crumbs items={[{ label: "SOP Book", href: SOP_HOME }, { label: dept.name }]} />
-      <header className="mb-8 flex items-start gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-primary text-primary-foreground shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)]">
-          <DeptIcon slug={dept.slug} className="size-6" />
-        </span>
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-[1.625rem] leading-tight font-semibold sm:text-[1.875rem]">{dept.name}</h1>
-          <p className="max-w-[65ch] text-[15px] leading-6 text-muted-foreground">
-            {dept.blurb}. {items.length} SOP{items.length === 1 ? "" : "s"}.
+      <header className="chassis-panel mb-7 flex items-center gap-4 rounded-[16px] p-5 sm:p-6">
+        <ModuleIconLens icon={Icon} accent={deptAccent(dept.slug)} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+            Section {String(dept.number).padStart(2, "0")} · {items.length} SOP{items.length === 1 ? "" : "s"}
           </p>
+          <h1 className="text-[1.625rem] leading-tight font-semibold sm:text-[1.875rem]">{dept.name}</h1>
+          <p className="max-w-[65ch] text-sm leading-6 text-muted-foreground">{dept.blurb}.</p>
         </div>
+        <BraunGrille className="hidden h-6 w-20 rounded-[3px] sm:block" />
       </header>
+
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
           <li key={item.id}>
@@ -325,13 +381,13 @@ function DeptPager({ current }: { current: string }) {
   const prev = sopDepartments[index - 1];
   const next = sopDepartments[index + 1];
   const linkClass =
-    "flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg border bg-card p-4 outline-none transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/45";
+    "te-key flex min-w-0 flex-1 flex-col gap-0.5 rounded-[12px] p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45";
 
   return (
     <nav aria-label="Other sections" className="mt-10 flex gap-3">
       {prev ? (
         <Link to={deptHref(prev)} className={linkClass}>
-          <span className="text-xs text-muted-foreground">Previous section</span>
+          <span className="font-mono text-[11px] text-muted-foreground uppercase">Previous section</span>
           <span className="truncate font-heading text-sm font-semibold">{prev.name}</span>
         </Link>
       ) : (
@@ -339,7 +395,7 @@ function DeptPager({ current }: { current: string }) {
       )}
       {next ? (
         <Link to={deptHref(next)} className={cn(linkClass, "items-end text-right")}>
-          <span className="text-xs text-muted-foreground">Next section</span>
+          <span className="font-mono text-[11px] text-muted-foreground uppercase">Next section</span>
           <span className="truncate font-heading text-sm font-semibold">{next.name}</span>
         </Link>
       ) : (

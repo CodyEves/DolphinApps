@@ -5,6 +5,7 @@ import {
   CheckCircle2Icon,
   ExternalLinkIcon,
   LockKeyholeIcon,
+  PackageIcon,
   PlayIcon,
   PlusIcon,
   SaveIcon,
@@ -17,6 +18,12 @@ import { toast } from "sonner";
 
 import { api } from "@convex/_generated/api";
 import type { Doc, Id } from "@convex/_generated/dataModel";
+import {
+  BraunGrille,
+  ModuleIconLens,
+  OledDisplay,
+  StatusLamp,
+} from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
 import { TeamSwitcher } from "@/components/team-plate";
 import { Button } from "@/components/ui/button";
@@ -126,7 +133,7 @@ function LoadingState() {
 
 export function EmptyState({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+    <div className="milled-recess rounded-[12px] p-5 text-sm text-muted-foreground">
       {children}
     </div>
   );
@@ -139,7 +146,7 @@ function StatusPill({ status }: { status: PartStatus | OrderStatus }) {
     : orderStatusLabel(status as OrderStatus);
 
   return (
-    <span className="inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium">
+    <span className="inline-flex h-6 items-center rounded-[6px] border border-border bg-muted/80 px-2 font-mono text-[11px] font-medium">
       {label}
     </span>
   );
@@ -249,14 +256,29 @@ export function RequireSeason({
 
   if (!isLoading && !isAuthenticated) {
     return (
-      <div className="rounded-lg border bg-card p-4 text-sm">
-        <p className="font-medium">Sign in to Dolphin Apps</p>
-        <p className="mt-1 text-muted-foreground">
-          Use your team account to open Dolphin Parts.
-        </p>
-        <Button asChild className="mt-4">
-          <Link to="/auth">Sign in</Link>
-        </Button>
+      <div className="mx-auto max-w-2xl">
+        <div className="chassis-panel overflow-hidden rounded-[18px]">
+          <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <ModuleIconLens icon={PackageIcon} accent="neutral" size="sm" />
+              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+                Parts &amp; Manufacturing
+              </span>
+            </div>
+            <BraunGrille className="h-5 w-20 rounded-[3px]" />
+          </div>
+          <div className="space-y-2 p-6 text-center">
+            <p className="font-heading text-lg font-semibold">Sign in to Dolphin Apps</p>
+            <p className="text-sm text-muted-foreground">
+              Use your team account to open Dolphin Parts, shop queue, and orders.
+            </p>
+            <div className="pt-3">
+              <Button asChild variant="cta">
+                <Link to="/auth">Sign in</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -341,16 +363,16 @@ function PartCard({
   return (
     <Link
       to={`/parts/${part._id}`}
-      className="grid gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-muted/50"
+      className="te-key grid gap-3 rounded-[12px] p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">{part.partNumber ?? "Draft"}</p>
+          <p className="font-mono text-sm font-semibold">{part.partNumber ?? "Draft"}</p>
           <p className="truncate text-sm text-muted-foreground">{part.name}</p>
         </div>
         <StatusPill status={part.status} />
       </div>
-      <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-muted-foreground sm:grid-cols-4">
         <span>{subsystemName(subsystems, part.subsystemId)}</span>
         <span>{part.kind}</span>
         <span>{catalogLabel(catalog, part.materialOptionId)}</span>
@@ -375,49 +397,56 @@ export function DashboardRoute() {
               title="Robot build status"
               description="Parts in design and fab, open orders, and transmissions."
               action={
-                <Button asChild><Link to="/parts"><BadgePlusIcon data-icon="inline-start" aria-hidden="true" />
+                <Button asChild variant="cta"><Link to="/parts"><BadgePlusIcon data-icon="inline-start" aria-hidden="true" />
                   Generate</Link></Button>
               }
             />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {([
-                ["Active parts", activeParts.length],
-                ["Fab queue", overview.manufacturing.length],
-                ["Open orders", openOrders.length],
-                ["Transmissions", overview.transmissions.length],
-              ] as Array<[string, number]>).map(([label, value]) => (
-                <div key={label} className="rounded-lg border bg-card p-4">
-                  <p className="text-sm text-muted-foreground">{label}</p>
-                  <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{value}</p>
-                </div>
-              ))}
-            </div>
-            <section className="mt-5 grid gap-3 lg:grid-cols-2">
-              <div className="rounded-lg border bg-card p-4">
+            <OledDisplay className="p-5">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:divide-x sm:divide-white/10">
+                {([
+                  ["Active parts", activeParts.length, "blue"],
+                  ["Fab queue", overview.manufacturing.length, "amber"],
+                  ["Open orders", openOrders.length, "red"],
+                  ["Transmissions", overview.transmissions.length, "green"],
+                ] as Array<[string, number, "blue" | "amber" | "red" | "green"]>).map(([label, value, led], idx) => (
+                  <div key={label} className={idx > 0 ? "sm:pl-4" : undefined}>
+                    <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                      <StatusLamp state={value > 0 ? led : "off"} size="xs" />
+                      {label}
+                    </p>
+                    <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+                      {String(value).padStart(2, "0")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </OledDisplay>
+            <section className="mt-5 grid gap-4 lg:grid-cols-2">
+              <div className="chassis-panel rounded-[16px] p-5">
                 <h2 className="mb-3 font-semibold">Manufacturing queue</h2>
                 <div className="grid gap-2">
                   {overview.manufacturing.slice(0, 5).map((part) => (
                     <Link
                       key={part._id}
                       to={`/parts/${part._id}`}
-                      className="flex items-center justify-between rounded-md border p-2 text-sm"
+                      className="te-key flex items-center justify-between rounded-[8px] px-3 py-2.5 text-sm"
                     >
-                      <span>{part.partNumber ?? "Draft"} - {part.name}</span>
-                      <span className="text-muted-foreground">{partStatusLabel(part.status)}</span>
+                      <span className="truncate font-mono text-xs">{part.partNumber ?? "Draft"} · {part.name}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{partStatusLabel(part.status)}</span>
                     </Link>
                   ))}
                   {overview.manufacturing.length === 0 && <EmptyState>No parts are ready for fab.</EmptyState>}
                 </div>
               </div>
-              <div className="rounded-lg border bg-card p-4">
+              <div className="chassis-panel rounded-[16px] p-5">
                 <h2 className="mb-3 font-semibold">Subsystem BOM coverage</h2>
                 <div className="grid gap-2">
                   {overview.subsystems.map((subsystem) => {
                     const count = overview.parts.filter((part) => part.subsystemId === subsystem._id).length;
                     return (
-                      <div key={subsystem._id} className="flex items-center justify-between rounded-md border p-2 text-sm">
-                        <span>{subsystem.letter} - {subsystem.name}</span>
-                        <span className="text-muted-foreground">{count} parts</span>
+                      <div key={subsystem._id} className="milled-recess flex items-center justify-between rounded-[8px] px-3 py-2.5 text-sm">
+                        <span><span className="mr-1.5 font-mono text-xs text-primary">{subsystem.letter}</span> {subsystem.name}</span>
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">{count} parts</span>
                       </div>
                     );
                   })}

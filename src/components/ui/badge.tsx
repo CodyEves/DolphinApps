@@ -8,16 +8,16 @@ import { cn } from "@/lib/utils";
  * heading or label next to it, delete it.
  */
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border px-2.5 py-0.5 text-xs font-semibold w-fit whitespace-nowrap shrink-0 gap-1 [&>svg]:size-3 pointer-events-none transition-colors overflow-hidden tabular-nums",
+  "inline-flex items-center justify-center rounded-[6px] border px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.02em] w-fit whitespace-nowrap shrink-0 gap-1 [&>svg]:size-3 pointer-events-none transition-colors overflow-hidden tabular-nums",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary/10 text-primary dark:bg-primary/18",
-        secondary: "border-transparent bg-muted text-muted-foreground",
-        destructive: "border-transparent bg-destructive/10 text-destructive dark:bg-destructive/18",
-        outline: "border-border bg-card text-foreground",
-        success: "border-transparent bg-success/12 text-success dark:bg-success/15",
-        warning: "border-transparent bg-warning/12 text-warning dark:bg-warning/15",
+        default: "border-primary/25 bg-primary/12 text-primary dark:bg-primary/20 dark:text-[#7db2ff]",
+        secondary: "border-border bg-muted/85 text-muted-foreground",
+        destructive: "border-destructive/30 bg-destructive/12 text-destructive dark:bg-destructive/20",
+        outline: "border-border bg-card/80 text-foreground",
+        success: "border-success/25 bg-success/12 text-success dark:bg-success/18",
+        warning: "border-warning/30 bg-warning/14 text-warning dark:bg-warning/20",
       },
     },
     defaultVariants: {

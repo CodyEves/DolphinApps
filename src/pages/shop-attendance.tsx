@@ -34,6 +34,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
+import { BraunGrille, ModuleIconLens, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
 import { ShopPlansPanel } from "@/components/shop-plans-panel";
 import { Badge } from "@/components/ui/badge";
@@ -1548,19 +1549,28 @@ export function ShopAttendancePage() {
       />
 
       <Unauthenticated>
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden rounded-[18px] p-0">
+          <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <ModuleIconLens icon={Clock} accent="neutral" size="sm" />
+              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+                Shop Attendance
+              </span>
+            </div>
+            <BraunGrille className="h-5 w-20 rounded-[3px]" />
+          </div>
+          <CardHeader className="justify-items-center px-6 py-7 text-center">
             <CardTitle>Sign in required</CardTitle>
             <CardDescription>Use your Dolphin Apps account before linking Slack or viewing attendance.</CardDescription>
+            <div className="pt-2">
+              <Button asChild variant="cta">
+                <Link to={`/auth?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
+                  <KeyRound className="size-4" />
+                  Sign in
+                </Link>
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link to={`/auth?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
-                <KeyRound className="size-4" />
-                Sign in
-              </Link>
-            </Button>
-          </CardContent>
         </Card>
       </Unauthenticated>
 
@@ -2264,35 +2274,56 @@ export function ShopAttendancePage() {
           )
         ) : showDisplayRoute ? (
           <div className="fixed inset-0 z-[100] grid bg-background p-4 text-foreground sm:p-8">
-            <div className="grid min-h-0 gap-6 lg:grid-cols-[1fr_42vw] lg:items-center">
+            <div className="chassis-panel grid min-h-0 gap-6 overflow-hidden rounded-[22px] p-5 sm:p-8 lg:grid-cols-[1fr_40vw] lg:items-center">
               <section className="grid content-center gap-6">
+                <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <StatusLamp state={current?.session ? "green" : "off"} />
+                    <span className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      {current?.session ? "Shop Session Active" : "Shop Standby"}
+                    </span>
+                  </div>
+                  <BraunGrille className="hidden h-6 w-28 rounded-[3px] sm:block" />
+                </div>
                 <div>
-                  <h1 className="text-4xl font-bold sm:text-6xl">
+                  <h1 className="text-4xl font-bold sm:text-5xl">
                     {current?.session ? "Scan or enter the shop code" : "No active shop session"}
                   </h1>
-                  <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:text-2xl">
+                  <p className="mt-3 max-w-2xl font-mono text-base text-muted-foreground sm:text-lg">
                     {current?.session
-                      ? `Code rotates automatically. ${codeSecondsRemaining}s remaining.`
+                      ? `ROTATES AUTOMATICALLY · ${codeSecondsRemaining}S REMAINING`
                       : "A mentor needs to start a shop session before students can sign in."}
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border bg-card p-5 font-mono text-xl">/shop in {activeDisplayCode || "CODE"}</div>
-                  <div className="rounded-lg border bg-card p-5 font-mono text-xl">/shop out {activeDisplayCode || "CODE"}</div>
+                  <OledDisplay className="px-4 py-3.5 font-mono text-lg text-[#60a5fa]">
+                    /shop in {activeDisplayCode || "CODE"}
+                  </OledDisplay>
+                  <OledDisplay className="px-4 py-3.5 font-mono text-lg text-[#f87171]">
+                    /shop out {activeDisplayCode || "CODE"}
+                  </OledDisplay>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border bg-card p-5">
-                    <p className="text-sm text-muted-foreground">Signed in now</p>
-                    <p className="mt-2 text-5xl font-semibold">{displayCurrentCount}</p>
+                <OledDisplay className="p-5">
+                  <div className="grid grid-cols-2 gap-4 divide-x divide-white/10">
+                    <div>
+                      <p className="font-mono text-xs text-white/45 uppercase">Signed in now</p>
+                      <p className="mt-1 font-mono text-5xl font-semibold text-[#34d399] tabular-nums">
+                        {displayCurrentCount}
+                      </p>
+                    </div>
+                    <div className="pl-4">
+                      <p className="font-mono text-xs text-white/45 uppercase">Peak today</p>
+                      <p className="mt-1 font-mono text-5xl font-semibold text-white tabular-nums">
+                        {displayPeakToday}
+                      </p>
+                    </div>
                   </div>
-                  <div className="rounded-lg border bg-card p-5">
-                    <p className="text-sm text-muted-foreground">Peak today</p>
-                    <p className="mt-2 text-5xl font-semibold">{displayPeakToday}</p>
-                  </div>
-                </div>
-                <div className="rounded-lg border bg-card p-5">
-                  <div className="mb-3 flex items-center gap-2">
-                    <p className="font-medium">Top hours this week</p>
+                </OledDisplay>
+                <div className="milled-recess rounded-[14px] p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      Top hours this week
+                    </p>
                   </div>
                   <div className="space-y-2">
                     {(displayStats?.leaderboard ?? []).length === 0 && (
@@ -2300,9 +2331,9 @@ export function ShopAttendancePage() {
                     )}
                     {(displayStats?.leaderboard ?? []).map((row, index) => (
                       <div key={row.userId} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm">
-                        <Badge variant="outline">{index + 1}</Badge>
-                        <span className="min-w-0 truncate">{row.studentName}</span>
-                        <span className="font-medium">{formatHours(row.minutes)}</span>
+                        <Badge variant="outline">{String(index + 1).padStart(2, "0")}</Badge>
+                        <span className="min-w-0 truncate font-medium">{row.studentName}</span>
+                        <span className="font-mono font-semibold tabular-nums">{formatHours(row.minutes)}</span>
                       </div>
                     ))}
                   </div>
@@ -2338,8 +2369,8 @@ export function ShopAttendancePage() {
                   )}
                 </div>
               </section>
-              <section className="grid min-h-0 place-items-center gap-6">
-                <div className="group relative grid aspect-square w-full max-w-[min(72vh,42vw)] place-items-center rounded-md border bg-white p-6">
+              <section className="grid min-h-0 place-items-center gap-5">
+                <div className="group relative grid aspect-square w-full max-w-[min(64vh,38vw)] place-items-center rounded-[16px] border-2 border-white/15 bg-white p-6 shadow-pop">
                   <div className="absolute right-3 top-3 z-10 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                     <Button
                       type="button"
@@ -2372,11 +2403,11 @@ export function ShopAttendancePage() {
                     <QrCode className="size-32 text-muted-foreground" />
                   )}
                 </div>
-                <div className="w-full rounded-lg border bg-card p-6 text-center">
-                  <p className="font-mono text-6xl font-semibold tracking-normal sm:text-8xl">
+                <OledDisplay className="w-full p-6 text-center">
+                  <p className="font-mono text-6xl font-semibold tracking-[0.14em] text-white sm:text-8xl">
                     {activeDisplayCode || "------"}
                   </p>
-                </div>
+                </OledDisplay>
               </section>
             </div>
           </div>
@@ -2504,20 +2535,34 @@ export function ShopAttendancePage() {
                         )
                       ) : current?.session && canManage ? (
                         <div className="space-y-4">
-                          <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Signed in</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{displayCurrentCount}</p>
+                          <OledDisplay className="p-4">
+                            <div className="grid gap-3 sm:grid-cols-3 sm:divide-x sm:divide-white/10">
+                              <div className="sm:pr-3">
+                                <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                                  <StatusLamp state="green" size="xs" />
+                                  Signed in
+                                </p>
+                                <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                                  {displayCurrentCount}
+                                </p>
+                              </div>
+                              <div className="sm:px-3">
+                                <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                                  <StatusLamp state={current.needsReviewCount > 0 ? "amber" : "off"} size="xs" />
+                                  Needs review
+                                </p>
+                                <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+                                  {current.needsReviewCount}
+                                </p>
+                              </div>
+                              <div className="sm:pl-3">
+                                <p className="font-mono text-[10.5px] text-white/45 uppercase">Peak today</p>
+                                <p className="mt-1 font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+                                  {displayPeakToday}
+                                </p>
+                              </div>
                             </div>
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Needs review</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{current.needsReviewCount}</p>
-                            </div>
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Peak today</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{displayPeakToday}</p>
-                            </div>
-                          </div>
+                          </OledDisplay>
                           <Textarea
                             value={closingNote}
                             onChange={(event) => setClosingNote(event.target.value)}
@@ -2575,9 +2620,9 @@ export function ShopAttendancePage() {
                         <QrCode className="size-24 text-muted-foreground" />
                       )}
                     </div>
-                    <div className="w-full rounded-md border bg-muted/40 p-5">
-                      <p className="font-mono text-5xl font-semibold tracking-normal">{activeDisplayCode || "------"}</p>
-                    </div>
+                    <OledDisplay className="w-full p-5 text-center">
+                      <p className="font-mono text-5xl font-semibold tracking-[0.14em] text-white">{activeDisplayCode || "------"}</p>
+                    </OledDisplay>
                     <div className="flex flex-wrap justify-center gap-2">
                       <Button
                         type="button"
@@ -2980,19 +3025,23 @@ export function ShopAttendancePage() {
           {canUseStudentCheckIn && (
             <TabsContent value="checkin" className="space-y-5">
               {myAttendance && (
-                <Card className="border-primary/25 bg-primary/[0.04]">
-                  <CardContent className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Signed in to the shop</p>
-                      <p className="font-heading text-3xl font-semibold tracking-tight text-foreground tabular-nums">
+                <OledDisplay className="p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="flex items-center gap-2 font-mono text-xs tracking-[0.08em] text-[#34d399] uppercase">
+                        <StatusLamp state="green" size="xs" />
+                        Signed in to shop
+                      </p>
+                      <p className="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums sm:text-4xl">
                         {formatLiveDuration(myAttendance.signInAt, now || Date.now())}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        Since {formatTime(myAttendance.signInAt)} · no code needed to sign out
+                      <p className="font-mono text-xs text-white/55">
+                        SINCE {formatTime(myAttendance.signInAt)} · NO CODE NEEDED TO SIGN OUT
                       </p>
                     </div>
                     <Button
                       type="button"
+                      variant="cta"
                       size="lg"
                       onClick={() => void handleSignOutOfShop()}
                       disabled={isAttendanceBusy}
@@ -3000,8 +3049,8 @@ export function ShopAttendancePage() {
                       {isAttendanceBusy ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
                       Sign out
                     </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                </OledDisplay>
               )}
               <Card>
                 <CardHeader>

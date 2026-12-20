@@ -276,7 +276,7 @@ export function PageTabs() {
   }
 
   return (
-    <nav aria-label="Pages in this app" className="border-b bg-card">
+    <nav aria-label="Pages in this app" className="border-b bg-card/95 shadow-[0_1px_2px_rgb(28_36_75/0.04)] backdrop-blur-md supports-[backdrop-filter]:bg-card/85">
       <div className="scrollbar-none mx-auto flex max-w-[75rem] items-stretch overflow-x-auto px-1 sm:px-3">
         {everyday.map((item) => (
           <TabLink key={item.href} item={item} />
