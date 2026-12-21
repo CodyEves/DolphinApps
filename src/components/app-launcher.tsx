@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Grid3X3,
   Home,
+  MonitorPlay,
   Package,
   Settings,
   Wrench,
@@ -95,6 +96,13 @@ const apps: LauncherApp[] = [
     description: "Charge and health",
     icon: BatteryCharging,
     accent: "green",
+  },
+  {
+    href: "/pit",
+    title: "Pit Display",
+    description: "Matches & checklist",
+    icon: MonitorPlay,
+    accent: "red",
   },
   {
     href: "/SOP",

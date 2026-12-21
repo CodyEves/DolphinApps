@@ -1,4 +1,4 @@
-import { StrictMode, lazy } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter, useParams } from "react-router";
 
@@ -30,6 +30,9 @@ const BadgesPage = lazy(() =>
 );
 const BatteriesPage = lazy(() =>
   import("@/pages/batteries").then((module) => ({ default: module.BatteriesPage })),
+);
+const PitDisplayPage = lazy(() =>
+  import("@/pages/pit-display").then((module) => ({ default: module.PitDisplayPage })),
 );
 const BatteryDetailPage = lazy(() =>
   import("@/pages/batteries").then((module) => ({ default: module.BatteryDetailPage })),
@@ -183,6 +186,16 @@ function LegacyEquipmentRedirect() {
 }
 
 const router = createBrowserRouter([
+  {
+    // Full-screen pit TV: no app bar.
+    path: "/pit",
+    errorElement: <RouteErrorPage />,
+    element: (
+      <Suspense fallback={null}>
+        <PitDisplayPage />
+      </Suspense>
+    ),
+  },
   {
     path: "/",
     element: <RootLayout />,

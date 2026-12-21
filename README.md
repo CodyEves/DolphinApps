@@ -216,6 +216,35 @@ Then set nicknames from each battery's **Edit battery** button, and use **Adjust
 to enter each battery's history from before the app. Health thresholds (IR watch 15 mΩ,
 high 20 mΩ, charged ≥ 95%) live in `convex/lib/batteryDomain.ts`.
 
+## Pit Display
+
+`/pit` is a full-screen display for the pit TV or laptop. It needs no sign-in to view.
+
+- **Next match:** big countdown to queue (or to the field), our alliance and bumper color, every team's
+  EPA, rank and pit, and one line on who's favored. "Field is running X min behind" compares the
+  latest on-field estimate with the published schedule.
+- **Event stream** beside the match board: the event's webcast from TBA, or paste a YouTube/Twitch
+  link in Settings. Always on, only around our matches, or hidden.
+- **Tap any team** (partner, opponent, anyone in the rankings or schedule) for their record, EPA/OPR,
+  upcoming matches and scores so far. **Find their pit** opens the Nexus pit map with their pit and ours.
+- **Pit checklist** (red button, or press `C`) slides in from the right. It's per match, starts with a
+  starter list you can edit, and logs which battery went in for that match straight into Batteries
+  (same PIN or sign-in rules as `/batteries`).
+- **Tools** (press `T`): show or hide Batteries, Match timer, Pit to-do, Field messages, Rankings and
+  Full schedule. The display remembers what's shown, the team, and the checklist on that device.
+
+Data: the server keeps one cached copy per team + event and pushes it to every open display over
+the Convex connection, so displays don't each hit the APIs. FIRST is the primary schedule, results and
+rankings feed; The Blue Alliance backs it up and adds OPRs; FRC Nexus adds queue times, pit addresses
+and field messages; Statbotics adds EPA (no key). With no keys set, Settings has a demo event.
+
+```bash
+bunx convex env set FRC_API_USERNAME "your-username"   # frc-events.firstinspires.org/services/API
+bunx convex env set FRC_API_TOKEN "your-token"
+bunx convex env set TBA_API_KEY "..."                 # thebluealliance.com/account
+bunx convex env set NEXUS_API_KEY "..."               # frc.nexus/api
+```
+
 ## Orders
 
 `/parts/orders` replaces the order spreadsheet. A request goes
