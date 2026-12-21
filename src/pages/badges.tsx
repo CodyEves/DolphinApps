@@ -5,25 +5,12 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
-import {
-  EncoderBadgeToken,
-  HardwareFader,
-  StatusLamp,
-  StepLedStrip,
-} from "@/components/hardware-ui";
+import { EncoderBadgeToken } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { canManageBadges } from "@/lib/role-access";
-import { cn } from "@/lib/utils";
 import { useEffectiveRole } from "@/providers/role-preview-provider";
 import { api } from "@convex/_generated/api";
 
@@ -98,8 +85,6 @@ export function BadgesPage() {
   const activeBadgeCount = badges?.filter((badge) => badge?.isActive).length ?? 0;
   const earnedBadgeCount =
     badges?.filter((badge) => badge && earnedAwards.has(badge._id)).length ?? 0;
-  const earnedPercent =
-    activeBadgeCount > 0 ? Math.round((earnedBadgeCount / activeBadgeCount) * 100) : 0;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -119,11 +104,69 @@ export function BadgesPage() {
       .catch(() => undefined);
   }, [isAuthenticated, syncMyBadges]);
 
+  const loaded = badges !== undefined && awards !== undefined;
+  const visibleBadges = (badges ?? []).filter((badge) => badge !== null);
+  const earnedBadges = visibleBadges.filter((badge) => earnedAwards.has(badge._id));
+  const lockedBadges = visibleBadges.filter((badge) => !earnedAwards.has(badge._id));
+  const summary =
+    !loaded || activeBadgeCount === 0
+      ? "You earn these automatically as you finish training and tool sign-offs."
+      : earnedBadgeCount === 0
+        ? "None yet. Your first one arrives when you finish a training path or a tool sign-off."
+        : earnedBadgeCount >= activeBadgeCount
+          ? `All ${activeBadgeCount} earned. Nicely done.`
+          : `${earnedBadgeCount} of ${activeBadgeCount} earned. The rest arrive as you finish training and tool sign-offs.`;
+
+  const shelf = "grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4";
+
+  function renderBadge(badge: (typeof visibleBadges)[number]) {
+    const award = earnedAwards.get(badge._id);
+    const token = badgeTokenMeta(badge.title, `${badge.description} ${badge.criteriaSummary}`);
+    const requirements = [
+      ...badge.requiredTracks.map((track) => track.title),
+      ...badge.requiredEquipment.map((equipment) => equipment.name),
+    ];
+
+    return (
+      <li key={badge._id} className="flex flex-col items-center text-center">
+        <EncoderBadgeToken
+          icon={token.icon}
+          accent={token.accent}
+          earned={Boolean(award)}
+          size="lg"
+        />
+        <div className="mt-4 flex items-center gap-1">
+          <h3 className="text-base leading-snug font-semibold">{badge.title}</h3>
+          {canManageBadgeRecords && (
+            <Button asChild variant="ghost" size="icon" className="size-7" aria-label={`Edit ${badge.title}`}>
+              <Link to={`/badges/${badge._id}/edit`}>
+                <Pencil className="size-3.5" />
+              </Link>
+            </Button>
+          )}
+        </div>
+        {award ? (
+          <p className="mt-1 text-sm text-muted-foreground">Earned {formatDate(award.earnedAt)}</p>
+        ) : (
+          <p className="mt-1 max-w-[26ch] text-sm leading-5 text-muted-foreground">
+            {badge.criteriaSummary ||
+              (requirements.length > 0 ? `Finish ${requirements.join(", ")}` : badge.description)}
+          </p>
+        )}
+        {!badge.isActive && (
+          <Badge variant="secondary" className="mt-2">
+            Inactive
+          </Badge>
+        )}
+      </li>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-5xl">
       <PageHeading
         title="Your badges"
-        description="You earn these automatically as you finish training and tool sign-offs."
+        description={summary}
         actions={
           <Authenticated>
             {canManageBadgeRecords && (
@@ -147,165 +190,47 @@ export function BadgesPage() {
       />
 
       <Unauthenticated>
-        <Card className="chassis-panel overflow-hidden rounded-[18px] p-0">
-          <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
-            <span className="text-xs text-muted-foreground font-medium">
-              Anodized Qualification Tokens
-            </span>
+        <div className="flex flex-col items-center py-10 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <EncoderBadgeToken icon={ShieldCheck} accent="green" earned size="lg" />
+            <EncoderBadgeToken icon={Wrench} accent="red" earned size="lg" />
+            <EncoderBadgeToken icon={Cpu} accent="amber" earned={false} size="lg" />
           </div>
-          <div className="milled-recess mx-6 mt-6 flex flex-wrap items-center justify-center gap-6 rounded-[14px] px-6 py-7">
-            <EncoderBadgeToken icon={ShieldCheck} accent="green" earned />
-            <EncoderBadgeToken icon={Wrench} accent="red" earned />
-            <EncoderBadgeToken icon={Cpu} accent="amber" earned={false} />
-            <EncoderBadgeToken icon={Award} accent="blue" earned={false} />
-          </div>
-          <CardHeader className="justify-items-center px-6 py-6 text-center">
-            <CardTitle>Sign in to load badges</CardTitle>
-            <CardDescription>
-              Badge progress is tied to your training and equipment records.
-            </CardDescription>
-            <div className="pt-2">
-              <Button asChild className="te-key-red border-0">
-                <Link to="/auth">Sign in</Link>
-              </Button>
-            </div>
-          </CardHeader>
-        </Card>
+          <h2 className="mt-8 text-xl font-semibold">Sign in to see your badges</h2>
+          <p className="mt-1.5 max-w-[44ch] text-[15px] leading-6 text-muted-foreground">
+            Badges come from your own training and tool sign-offs.
+          </p>
+          <Button asChild variant="cta" className="mt-5">
+            <Link to="/auth">Sign in</Link>
+          </Button>
+        </div>
       </Unauthenticated>
 
       <Authenticated>
-        <div className="space-y-6">
-          {badges !== undefined && awards !== undefined && activeBadgeCount > 0 && (
-            <section className="chassis-panel rounded-[18px] p-5 sm:p-6">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <StatusLamp state={earnedBadgeCount > 0 ? "green" : "off"} size="xs" />
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Your collection
-                    </span>
-                  </div>
-                  <p className="font-heading text-2xl font-semibold tabular-nums">
-                    {earnedBadgeCount} of {activeBadgeCount} badges earned
-                  </p>
-                </div>
-                <div className="w-full space-y-2 sm:max-w-xs">
-                  <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
-                    <span>PROGRESS</span>
-                    <span>{earnedPercent}%</span>
-                  </div>
-                  <HardwareFader
-                    percent={earnedPercent}
-                    tone="green"
-                    label={`${earnedBadgeCount} of ${activeBadgeCount} badges earned`}
-                  />
-                  <StepLedStrip percent={earnedPercent} steps={10} />
-                </div>
-              </div>
-            </section>
-          )}
-
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {badges === undefined && (
-              <ListSkeleton className="md:col-span-2 xl:col-span-3" label="Loading badges" />
-            )}
-            {badges?.length === 0 && (
-              <Card className="md:col-span-2 xl:col-span-3">
-                <CardHeader>
-                  <CardTitle>No badges yet</CardTitle>
-                  <CardDescription>
-                    Admins and mentors can create the first badge to start awarding achievements.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            )}
-            {badges?.map((badge) => {
-              if (!badge) {
-                return null;
-              }
-
-              const award = earnedAwards.get(badge._id);
-              const isEarned = Boolean(award);
-              const token = badgeTokenMeta(badge.title, `${badge.description} ${badge.criteriaSummary}`);
-
-              return (
-                <Card
-                  key={badge._id}
-                  className={cn(
-                    "chassis-panel flex flex-col overflow-hidden rounded-[16px] p-0",
-                    isEarned && "ring-1 ring-primary/35",
-                  )}
-                >
-                  <div className="chassis-seam flex items-center justify-between border-b px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <StatusLamp state={isEarned ? "green" : "off"} size="xs" />
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {token.code}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {award ? (
-                        <span className="text-xs font-semibold text-success">
-                          Earned {formatDate(award.earnedAt)}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground font-medium">
-                          Not yet
-                        </span>
-                      )}
-                      {canManageBadgeRecords && (
-                        <Button asChild variant="ghost" size="icon" className="size-7" aria-label="Edit badge">
-                          <Link to={`/badges/${badge._id}/edit`}>
-                            <Pencil className="size-3.5" />
-                          </Link>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-4 px-5 pt-5 pb-4">
-                    <EncoderBadgeToken
-                      icon={token.icon}
-                      accent={token.accent}
-                      earned={isEarned}
-                    />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <CardTitle className="text-base leading-snug">{badge.title}</CardTitle>
-                        {!badge.isActive && <Badge variant="secondary">Inactive</Badge>}
-                      </div>
-                      <CardDescription className="text-sm leading-5">
-                        {badge.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-
-                  <CardContent className="mt-auto space-y-3 border-t border-border/70 px-5 py-3.5">
-                    {badge.criteriaSummary && (
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {badge.criteriaSummary}
-                      </p>
-                    )}
-                    {(badge.requiredTracks.length > 0 || badge.requiredEquipment.length > 0) && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {badge.requiredTracks.map((track) => (
-                          <Badge key={track._id} variant="secondary" className="text-xs">
-                            {track.title}
-                          </Badge>
-                        ))}
-                        {badge.requiredEquipment.map((equipment) => (
-                          <Badge key={equipment._id} variant="outline" className="text-xs">
-                            {equipment.name}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+        {!loaded && <ListSkeleton label="Loading badges" />}
+        {loaded && visibleBadges.length === 0 && (
+          <div className="py-10 text-center">
+            <h2 className="text-xl font-semibold">No badges yet</h2>
+            <p className="mt-1.5 text-[15px] text-muted-foreground">
+              {canManageBadgeRecords
+                ? "Create the first badge to start awarding achievements."
+                : "A mentor will add the first badges soon."}
+            </p>
           </div>
-        </div>
+        )}
+        {loaded && visibleBadges.length > 0 && (
+          <div className="space-y-14 pt-2">
+            {earnedBadges.length > 0 && <ul className={shelf}>{earnedBadges.map(renderBadge)}</ul>}
+            {lockedBadges.length > 0 && (
+              <section>
+                {earnedBadges.length > 0 && (
+                  <h2 className="mb-8 text-lg font-semibold">Still to earn</h2>
+                )}
+                <ul className={shelf}>{lockedBadges.map(renderBadge)}</ul>
+              </section>
+            )}
+          </div>
+        )}
       </Authenticated>
     </div>
   );

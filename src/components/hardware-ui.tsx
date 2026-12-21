@@ -65,15 +65,19 @@ export function HardwareFader({
   percent,
   label,
   tone = "blue",
+  surface = "default",
   className,
 }: {
   percent: number;
   label: string;
   tone?: "blue" | "red" | "green";
+  /** "brand" is for a bar sitting on a Dolphin Blue panel. */
+  surface?: "default" | "brand";
   className?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
   const done = clamped >= 100;
+  const onBrand = surface === "brand";
 
   return (
     <div
@@ -84,17 +88,19 @@ export function HardwareFader({
       aria-label={label}
       className={cn("relative flex h-7 items-center", className)}
     >
-      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-foreground/10">
+      <div className={cn("relative h-2.5 w-full overflow-hidden rounded-full", onBrand ? "bg-white/20" : "bg-foreground/10")}>
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.2,0.9,0.25,1)]",
             done
               ? "bg-brand-star"
-              : tone === "red"
-                ? "bg-cta"
-                : tone === "green"
-                  ? "bg-[#22c55e]"
-                  : "bg-[#2f6fd0] dark:bg-[#5c9bf2]",
+              : onBrand
+                ? "bg-white"
+                : tone === "red"
+                  ? "bg-cta"
+                  : tone === "green"
+                    ? "bg-[#22c55e]"
+                    : "bg-[#2f6fd0] dark:bg-[#5c9bf2]",
           )}
           style={{ width: `${clamped}%` }}
         />
@@ -103,8 +109,15 @@ export function HardwareFader({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white shadow-[0_4px_10px_-3px_rgb(15_45_100/0.5)] transition-[left] duration-700 ease-[cubic-bezier(0.2,0.9,0.25,1)] dark:border-[#0d2145]",
-          done ? "bg-brand-star text-[#5a3d00]" : tone === "red" ? "bg-cta text-white" : "bg-[#16478e] text-white",
+          "pointer-events-none absolute top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 shadow-[0_4px_10px_-3px_rgb(15_45_100/0.5)] transition-[left] duration-700 ease-[cubic-bezier(0.2,0.9,0.25,1)]",
+          onBrand ? "border-[#16478e]" : "border-white dark:border-[#0d2145]",
+          done
+            ? "bg-brand-star text-[#5a3d00]"
+            : onBrand
+              ? "bg-white text-[#16478e]"
+              : tone === "red"
+                ? "bg-cta text-white"
+                : "bg-[#16478e] text-white",
         )}
         style={{ left: `clamp(14px, ${clamped}%, calc(100% - 14px))` }}
       >
@@ -186,23 +199,29 @@ export function EncoderBadgeToken({
   icon: Icon,
   earned,
   accent = "blue",
+  size = "md",
   className,
 }: {
   icon: LucideIcon;
   earned: boolean;
   accent?: "blue" | "red" | "green" | "amber";
+  size?: "md" | "lg";
   className?: string;
 }) {
+  const box = size === "lg" ? "size-24" : "size-16";
+  const glyph = size === "lg" ? "size-9" : "size-6";
+
   if (!earned) {
     return (
       <div
         aria-hidden="true"
         className={cn(
-          "relative grid size-16 shrink-0 place-items-center rounded-full border-2 border-dashed border-foreground/15 text-muted-foreground/55",
+          "relative grid shrink-0 place-items-center rounded-full border-2 border-dashed border-foreground/15 text-muted-foreground/55",
+          box,
           className,
         )}
       >
-        <Icon className="size-6" strokeWidth={1.7} />
+        <Icon className={glyph} strokeWidth={1.7} />
       </div>
     );
   }
@@ -210,7 +229,12 @@ export function EncoderBadgeToken({
   return (
     <div
       aria-hidden="true"
-      className={cn("anodized-disc relative grid size-16 shrink-0 place-items-center rounded-full p-[5px]", className)}
+      className={cn(
+        "anodized-disc relative grid shrink-0 place-items-center rounded-full",
+        size === "lg" ? "p-[7px]" : "p-[5px]",
+        box,
+        className,
+      )}
     >
       <div
         className={cn(
@@ -224,7 +248,7 @@ export function EncoderBadgeToken({
                 : "bg-[#16478e]",
         )}
       >
-        <Icon className="size-6" strokeWidth={2.1} />
+        <Icon className={glyph} strokeWidth={2.1} />
       </div>
     </div>
   );

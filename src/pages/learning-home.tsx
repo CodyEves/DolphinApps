@@ -1,6 +1,6 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
-import { ArrowRight, CheckCircle2, GraduationCap } from "lucide-react";
+import { ArrowRight, GraduationCap } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -9,15 +9,12 @@ import {
   HardwareFader,
   ModuleIconLens,
   OledDisplay,
-  StatusLamp,
-  StepLedStrip,
 } from "@/components/hardware-ui";
 import {
   CheckTypeLabel,
   StatusPill,
   formatMinutes,
   groupByStage,
-  pathIcon,
   statusMeta,
 } from "@/components/learning/learning-ui";
 import type { CheckType, PathColor, SkillStatus } from "@/components/learning/learning-ui";
@@ -53,13 +50,6 @@ function nextSkill(skills: SkillRow[]) {
     skills.find((skill) => skill.status === "needs_work") ??
     skills.find((skill) => skill.status === null)
   );
-}
-
-function pathAccent(slug: string): "blue" | "amber" | "red" | "neutral" {
-  if (slug.startsWith("electrical")) return "amber";
-  if (slug.startsWith("business")) return "red";
-  if (slug.startsWith("mechanical")) return "blue";
-  return "neutral";
 }
 
 export function LearningHomePage() {
@@ -101,7 +91,7 @@ export function LearningHomePage() {
     <div className="mx-auto max-w-6xl">
       <PageHeading
         title="Your skills by path"
-        description="Pick your path, work through the skills at your own pace, and prove each one with a self-check, a quiz, or a mentor sign-off."
+        description="Work through these at your own pace. Each skill ends with a self-check, a quiz, or a mentor sign-off."
       />
 
       {!isLoading && !isAuthenticated && (
@@ -150,54 +140,36 @@ export function LearningHomePage() {
 
       {data && activePath && (
         <div className="grid gap-6">
-          {/* Physical Channel Selector Keys */}
-          <div role="tablist" aria-label="Learning paths" className="grid gap-3 sm:grid-cols-3">
-            {paths.map((path) => {
-              const Icon = pathIcon(path.slug);
-              const counts = countByStatus(path.skills);
-              const pct = counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0;
-              const isActive = path._id === activePath._id;
+          {paths.length > 1 && (
+            <div role="tablist" aria-label="Learning paths" className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+              {paths.map((path) => {
+                const counts = countByStatus(path.skills);
+                const isActive = path._id === activePath._id;
 
-              return (
-                <button
-                  key={path._id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => choosePath(path._id)}
-                  className={cn(
-                    "te-key flex flex-col gap-3 rounded-[14px] p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                    isActive && "ring-2 ring-primary/50",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <ModuleIconLens
-                      icon={Icon}
-                      accent={isActive ? pathAccent(path.slug) : "neutral"}
-                      size="sm"
-                    />
-                    <div className="flex items-center gap-1.5">
-                      <StatusLamp state={isActive ? "red" : pct === 100 ? "green" : "off"} size="xs" />
-                    </div>
-                  </div>
-
-                  <div className="min-w-0 space-y-2">
-                    <span className="block truncate font-heading text-sm font-semibold">
-                      {path.title}
+                return (
+                  <button
+                    key={path._id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => choosePath(path._id)}
+                    className={cn(
+                      "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold outline-none transition-[background-color,color,transform] duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/45 active:scale-[0.97]",
+                      isActive
+                        ? "bg-[#16478e] text-white shadow-[0_6px_14px_-8px_rgb(22_71_142/0.9)] dark:bg-[#2460b8]"
+                        : "bg-card text-muted-foreground shadow-card hover:text-foreground",
+                    )}
+                  >
+                    {path.title}
+                    <span className={cn("text-xs font-medium tabular-nums", isActive ? "text-white/75" : "text-muted-foreground")}>
+                      {counts.done}/{counts.total}
+                      {!path.isPublished && ", hidden"}
                     </span>
-                    <StepLedStrip percent={pct} steps={8} />
-                    <span className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                      <span>
-                        {counts.done}/{counts.total} skills
-                        {!path.isPublished && " · hidden"}
-                      </span>
-                      <span>{pct}%</span>
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <PathPanel
             title={activePath.title}
@@ -230,108 +202,68 @@ function PathPanel({
   const stages = groupByStage(skills);
 
   return (
-    <div className="grid gap-6">
-      <section className="chassis-panel overflow-hidden rounded-[18px] p-5 sm:p-6">
-        <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-stretch">
-          <OledDisplay className="flex flex-col justify-between gap-4 p-5">
+    <div className="grid gap-9">
+      {/* One panel: where you are in this path, and the next skill to open. */}
+      <OledDisplay className="p-6 sm:p-8">
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
+          <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs text-white/45 font-medium">
-                <span>ACTIVE PATH</span>
-                <span className="text-[#60a5fa] tabular-nums">
-                  {counts.done}/{counts.total} · {percent}%
-                </span>
-              </div>
-              <h2 className="text-xl font-semibold text-white sm:text-2xl">{title}</h2>
-              <p className="max-w-[55ch] text-sm leading-relaxed text-white/65">{summary}</p>
+              <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-white sm:text-[1.75rem]">{title}</h2>
+              <p className="max-w-[52ch] text-[15px] leading-relaxed text-white/80">{summary}</p>
             </div>
-
-            <div className="space-y-2 border-t border-white/10 pt-3.5">
-              <div className="flex flex-wrap justify-between gap-2 text-xs text-white/50 tabular-nums">
-                <span>COMPLETION</span>
-                <span>
-                  {counts.waiting > 0 && `${counts.waiting} AWAITING MENTOR`}
-                  {counts.waiting > 0 && counts.needsWork > 0 && " · "}
-                  {counts.needsWork > 0 && `${counts.needsWork} NEEDS WORK`}
-                </span>
-              </div>
-              <StepLedStrip percent={percent} steps={12} />
+            <div>
+              <HardwareFader percent={percent} surface="brand" label={`${title} progress`} />
+              <p className="mt-0.5 text-sm text-white/80 tabular-nums">
+                {counts.done} of {counts.total} skills done
+                {counts.waiting > 0 && `, ${counts.waiting} waiting on a mentor`}
+                {counts.needsWork > 0 && `, ${counts.needsWork} to fix`}
+              </p>
             </div>
-          </OledDisplay>
-
-          <div className="milled-recess flex flex-col justify-between gap-4 rounded-[12px] p-5">
-            {upNext ? (
-              <>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {upNext.status === "needs_work" ? "Fix next" : "Up next"} · {upNext.stage}
-                    </span>
-                    <StatusLamp state={upNext.status === "needs_work" ? "red" : "blue"} size="xs" />
-                  </div>
-                  <p className="font-heading text-base font-semibold leading-snug">{upNext.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatMinutes(upNext.estimatedMinutes)} · <CheckTypeLabel checkType={upNext.checkType} />
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <HardwareFader
-                    percent={percent}
-                    tone={percent === 100 ? "green" : "blue"}
-                    label={`${title} progress`}
-                  />
-                  <div className="flex justify-end">
-                    <Button asChild size="sm" className="te-key-red border-0">
-                      <Link to={`/training/skills/${upNext._id}`}>
-                        {canTrackProgress ? "Start skill" : "Open skill"}
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-2">
-                <p className="flex items-center gap-2 text-sm font-semibold text-success">
-                  <CheckCircle2 className="size-4" aria-hidden />
-                  {counts.waiting > 0 ? "Almost there" : "Path complete"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {counts.waiting > 0
-                    ? "Everything else is done. Your mentor sign-offs are in the queue."
-                    : "You've finished every skill in this path. Try another path to cross-train."}
-                </p>
-              </div>
-            )}
           </div>
-        </div>
-      </section>
 
-      <div className="grid gap-5">
-        {stages.map((group, stageIndex) => {
+          {upNext ? (
+            <div className="space-y-3 lg:justify-self-end lg:text-right">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-white/70">
+                  {upNext.status === "needs_work" ? "Fix next" : "Up next"}, {formatMinutes(upNext.estimatedMinutes)}
+                </p>
+                <p className="text-lg leading-snug font-bold text-white">{upNext.title}</p>
+              </div>
+              <Button asChild size="lg" variant="cta">
+                <Link to={`/training/skills/${upNext._id}`}>
+                  {canTrackProgress ? "Start skill" : "Open skill"}
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="max-w-sm space-y-1 lg:justify-self-end lg:text-right">
+              <p className="text-lg font-bold text-white">{counts.waiting > 0 ? "Almost there" : "Path complete"}</p>
+              <p className="text-sm leading-relaxed text-white/80">
+                {counts.waiting > 0
+                  ? "Everything else is done. Your mentor sign-offs are in the queue."
+                  : "You've finished every skill in this path. Try another path to cross-train."}
+              </p>
+            </div>
+          )}
+        </div>
+      </OledDisplay>
+
+      <div className="grid gap-8">
+        {stages.map((group) => {
           const stageDone = group.items.filter((skill) => skill.status === "completed").length;
-          const stageComplete = group.items.length > 0 && stageDone === group.items.length;
 
           return (
             <section key={group.stage} aria-labelledby={`stage-${group.stage}`} className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 id={`stage-${group.stage}`} className="flex items-center gap-2 text-base font-semibold">
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {String(stageIndex + 1).padStart(2, "0")}
-                  </span>
                   {group.stage}
-                  {stageComplete && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2 py-0.5 text-xs font-semibold text-success">
-                      <StatusLamp state="green" size="xs" />
-                      Done
-                    </span>
-                  )}
                 </h3>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {stageDone}/{group.items.length}
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {stageDone} of {group.items.length}
                 </span>
               </div>
-              <ul className="chassis-panel divide-y overflow-hidden rounded-[14px]">
+              <ul className="chassis-panel divide-y overflow-hidden rounded-[22px]">
                 {group.items.map((skill) => {
                   const meta = statusMeta(skill.status, skill.checkType);
 
@@ -374,7 +306,9 @@ function PathPanel({
                           </span>
                         </span>
                         <span className="hidden shrink-0 sm:block">
-                          {skill.status && <StatusPill status={skill.status} checkType={skill.checkType} />}
+                          {skill.status && skill.status !== "completed" && (
+                            <StatusPill status={skill.status} checkType={skill.checkType} />
+                          )}
                         </span>
                         <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground opacity-40 transition-all group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100" aria-hidden />
                       </Link>

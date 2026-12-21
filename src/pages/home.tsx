@@ -1,7 +1,7 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { ArrowRight, LogIn } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { ArrowRight, BatteryCharging, Bell, LogIn } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 
 import { HardwareFader } from "@/components/hardware-ui";
@@ -20,9 +20,8 @@ type AppTile = {
   href: string;
   /** Sticker art in /public/art. */
   art: string;
-  description: string;
-  /** A short live note, shown only when there is something to say. */
-  note?: { text: string; tone: "live" | "alert" | "quiet" };
+  /** A live marker, shown only when there is something to say. */
+  note?: { text: string; tone: "live" | "alert" };
 };
 
 function greeting(now = new Date()) {
@@ -42,14 +41,6 @@ function firstName(profile: { firstName?: string; displayName?: string } | null 
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
-const cellStyles = {
-  ready: "bg-[#22c55e]",
-  in_robot: "bg-[#3b82f6]",
-  needs_charge: "bg-[#f5a524]",
-  unknown: "bg-foreground/20",
-  retired: "bg-foreground/15",
-} as const;
-
 /** A four-point sparkle. Purely decorative. */
 function Sparkle({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
@@ -62,40 +53,9 @@ function Sparkle({ className, style }: { className?: string; style?: CSSProperti
   );
 }
 
-/** One "right now" card under the hero. */
-function NowCard({
-  to,
-  className,
-  children,
-}: {
-  to: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      to={to}
-      className={cn(
-        "te-key group flex flex-col justify-between gap-3 rounded-[22px] p-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        className,
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
-
-function CardLink({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary dark:text-[#9cc4ff]">
-      {children}
-      <ArrowRight
-        className="size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:translate-x-1"
-        aria-hidden
-      />
-    </span>
-  );
-}
+/** A small link in the hero's status line. */
+const heroLink =
+  "inline-flex items-center gap-1.5 rounded-full underline-offset-4 outline-none transition-colors hover:text-white hover:underline focus-visible:ring-[3px] focus-visible:ring-white/60";
 
 export function HomePage() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -170,40 +130,32 @@ export function HomePage() {
       title: activeProgramMeta.trainingTitle,
       href: "/dashboard",
       art: "/art/app-learning.webp",
-      description: "Skills, labs and badges",
-      note: nextSkill && skillsTotal ? { text: `${skillsDone} of ${skillsTotal} done`, tone: "quiet" } : undefined,
     },
     {
       title: "Shop Attendance",
       href: "/shop",
       art: "/art/app-shop.webp",
-      description: "Check in and see your hours",
       note: isShopOpen ? { text: "Open now", tone: "live" } : undefined,
     },
     {
       title: "Shop Tools",
       href: "/tools",
       art: "/art/app-tools.webp",
-      description: "How to use each machine safely",
     },
     {
       title: activeProgramMeta.partsTitle,
       href: "/parts",
       art: "/art/app-parts.webp",
-      description: "Parts lists, shop queue and orders",
     },
     {
       title: "Batteries",
       href: "/batteries",
       art: "/art/app-batteries.webp",
-      description: "Which ones are charged and healthy",
-      note: readyBatteries > 0 ? { text: `${readyBatteries} ready`, tone: "quiet" } : undefined,
     },
     {
       title: "SOP Book",
       href: "/SOP",
       art: "/art/app-sop.webp",
-      description: "How the team does things",
     },
     ...(hasManagementAccess
       ? [
@@ -211,13 +163,11 @@ export function HomePage() {
             title: "Interviews",
             href: "/interviews",
             art: "/art/app-interviews.webp",
-            description: "Tryout schedule and mentor slots",
           },
           {
             title: "Management",
             href: "/management",
             art: "/art/app-management.webp",
-            description: "People, reviews and badges",
             note: unreadCount > 0 ? { text: `${unreadCount} waiting`, tone: "alert" as const } : undefined,
           },
         ]
@@ -280,18 +230,37 @@ export function HomePage() {
                   <Button asChild size="lg" variant="cta">
                     <Link to={shopAction.href}>{shopAction.label}</Link>
                   </Button>
-                  {nextSkill && (
-                    <Button
-                      asChild
-                      size="lg"
-                      className="bg-white text-[#16478e] shadow-[0_8px_18px_-9px_rgb(0_0_0/0.6)] hover:bg-white hover:shadow-[0_12px_22px_-9px_rgb(0_0_0/0.65)] dark:bg-white dark:hover:bg-white"
-                    >
-                      <Link to={`/training/skills/${nextSkill._id}`}>Keep learning</Link>
-                    </Button>
-                  )}
                 </>
               )}
             </div>
+
+            {/* Quiet status line: the small stuff that used to be its own cards. */}
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-sm text-white/80">
+              {!signedOut && shop !== undefined && isShopOpen && (
+                <li>
+                  <Link to={shopAction.href} className={heroLink}>
+                    <span aria-hidden className="size-2 rounded-full bg-[#4ade80]" />
+                    {shop.openCount} in the shop
+                  </Link>
+                </li>
+              )}
+              {batteries !== undefined && activeBatteries.length > 0 && (
+                <li>
+                  <Link to="/batteries" className={heroLink}>
+                    <BatteryCharging className="size-4" aria-hidden />
+                    {readyBatteries} of {activeBatteries.length} batteries ready
+                  </Link>
+                </li>
+              )}
+              {!signedOut && feed !== undefined && unreadCount > 0 && (
+                <li>
+                  <Link to={feed.canReview ? "/management/reviews" : "/dashboard"} className={heroLink}>
+                    <Bell className="size-4" aria-hidden />
+                    {unreadCount} waiting on you
+                  </Link>
+                </li>
+              )}
+            </ul>
           </div>
 
           {/* The logo mascot, exactly as drawn, flies in once and then hovers. */}
@@ -330,17 +299,17 @@ export function HomePage() {
         </svg>
       </section>
 
-      <div className="mx-auto max-w-[75rem] space-y-9 px-4 pb-12 sm:px-6">
-        {/* What's happening right now. Sits up over the water line. */}
-        <section aria-label="Right now" className="relative z-10 -mt-14 grid grid-cols-2 gap-3 sm:-mt-16 sm:gap-4 lg:grid-cols-[1.55fr_1fr_1fr_1fr]">
+      <div className="mx-auto max-w-[75rem] space-y-10 px-4 pb-14 sm:space-y-12 sm:px-6">
+        {/* The one thing to do next. Sits up over the water line. */}
+        <section aria-label="Pick up where you left off" className="relative z-10 -mt-12 sm:-mt-14">
           {signedOut ? (
-            <div className="chassis-panel flex items-center gap-4 rounded-[22px] p-5 col-span-2 lg:col-span-3">
+            <div className="chassis-panel flex items-center gap-4 rounded-[26px] p-5 sm:gap-5 sm:p-6">
               <img
                 src="/robot-dolphins-error.png"
                 alt="Robot Dolphins From Outer Space logo"
-                width={80}
-                height={80}
-                className="size-20 shrink-0 rounded-[18px]"
+                width={72}
+                height={72}
+                className="size-18 shrink-0 rounded-[18px]"
               />
               <div className="min-w-0 space-y-1">
                 <h2 className="text-lg leading-snug">Sign in with Slack or your team ID</h2>
@@ -350,201 +319,94 @@ export function HomePage() {
                 </p>
               </div>
             </div>
-          ) : (
-            <>
-              {/* Next skill, with the flight-path progress bar. */}
-              {learning === undefined ? (
-                <div className="chassis-panel col-span-2 space-y-3 rounded-[22px] p-5 lg:col-span-1" aria-busy>
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="h-6 w-4/5" />
-                  <Skeleton className="h-3 w-full" />
-                </div>
-              ) : (
-                <NowCard
-                  to={nextSkill ? `/training/skills/${nextSkill._id}` : "/training"}
-                  className="col-span-2 lg:col-span-1"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      {focusPath && <p className="text-sm font-medium text-muted-foreground">{focusPath.title}</p>}
-                      <h2 className="text-xl leading-snug">
-                        {nextSkill
-                          ? nextSkill.title
-                          : skillsTotal === 0
-                            ? "No skills published yet"
-                            : "Path complete. Nice flying."}
-                      </h2>
-                    </div>
-                  </div>
-                  {skillsTotal > 0 && (
-                    <div className="space-y-1">
-                      <HardwareFader
-                        percent={skillsPercent}
-                        label={`${skillsDone} of ${skillsTotal} skills done`}
-                      />
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm text-muted-foreground tabular-nums">
-                          {skillsDone} of {skillsTotal} skills done
-                        </p>
-                        <CardLink>{pathComplete ? "See all paths" : "Open skill"}</CardLink>
-                      </div>
-                    </div>
-                  )}
-                </NowCard>
-              )}
-
-              {/* Shop */}
-              {shop === undefined ? (
-                <div className="chassis-panel space-y-3 rounded-[22px] p-5" aria-busy>
-                  <Skeleton className="h-9 w-16" />
-                  <Skeleton className="h-4 w-24" />
-                </div>
-              ) : (
-                <NowCard to={shopAction.href}>
-                  <div>
-                    <p className="font-display text-[2rem] leading-none font-semibold tracking-[-0.04em] tabular-nums">
-                      {isShopOpen ? shop.openCount : "Closed"}
-                    </p>
-                    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                      {isShopOpen && (
-                        <span
-                          aria-hidden
-                          className="size-2 rounded-full bg-[#22c55e] text-[#22c55e] motion-safe:animate-[ping-soft_2.4s_ease-out_infinite]"
-                        />
-                      )}
-                      {isShopOpen ? "in the shop now" : "The shop isn't open"}
-                    </p>
-                  </div>
-                  <CardLink>{shopAction.label}</CardLink>
-                </NowCard>
-              )}
-            </>
-          )}
-
-          {/* Batteries: public, so it shows signed out too. */}
-          {batteries === undefined ? (
-            <div className="chassis-panel space-y-3 rounded-[22px] p-5" aria-busy>
-              <Skeleton className="h-9 w-20" />
-              <Skeleton className="h-4 w-24" />
+          ) : learning === undefined ? (
+            <div className="chassis-panel space-y-3 rounded-[26px] p-6" aria-busy>
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-6 w-3/5" />
             </div>
           ) : (
-            <NowCard to="/batteries" className={signedOut ? "col-span-2 lg:col-span-1" : undefined}>
-              <div>
-                <p className="font-display text-[2rem] leading-none font-semibold tracking-[-0.04em] tabular-nums">
-                  {activeBatteries.length === 0 ? (
-                    "None yet"
-                  ) : (
-                    <>
-                      {readyBatteries}
-                      <span className="text-lg text-muted-foreground"> of {activeBatteries.length}</span>
-                    </>
-                  )}
+            <Link
+              to={nextSkill ? `/training/skills/${nextSkill._id}` : "/training"}
+              className="te-key group grid items-center gap-x-8 gap-y-4 rounded-[26px] p-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {nextSkill ? "Up next" : "Learning"}
+                  {focusPath ? ` in ${focusPath.title}` : ""}
                 </p>
-                <p className="mt-1.5 text-sm text-muted-foreground">
-                  {activeBatteries.length === 0 ? "No batteries are being tracked" : "batteries ready to run"}
-                </p>
-                {activeBatteries.length > 0 && (
-                  <ul className="mt-2.5 flex h-4 items-end gap-[3px]" aria-label="Battery charge states">
-                    {activeBatteries.slice(0, 16).map((battery, index) => (
-                      <li
-                        key={battery._id}
-                        title={`${battery.displayName}: ${battery.state.replace("_", " ")}`}
-                        className="relative h-4 w-2 overflow-hidden rounded-[3px] bg-foreground/10"
-                      >
-                        <span
-                          className={cn("absolute inset-0 origin-bottom animate-cell", cellStyles[battery.state])}
-                          style={{ animationDelay: `${index * 28}ms` }}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <h2 className="text-xl leading-snug">
+                  {nextSkill
+                    ? nextSkill.title
+                    : skillsTotal === 0
+                      ? "No skills published yet"
+                      : "Path complete. Nice flying."}
+                </h2>
               </div>
-              <CardLink>{activeBatteries.length === 0 ? "Set up batteries" : "See batteries"}</CardLink>
-            </NowCard>
-          )}
 
-          {/* Inbox */}
-          {!signedOut &&
-            (feed === undefined ? (
-              <div className="chassis-panel space-y-3 rounded-[22px] p-5" aria-busy>
-                <Skeleton className="h-9 w-12" />
-                <Skeleton className="h-4 w-28" />
-              </div>
-            ) : (
-              <NowCard
-                to={feed.canReview && unreadCount > 0 ? "/management/reviews" : "/dashboard"}
-                className="col-span-2 lg:col-span-1"
-              >
-                <div>
-                  <p
-                    className={cn(
-                      "font-display text-[2rem] leading-none font-semibold tracking-[-0.04em] tabular-nums",
-                      unreadCount > 0 && "text-cta",
-                    )}
-                  >
-                    {unreadCount === 0 ? "All clear" : unreadCount > 99 ? "99+" : unreadCount}
-                  </p>
-                  <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
-                    {unreadCount === 0
-                      ? "Nothing is waiting on you"
-                      : (feed.notifications[0]?.title ?? "Things are waiting on you")}
+              {skillsTotal > 0 && (
+                <div className="min-w-0">
+                  <HardwareFader percent={skillsPercent} label={`${skillsDone} of ${skillsTotal} skills done`} />
+                  <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
+                    {skillsDone} of {skillsTotal} skills done
                   </p>
                 </div>
-                {unreadCount > 0 && <CardLink>{feed.canReview ? "Open reviews" : "Take a look"}</CardLink>}
-              </NowCard>
-            ))}
+              )}
+
+              <span className="inline-flex h-11 items-center justify-center gap-2 justify-self-start rounded-full bg-[#16478e] px-5 text-sm font-semibold text-white shadow-[0_8px_18px_-9px_rgb(22_71_142/0.75)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:translate-x-1 md:justify-self-end dark:bg-[#2460b8]">
+                {pathComplete || skillsTotal === 0 ? "See all paths" : "Open skill"}
+                <ArrowRight className="size-4" aria-hidden />
+              </span>
+            </Link>
+          )}
         </section>
 
-        <section aria-labelledby="apps-heading" className="space-y-4">
+        {/* Apps as icons on the page itself, like a phone's home screen: no boxes. */}
+        <section aria-labelledby="apps-heading" className="space-y-5">
           <h2 id="apps-heading" className="text-xl">
             {signedOut ? "What's inside" : "Your apps"}
           </h2>
 
           <ul
             className={cn(
-              "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4",
-              apps.length > 6 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+              "grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4",
+              apps.length > 6 ? "lg:grid-cols-8" : "lg:grid-cols-6",
             )}
           >
             {apps.map((app) => (
               <li key={app.href}>
                 <Link
                   to={app.href}
-                  className="te-key group relative flex h-full flex-col gap-3 overflow-hidden rounded-[24px] p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
+                  className="group flex flex-col items-center gap-2.5 rounded-[24px] px-1 py-2 text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <span className="relative grid size-16 shrink-0 place-items-center sm:size-[5.5rem]">
+                  <span className="relative grid size-[5.25rem] place-items-center transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:-translate-y-1.5 group-active:translate-y-0 group-active:scale-95 sm:size-28">
                     <span
                       aria-hidden
-                      className="absolute inset-0 rounded-[38%_62%_55%_45%/55%_45%_55%_45%] bg-[#e1ecfc] transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:scale-110 group-hover:rotate-12 dark:bg-white/8"
+                      className="absolute inset-0 rounded-[38%_62%_55%_45%/55%_45%_55%_45%] bg-card shadow-card transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:rotate-12 group-hover:scale-105 dark:bg-white/8"
                     />
                     <img
                       src={app.art}
                       alt=""
-                      width={80}
-                      height={80}
+                      width={88}
+                      height={88}
                       loading="lazy"
-                      className="relative size-14 drop-shadow-[0_5px_6px_rgb(15_45_100/0.25)] group-hover:animate-wiggle sm:size-20"
+                      className="relative size-16 drop-shadow-[0_5px_6px_rgb(15_45_100/0.25)] group-hover:animate-wiggle sm:size-[5.5rem]"
                     />
-                  </span>
-
-                  <span className="relative block min-w-0 space-y-1">
-                    <span className="block font-heading text-[17px] leading-6 font-bold text-foreground">
-                      {app.title}
-                    </span>
-                    <span className="block text-sm leading-5 text-muted-foreground">{app.description}</span>
-                    {app.note && (
+                    {app.note?.tone === "live" && (
                       <span
-                        className={cn(
-                          "mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
-                          app.note.tone === "live" && "bg-[#daf4e5] text-[#0f7743] dark:bg-[#3fd68f]/18 dark:text-[#6fe3ac]",
-                          app.note.tone === "alert" && "bg-cta text-white",
-                          app.note.tone === "quiet" && "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {app.note.tone === "live" && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-                        {app.note.text}
+                        aria-hidden
+                        className="absolute top-1.5 right-1.5 size-3.5 rounded-full border-[3px] border-background bg-[#22c55e] text-[#22c55e] motion-safe:animate-[ping-soft_2.4s_ease-out_infinite]"
+                      />
+                    )}
+                    {app.note?.tone === "alert" && (
+                      <span className="absolute top-0 right-0 grid h-6 min-w-6 place-items-center rounded-full border-[3px] border-background bg-cta px-1 text-[11px] font-bold text-white tabular-nums">
+                        {unreadCount > 99 ? "99+" : unreadCount}
                       </span>
+                    )}
+                  </span>
+                  <span className="block">
+                    <span className="block text-[15px] leading-5 font-bold text-foreground">{app.title}</span>
+                    {app.note?.tone === "live" && (
+                      <span className="mt-0.5 block text-xs font-semibold text-success">{app.note.text}</span>
                     )}
                   </span>
                 </Link>
