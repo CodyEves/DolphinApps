@@ -111,18 +111,33 @@ function range(fromKey: string, toKey: string) {
   return keys;
 }
 
-/** Which weekdays shop is scheduled, and when it opens on each. No schedule = every day, default start. */
+/**
+ * The shop schedule (Shop > Schedule): which weekdays shop runs, when it opens,
+ * and closed days. Its "start automatically" switch only controls auto-start;
+ * the days and times always count. No days set = every day, default start.
+ */
 export async function shopWeekSchedule(ctx: Ctx) {
   const schedule = await shopScheduleSettings(ctx);
   const starts = new Map<number, number>();
+  const closed = new Map((schedule?.closedDays ?? []).map((day) => [day.dayKey, day.label ?? ""]));
+  const seasonStart = schedule?.seasonStartDayKey;
+  const seasonEnd = schedule?.seasonEndDayKey;
+  const inSeason = (dayKey: string) => (!seasonStart || dayKey >= seasonStart) && (!seasonEnd || dayKey <= seasonEnd);
 
-  for (const entry of schedule?.isEnabled ? schedule.schedule : []) {
+  for (const entry of schedule?.schedule ?? []) {
     if (entry.isActive) starts.set(entry.dayOfWeek, entry.startMinutes);
   }
 
   return {
     hasSchedule: starts.size > 0,
-    isShopDay: (dayKey: string) => starts.size === 0 || starts.has(weekdayOf(dayKey)),
+    seasonStart,
+    seasonEnd,
+    inSeason,
+    isClosed: (dayKey: string) => closed.has(dayKey),
+    closedLabel: (dayKey: string) => closed.get(dayKey),
+    /** A scheduled, in-season, not-closed day. */
+    isShopDay: (dayKey: string) =>
+      inSeason(dayKey) && !closed.has(dayKey) && (starts.size === 0 || starts.has(weekdayOf(dayKey))),
     startFor: (dayKey: string) => starts.get(weekdayOf(dayKey)) ?? DEFAULT_SHOP_START,
   };
 }
@@ -188,7 +203,7 @@ export async function profileName(ctx: Ctx, profile: Doc<"profiles">) {
   return displayNameFor(profile, await ctx.db.get(profile.userId));
 }
 
-async function nameForUser(ctx: Ctx, userId: Id<"users">) {
+export async function nameForUser(ctx: Ctx, userId: Id<"users">) {
   const profile = await ctx.db
     .query("profiles")
     .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -213,7 +228,7 @@ export async function checkInsForUser(ctx: Ctx, userId: Id<"users">, dayKeys: st
 }
 
 /** The shop day a wrap-up belongs to: the day the open session started, else today. */
-async function currentShopDayKey(ctx: Ctx, now = Date.now()) {
+export async function currentShopDayKey(ctx: Ctx, now = Date.now()) {
   const active = await ctx.db
     .query("shopSessions")
     .withIndex("by_status", (q) => q.eq("status", "active"))
@@ -229,6 +244,22 @@ async function shopSessionsOn(ctx: Ctx, dayKey: string) {
     .query("shopSessions")
     .withIndex("by_opened_at", (q) => q.gte("openedAt", bounds.start).lt("openedAt", bounds.end))
     .take(10);
+}
+
+/** Attendance rows (not voided) from shop sessions that started on this day. */
+export async function attendanceOn(ctx: Ctx, dayKey: string) {
+  const sessions = await shopSessionsOn(ctx, dayKey);
+  const rows: Doc<"attendanceSessions">[] = [];
+
+  for (const session of sessions) {
+    const sessionRows = await ctx.db
+      .query("attendanceSessions")
+      .withIndex("by_session", (q) => q.eq("shopSessionId", session._id))
+      .take(300);
+    rows.push(...sessionRows.filter((row) => row.status !== "void"));
+  }
+
+  return { rows, sessions };
 }
 
 /** userIds who signed in to any shop session that started on this day. */
@@ -307,7 +338,7 @@ export async function writeDayChoice(
   }
 }
 
-async function wrapupsOn(ctx: Ctx, dayKey: string) {
+export async function wrapupsOn(ctx: Ctx, dayKey: string) {
   return await ctx.db
     .query("subsystemWrapups")
     .withIndex("by_dayKey", (q) => q.eq("dayKey", dayKey))
@@ -774,10 +805,13 @@ export const runCommsAutomation = internalMutation({
     let reminders = 0;
     let prompts = 0;
 
+    const schedule = await shopWeekSchedule(ctx);
+
     if (settings.remindersEnabled && inWindow(minutes, settings.reminderMinutes) && settings.lastReminderKey !== today) {
       await ctx.db.patch(settings._id, { lastReminderKey: today });
       const dayKey = await currentShopDayKey(ctx, now);
-      const list = await missingWrapupReminders(ctx, dayKey);
+      // Off-season sessions don't get wrap-up reminders.
+      const list = schedule.inSeason(dayKey) ? await missingWrapupReminders(ctx, dayKey) : [];
       reminders = list.length;
 
       if (list.length > 0) {
@@ -807,7 +841,7 @@ export const runCommsAutomation = internalMutation({
     }
 
     let shopToday = false;
-    const { isShopDay, startFor, hasSchedule } = await shopWeekSchedule(ctx);
+    const { isShopDay, startFor, hasSchedule } = schedule;
     const postAt = startFor(today) - (settings.shopTodayLeadMinutes ?? DEFAULT_SHOP_TODAY_LEAD);
 
     if (
@@ -821,6 +855,14 @@ export const runCommsAutomation = internalMutation({
       await ctx.db.patch(settings._id, { lastShopTodayKey: today });
       await ctx.scheduler.runAfter(0, internal.shopTodayImage.postShopToday, { dayKey: today });
       shopToday = true;
+    } else if (
+      settings.shopTodayEnabled &&
+      settings.lastShopTodayKey === today &&
+      minutes > postAt + AUTOMATION_WINDOW_MINUTES &&
+      minutes < 23 * 60 + 30
+    ) {
+      // Live: redraw today's post if anything changed (the action checks; no change = no Slack call).
+      await ctx.scheduler.runAfter(0, internal.shopTodayImage.refreshShopToday, { dayKey: today });
     }
 
     return { reminders, prompts, shopToday };

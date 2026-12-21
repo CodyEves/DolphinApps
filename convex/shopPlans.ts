@@ -9,24 +9,27 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { STAFF_ROLES } from "./lib/slackIdentity";
-import { DEFAULT_SHOP_START } from "./lib/shopPlanTimes";
-import type { ShopTodayData, ShopTodayGroup } from "./lib/shopTodaySvg";
+import type { ShopTodayData } from "./lib/shopTodaySvg";
 import { activeSeasonFor } from "./seasons";
-import { shopLocalDayKey } from "./shopAttendance";
+import { shopLocalDayKey, shopLocalMinutes } from "./shopAttendance";
 import {
   addDays,
+  attendanceOn,
   checkInsForUser,
   choiceFor,
   comingOn,
   commsSettings,
+  currentShopDayKey,
   dayLabel,
   membershipFor,
+  nameForUser,
   profileName,
   setMembership,
   shopWeekSchedule,
   subsystemsFor,
   teamForProfile,
   TEAMS,
+  wrapupsOn,
   writeDayChoice,
   type DayChoice,
 } from "./shopComms";
@@ -59,16 +62,23 @@ async function viewerProfile(ctx: Ctx) {
 async function seasonPlanDays(ctx: Ctx, now = Date.now()) {
   const today = shopLocalDayKey(now);
   const settings = await commsSettings(ctx);
-  const configured = settings?.planThroughDayKey;
-  const through = configured && configured >= today ? configured : addDays(today, DEFAULT_PLAN_WEEKS * 7 - 1);
-  const { isShopDay, startFor } = await shopWeekSchedule(ctx);
+  const { isShopDay, startFor, seasonStart, seasonEnd } = await shopWeekSchedule(ctx);
+  const from = seasonStart && seasonStart > today ? seasonStart : today;
+  const configured = seasonEnd ?? settings?.planThroughDayKey;
+  const through = configured && configured >= from ? configured : addDays(from, DEFAULT_PLAN_WEEKS * 7 - 1);
   const days: { dayKey: string; startMinutes: number }[] = [];
 
-  for (let key = today, count = 0; key <= through && count < MAX_PLAN_DAYS; key = addDays(key, 1), count += 1) {
+  for (let key = from, count = 0; key <= through && count < MAX_PLAN_DAYS; key = addDays(key, 1), count += 1) {
     if (isShopDay(key)) days.push({ dayKey: key, startMinutes: startFor(key) });
   }
 
-  return { today, through, isSeasonEnd: Boolean(configured && configured >= today), days };
+  return {
+    today,
+    through,
+    isSeasonEnd: Boolean(configured && configured >= from),
+    seasonStartLabel: seasonStart && seasonStart > today ? dayLabel(seasonStart) : null,
+    days,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -107,6 +117,7 @@ export const myPlan = query({
       hasSeason: Boolean(season),
       through: range.through,
       throughLabel: dayLabel(range.through),
+      seasonStartLabel: range.seasonStartLabel,
       isSeasonEnd: range.isSeasonEnd,
       days: range.days.map((day) => {
         const row = byDay.get(day.dayKey);
@@ -156,85 +167,249 @@ export const setMySubsystem = mutation({
 // #shop-today picture
 // ---------------------------------------------------------------------------
 
-/** Who's coming on a day, grouped by team and subsystem, earliest arrivals first. */
-export const shopTodayData = internalQuery({
-  args: { dayKey: v.string() },
-  handler: async (ctx, args): Promise<ShopTodayData> => {
-    const { startFor } = await shopWeekSchedule(ctx);
-    const startMinutes = startFor(args.dayKey);
-    const rows = await comingOn(ctx, args.dayKey);
-    const groups = new Map<string, ShopTodayGroup & { order: number }>();
-    const seasons = new Map<string, { seasonId: Id<"seasons">; order: Map<string, number>; names: Map<string, string> }>();
-    const teamsWithPeople = new Set<string>();
+/** Planned but not signed in this many minutes after their arrival time = late. */
+export const LATE_AFTER_MINUTES = 20;
 
-    for (const team of TEAMS) {
-      const season = await activeSeasonFor(ctx, team);
-      if (!season) continue;
-      const subsystems = await subsystemsFor(ctx, season._id);
-      seasons.set(team, {
-        seasonId: season._id,
-        order: new Map(subsystems.map((row, index) => [row._id as string, index])),
-        names: new Map(subsystems.map((row) => [row._id as string, row.name])),
-      });
-    }
+type TonightPerson = {
+  userId: Id<"users">;
+  name: string;
+  /** When they said they'd arrive; for walk-ins, when they signed in. Shop-local minutes. */
+  arrivalMinutes: number;
+  planned: boolean;
+  /** Signed in right now. */
+  here: boolean;
+  /** Signed in earlier today and has signed out. */
+  left: boolean;
+  signInAt?: number;
+};
 
-    const addPerson = (key: string, group: Omit<ShopTodayGroup, "people"> & { order: number }, name: string, arrival: number) => {
-      const existing = groups.get(key) ?? { ...group, people: [] };
-      existing.people.push({ name, arrivalMinutes: arrival });
-      groups.set(key, existing);
+type TonightGroup = {
+  key: string;
+  team: string | null;
+  title: string;
+  kind: "subsystem" | "none" | "mentors";
+  subsystemId?: Id<"subsystems">;
+  wrapup?: { postedBy: string; createdAt: number; permalink?: string } | null;
+  people: TonightPerson[];
+};
+
+/**
+ * Everyone expected or in shop on a day, grouped by team and subsystem:
+ * plans (arrival times) joined with sign-ins. Walk-ins (signed in without a
+ * plan) are included with planned: false. Shared by the Tonight board and the
+ * #shop-today picture.
+ */
+async function buildTonight(ctx: Ctx, dayKey: string) {
+  const { startFor, isShopDay, closedLabel } = await shopWeekSchedule(ctx);
+  const startMinutes = startFor(dayKey);
+  const plans = await comingOn(ctx, dayKey);
+  const { rows: attendance, sessions } = await attendanceOn(ctx, dayKey);
+  const wrapups = await wrapupsOn(ctx, dayKey);
+  const seasons = new Map<string, { seasonId: Id<"seasons">; subsystems: Doc<"subsystems">[] }>();
+
+  for (const team of TEAMS) {
+    const season = await activeSeasonFor(ctx, team);
+    if (season) seasons.set(team, { seasonId: season._id, subsystems: await subsystemsFor(ctx, season._id) });
+  }
+
+  // userId -> attendance summary for the day.
+  const presence = new Map<string, { here: boolean; firstSignIn: number }>();
+
+  for (const row of attendance) {
+    const existing = presence.get(row.userId);
+    const here = row.status === "open" || (existing?.here ?? false);
+    presence.set(row.userId, { here, firstSignIn: Math.min(existing?.firstSignIn ?? row.signInAt, row.signInAt) });
+  }
+
+  const people = new Map<string, { arrival: number; planned: boolean }>();
+
+  for (const plan of plans) people.set(plan.userId, { arrival: plan.arrivalMinutes ?? startMinutes, planned: true });
+
+  for (const [userId, seen] of presence) {
+    if (!people.has(userId)) people.set(userId, { arrival: shopLocalMinutes(seen.firstSignIn), planned: false });
+  }
+
+  const groups = new Map<string, TonightGroup & { order: number }>();
+
+  for (const [userId, info] of people) {
+    const profile = await ctx.db
+      .query("profiles")
+      .withIndex("by_user", (q) => q.eq("userId", userId as Id<"users">))
+      .first();
+    if (!profile || profile.status !== "active" || profile.role === "kiosk") continue;
+
+    const seen = presence.get(userId);
+    const person: TonightPerson = {
+      userId: userId as Id<"users">,
+      name: await profileName(ctx, profile),
+      arrivalMinutes: info.arrival,
+      planned: info.planned,
+      here: seen?.here ?? false,
+      left: Boolean(seen && !seen.here),
+      signInAt: seen?.firstSignIn,
     };
+    let key: string;
+    let group: Omit<TonightGroup, "people"> & { order: number };
 
-    for (const row of rows) {
-      const profile: Doc<"profiles"> | null = await ctx.db.get(row.profileId);
-      if (!profile || profile.status !== "active") continue;
-      const name = await profileName(ctx, profile);
-      const arrival = row.arrivalMinutes ?? startMinutes ?? DEFAULT_SHOP_START;
-
-      if (STAFF_ROLES.has(profile.role)) {
-        addPerson("mentors", { team: null, title: "Mentors", kind: "mentors", order: 10_000 }, name, arrival);
-        continue;
-      }
-
+    if (STAFF_ROLES.has(profile.role)) {
+      key = "mentors";
+      group = { key, team: null, title: "Mentors", kind: "mentors", order: 10_000 };
+    } else {
       const team = teamForProfile(profile);
-      teamsWithPeople.add(team);
       const season = seasons.get(team);
       const membership = season ? await membershipFor(ctx, profile.userId, season.seasonId) : null;
-      const subsystemName = membership ? season?.names.get(membership.subsystemId) : undefined;
+      const index = season?.subsystems.findIndex((row) => row._id === membership?.subsystemId) ?? -1;
+      const teamOrder = team === "5199" ? 0 : 1_000;
 
-      if (membership && subsystemName && season) {
-        addPerson(
-          `${team}:${membership.subsystemId}`,
-          { team, title: subsystemName, kind: "subsystem", order: (team === "5199" ? 0 : 1_000) + (season.order.get(membership.subsystemId) ?? 0) },
-          name,
-          arrival,
-        );
+      if (season && membership && index >= 0) {
+        const subsystem = season.subsystems[index];
+        key = `${team}:${subsystem._id}`;
+        group = { key, team, title: subsystem.name, kind: "subsystem", subsystemId: subsystem._id, order: teamOrder + index };
       } else {
-        addPerson(
-          `${team}:none`,
-          { team, title: "No subsystem yet", kind: "none", order: (team === "5199" ? 0 : 1_000) + 900 },
-          name,
-          arrival,
-        );
+        key = `${team}:none`;
+        group = { key, team, title: "No subsystem", kind: "none", order: teamOrder + 900 };
       }
     }
 
-    const sorted = [...groups.values()]
-      .sort((a, b) => a.order - b.order)
-      .map((group) => ({
+    const existing = groups.get(key) ?? { ...group, people: [] };
+    existing.people.push(person);
+    groups.set(key, existing);
+  }
+
+  const sorted: TonightGroup[] = [];
+
+  for (const group of [...groups.values()].sort((a, b) => a.order - b.order)) {
+    const post = group.subsystemId ? wrapups.find((row) => row.subsystemId === group.subsystemId) : undefined;
+    sorted.push({
+      key: group.key,
+      team: group.team,
+      title: group.title,
+      kind: group.kind,
+      subsystemId: group.subsystemId,
+      wrapup: group.kind !== "subsystem"
+        ? undefined
+        : post
+          ? { postedBy: await nameForUser(ctx, post.postedByUserId), createdAt: post.createdAt, permalink: post.slackPermalink }
+          : null,
+      people: group.people.sort((a, b) => a.arrivalMinutes - b.arrivalMinutes || a.name.localeCompare(b.name)),
+    });
+  }
+
+  const teamsWithPeople = new Set(sorted.map((group) => group.team).filter((team) => team !== null));
+
+  return {
+    dayKey,
+    dayLabel: dayLabel(dayKey),
+    weekday: new Date(`${dayKey}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }),
+    startMinutes,
+    isShopDay: isShopDay(dayKey),
+    closedLabel: closedLabel(dayKey) ?? null,
+    hadSession: sessions.length > 0,
+    sessionOpen: sessions.some((session) => session.status === "active"),
+    showTeams: teamsWithPeople.size > 1,
+    groups: sorted,
+  };
+}
+
+/** Shop > Tonight board (mentors, instructors, admins, leads). Live: re-runs on every plan, sign-in and wrap-up. */
+export const tonightBoard = query({
+  args: {},
+  handler: async (ctx) => {
+    const profile = await viewerProfile(ctx);
+
+    if (!STAFF_ROLES.has(profile.role) && profile.role !== "lead") {
+      throw new Error("Only mentors, instructors, admins, and leads can see tonight's board.");
+    }
+
+    return await buildTonight(ctx, await currentShopDayKey(ctx));
+  },
+});
+
+/** The next scheduled shop day (today included until it's over). For the display and check-in screens. */
+export const nextShopDay = query({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const { isShopDay, startFor, hasSchedule } = await shopWeekSchedule(ctx);
+
+    if (!hasSchedule) return null;
+
+    const today = shopLocalDayKey(now);
+
+    for (let offset = 0; offset < 21; offset += 1) {
+      const dayKey = addDays(today, offset);
+      if (!isShopDay(dayKey)) continue;
+      // Today counts until 3 hours after the start time.
+      if (offset === 0 && shopLocalMinutes(now) > startFor(dayKey) + 180) continue;
+      return { dayKey, label: dayLabel(dayKey), startMinutes: startFor(dayKey), isToday: offset === 0 };
+    }
+
+    return null;
+  },
+});
+
+/** The #shop-today picture's data: who's coming (and, once shop opens, who's here and who's late). */
+export const shopTodayData = internalQuery({
+  args: { dayKey: v.string(), now: v.number() },
+  handler: async (ctx, args): Promise<ShopTodayData> => {
+    const tonight = await buildTonight(ctx, args.dayKey);
+    const isToday = shopLocalDayKey(args.now) === args.dayKey;
+    const nowMinutes = isToday ? shopLocalMinutes(args.now) : -1;
+
+    return {
+      dayKey: tonight.dayKey,
+      dayLabel: tonight.dayLabel,
+      weekday: tonight.weekday,
+      startMinutes: tonight.startMinutes,
+      showTeams: tonight.showTeams,
+      live: tonight.hadSession,
+      groups: tonight.groups.map((group) => ({
         team: group.team,
         title: group.title,
         kind: group.kind,
-        people: group.people.sort((a, b) => a.arrivalMinutes - b.arrivalMinutes || a.name.localeCompare(b.name)),
-      }));
-
-    return {
-      dayKey: args.dayKey,
-      dayLabel: dayLabel(args.dayKey),
-      weekday: new Date(`${args.dayKey}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }),
-      startMinutes,
-      showTeams: teamsWithPeople.size > 1,
-      groups: sorted,
+        people: group.people.map((person) => ({
+          name: person.name,
+          arrivalMinutes: person.arrivalMinutes,
+          walkIn: !person.planned,
+          status: person.here
+            ? "here"
+            : person.left
+              ? "left"
+              : nowMinutes >= person.arrivalMinutes + LATE_AFTER_MINUTES && tonight.hadSession
+                ? "late"
+                : "expected",
+        })),
+      })),
     };
+  },
+});
+
+/** Today's posted picture, for live updates. */
+export const shopTodayPostFor = internalQuery({
+  args: { dayKey: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("shopTodayPosts")
+      .withIndex("by_dayKey", (q) => q.eq("dayKey", args.dayKey))
+      .order("desc")
+      .first();
+  },
+});
+
+/** After a live update: point the post at the new picture and drop the old one. */
+export const replaceShopTodayPicture = internalMutation({
+  args: { postId: v.id("shopTodayPosts"), storageId: v.id("_storage"), signature: v.string(), headcount: v.number() },
+  handler: async (ctx, args) => {
+    const post = await ctx.db.get(args.postId);
+    if (!post) return null;
+    if (post.storageId !== args.storageId) await ctx.storage.delete(post.storageId);
+    await ctx.db.patch(args.postId, {
+      storageId: args.storageId,
+      signature: args.signature,
+      headcount: args.headcount,
+      updatedAt: Date.now(),
+    });
+    return null;
   },
 });
 
@@ -264,10 +439,11 @@ export const recordShopTodayPost = internalMutation({
     channelId: v.string(),
     slackTs: v.optional(v.string()),
     headcount: v.number(),
+    signature: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
-    await ctx.db.insert("shopTodayPosts", { ...args, createdAt: now });
+    await ctx.db.insert("shopTodayPosts", { ...args, createdAt: now, updatedAt: now });
 
     // Clean up pictures old enough that nobody is scrolling back to them.
     const old = await ctx.db

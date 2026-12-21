@@ -146,6 +146,7 @@ export function ShopMyPlanPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="text-muted-foreground">
+          {plan.seasonStartLabel ? `Season starts ${plan.seasonStartLabel}. ` : ""}
           Shop days through {plan.throughLabel}
           {plan.isSeasonEnd ? " (end of season)" : ""}.
         </p>
