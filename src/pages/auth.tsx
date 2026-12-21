@@ -207,10 +207,10 @@ export function AuthPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl items-center gap-8 lg:min-h-[calc(100vh-11rem)] lg:grid-cols-[minmax(0,1.1fr)_26rem] lg:gap-12">
-      {/* Welcome panel: the same blue sky as the home page, with the mascot waving. */}
+      {/* Welcome panel: the same blue sky as the home page, with the logo mascot. */}
       <div className="oled-screen relative hidden overflow-hidden rounded-[28px] lg:block">
         <div aria-hidden className="starfield pointer-events-none absolute inset-0 opacity-70" />
-        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 p-9 pb-0">
+        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-9 pb-0">
           <div className="space-y-5 pb-9">
             <div className="flex items-center gap-1.5">
               <TeamPlate number="5199" size="sm" tone="onBrand" />
@@ -235,11 +235,11 @@ export function AuthPage() {
             </ul>
           </div>
           <img
-            src="/art/dolphin-wave.webp"
+            src="/art/dolphin-rocket.svg"
             alt=""
-            width={220}
-            height={220}
-            className="-mb-2 w-52 drop-shadow-[0_18px_22px_rgb(4_18_48/0.45)] motion-safe:animate-bob"
+            width={176}
+            height={300}
+            className="mr-4 mb-8 w-44 rotate-[14deg] drop-shadow-[0_18px_22px_rgb(4_18_48/0.45)] motion-safe:animate-bob"
           />
         </div>
       </div>

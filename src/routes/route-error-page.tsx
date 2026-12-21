@@ -24,11 +24,11 @@ export function RouteErrorPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="chassis-panel w-full max-w-xl rounded-[28px] p-7 text-center sm:p-10">
         <img
-          src="/art/dolphin-lost.webp"
-          alt=""
-          width={176}
-          height={176}
-          className="mx-auto size-44 motion-safe:animate-bob"
+          src="/robot-dolphins-error.png"
+          alt="Robot Dolphins From Outer Space logo"
+          width={112}
+          height={112}
+          className="mx-auto size-28 rounded-[24px]"
         />
         <h1 className="mt-4 text-2xl sm:text-[1.75rem]">
           {notFound ? "That page drifted off course" : "This page didn't load"}

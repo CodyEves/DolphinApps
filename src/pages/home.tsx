@@ -294,7 +294,7 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* The mascot flies in once, then hovers. */}
+          {/* The logo mascot, exactly as drawn, flies in once and then hovers. */}
           <div
             aria-hidden
             className="pointer-events-none absolute top-4 right-2 w-[5.5rem] sm:top-6 sm:right-8 sm:w-32 lg:static lg:-my-4 lg:mr-14 lg:w-[12.5rem]"
@@ -336,11 +336,11 @@ export function HomePage() {
           {signedOut ? (
             <div className="chassis-panel flex items-center gap-4 rounded-[22px] p-5 col-span-2 lg:col-span-3">
               <img
-                src="/art/dolphin-wave.webp"
-                alt=""
-                width={88}
-                height={88}
-                className="size-22 shrink-0"
+                src="/robot-dolphins-error.png"
+                alt="Robot Dolphins From Outer Space logo"
+                width={80}
+                height={80}
+                className="size-20 shrink-0 rounded-[18px]"
               />
               <div className="min-w-0 space-y-1">
                 <h2 className="text-lg leading-snug">Sign in with Slack or your team ID</h2>
@@ -375,15 +375,6 @@ export function HomePage() {
                             : "Path complete. Nice flying."}
                       </h2>
                     </div>
-                    {pathComplete && (
-                      <img
-                        src="/art/dolphin-cheer.webp"
-                        alt=""
-                        width={72}
-                        height={72}
-                        className="-mt-2 -mr-1 size-18 shrink-0 group-hover:animate-wiggle"
-                      />
-                    )}
                   </div>
                   {skillsTotal > 0 && (
                     <div className="space-y-1">
