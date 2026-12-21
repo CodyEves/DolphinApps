@@ -1293,4 +1293,18 @@ export default defineSchema({
     .index("by_round", ["roundId"])
     .index("by_round_date", ["roundId", "date"])
     .index("by_candidate", ["candidateId"]),
+
+  // ---- Pit display cache (convex/pit.ts) ------------------------------
+  // One row per team + event. The display reads it live; a refresh is
+  // scheduled when a display asks and the row is older than a few seconds.
+  pitSnapshots: defineTable({
+    cacheKey: v.string(),
+    teamNumber: v.string(),
+    eventKey: v.optional(v.string()),
+    /** The PitSnapshot from convex/lib/pitDomain.ts. */
+    snapshot: v.optional(v.any()),
+    fetchedAt: v.optional(v.number()),
+    refreshingSince: v.optional(v.number()),
+    lastRequestedAt: v.number(),
+  }).index("by_cache_key", ["cacheKey"]),
 });
