@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { api } from "@convex/_generated/api";
 import type { QueueStep } from "@convex/shop";
+import { OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -68,16 +69,28 @@ function StepCard({ step, highlight }: { step: QueueStep; highlight: boolean }) 
   return (
     <div
       className={cn(
-        "rounded-lg border bg-card p-3 text-sm",
-        step.claimedByMe && "border-blue-400",
-        highlight && "ring-2 ring-brand-aqua/60",
+        "chassis-panel rounded-[14px] p-4 text-sm",
+        step.claimedByMe && "ring-1 ring-primary/60",
+        highlight && "ring-2 ring-brand-aqua/70",
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold leading-tight">
-            {step.title}
-            {step.quantity > 1 && <span className="font-normal text-muted-foreground"> ×{step.quantity}</span>}
+          <p className="flex items-center gap-2 font-semibold leading-tight">
+            <StatusLamp
+              size="xs"
+              state={
+                step.claimedByMe
+                  ? "blue"
+                  : step.status === "inProgress"
+                    ? "amber"
+                    : "green"
+              }
+            />
+            <span className="truncate">
+              {step.title}
+              {step.quantity > 1 && <span className="font-normal text-muted-foreground"> ×{step.quantity}</span>}
+            </span>
           </p>
           <p className="mt-0.5 text-muted-foreground">
             <span className="font-medium text-foreground">{step.process}</span>
@@ -171,6 +184,38 @@ function ShopQueue({ team }: { team: string }) {
         title="Shop queue"
         description={`What's ready to make for ${team}, one step at a time. The Shop Queue list in Slack and the Home tab show the same thing.`}
       />
+
+      <OledDisplay className="mb-5 p-4">
+        <div className="grid grid-cols-3 gap-4 divide-x divide-white/10">
+          <div>
+            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+              <StatusLamp state={mine.length > 0 ? "blue" : "off"} size="xs" />
+              Your steps
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+              {String(mine.length).padStart(2, "0")}
+            </p>
+          </div>
+          <div className="pl-4">
+            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+              <StatusLamp state={others.length > 0 ? "green" : "off"} size="xs" />
+              Open queue
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+              {String(others.length).padStart(2, "0")}
+            </p>
+          </div>
+          <div className="pl-4">
+            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+              <StatusLamp state={data.needsProcess.length > 0 ? "amber" : "off"} size="xs" />
+              Needs process
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+              {String(data.needsProcess.length).padStart(2, "0")}
+            </p>
+          </div>
+        </div>
+      </OledDisplay>
 
       {mine.length > 0 && (
         <section className="mb-5">

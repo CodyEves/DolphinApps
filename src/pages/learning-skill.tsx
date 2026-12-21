@@ -28,6 +28,7 @@ import {
   resourceKindMeta,
 } from "@/components/learning/learning-ui";
 import type { PathColor, ResourceKind } from "@/components/learning/learning-ui";
+import { BraunGrille, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -100,33 +101,42 @@ export function LearningSkillPage() {
         <span className={cn("font-medium", palette.text)}>{path.title}</span>
         <span aria-hidden>/</span>
         <span>{skill.stage}</span>
-        <span className="ml-auto text-xs tabular-nums">
-          Skill {position.index} of {position.total}
+        <span className="ml-auto font-mono text-xs tabular-nums">
+          SKILL {String(position.index).padStart(2, "0")}/{String(position.total).padStart(2, "0")}
         </span>
       </nav>
 
-      <header className="mb-6 space-y-3 border-b pb-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold", palette.soft, palette.text)}>
-            <check.icon className="size-3.5" aria-hidden />
-            {check.label}
-          </span>
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock className="size-3.5" aria-hidden />
-            About {formatMinutes(skill.estimatedMinutes)}
-          </span>
-          {progress && <StatusPill status={progress.status} checkType={skill.checkType} />}
-          {!skill.isPublished && <span className="text-xs text-muted-foreground">Hidden from students</span>}
-        </div>
-        <h1 className="max-w-[40ch] text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem]">{skill.title}</h1>
-        {data.canEdit && (
-          <Button asChild variant="ghost" size="sm" className="-ml-2">
-            <Link to={`/training/manage?skill=${skill._id}`}>
-              <Pencil className="size-4" />
-              Edit this skill
-            </Link>
-          </Button>
-        )}
+      <header className="mb-7">
+        <OledDisplay className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/15 bg-white/8 px-2 py-0.5 font-mono text-[11px] font-medium text-[#60a5fa] uppercase">
+                  <StatusLamp state={progress?.status === "completed" ? "green" : "blue"} size="xs" />
+                  {check.label}
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60">
+                  <Clock className="size-3.5" aria-hidden />
+                  {formatMinutes(skill.estimatedMinutes)}
+                </span>
+                {progress && <StatusPill status={progress.status} checkType={skill.checkType} />}
+                {!skill.isPublished && <span className="text-xs text-white/55">Hidden from students</span>}
+              </div>
+              <h1 className="max-w-[38ch] text-2xl font-semibold tracking-tight text-white text-balance sm:text-[1.875rem]">
+                {skill.title}
+              </h1>
+              {data.canEdit && (
+                <Button asChild variant="ghost" size="sm" className="-ml-2 text-white/75 hover:bg-white/10 hover:text-white">
+                  <Link to={`/training/manage?skill=${skill._id}`}>
+                    <Pencil className="size-4" />
+                    Edit this skill
+                  </Link>
+                </Button>
+              )}
+            </div>
+            <BraunGrille className="hidden h-6 w-20 shrink-0 rounded-[3px] opacity-60 sm:block" />
+          </div>
+        </OledDisplay>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">

@@ -896,6 +896,9 @@ export const getShopScheduleSettings = query({
     return {
       isEnabled: settings?.isEnabled ?? false,
       schedule: settings?.schedule ?? defaultShopSchedule(),
+      closedDays: [...(settings?.closedDays ?? [])].sort((a, b) => a.dayKey.localeCompare(b.dayKey)),
+      seasonStartDayKey: settings?.seasonStartDayKey ?? "",
+      seasonEndDayKey: settings?.seasonEndDayKey ?? "",
       updatedAt: settings?.updatedAt,
     };
   },
@@ -903,11 +906,39 @@ export const getShopScheduleSettings = query({
 
 export const updateShopScheduleSettings = mutation({
   args: {
+    /** Start the shop session automatically at the scheduled time. */
     isEnabled: v.boolean(),
     schedule: v.array(shopScheduleEntryValidator),
+    closedDays: v.optional(v.array(v.object({ dayKey: v.string(), label: v.optional(v.string()) }))),
+    /** "" clears. Omit to leave unchanged. */
+    seasonStartDayKey: v.optional(v.string()),
+    seasonEndDayKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const manager = await requireShopManager(ctx);
+    const dateOrClear = (value: string | undefined) => {
+      if (value === undefined) return undefined;
+      const trimmed = value.trim();
+      if (trimmed && !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) throw new Error("Pick a date for the season.");
+      return trimmed;
+    };
+    const seasonStart = dateOrClear(args.seasonStartDayKey);
+    const seasonEnd = dateOrClear(args.seasonEndDayKey);
+
+    if (seasonStart && seasonEnd && seasonEnd < seasonStart) {
+      throw new Error("The season has to end after it starts.");
+    }
+
+    const seasonPatch = {
+      ...(seasonStart !== undefined ? { seasonStartDayKey: seasonStart || undefined } : {}),
+      ...(seasonEnd !== undefined ? { seasonEndDayKey: seasonEnd || undefined } : {}),
+    };
+    const today = shopLocalDayKey(Date.now());
+    const closedDays = args.closedDays
+      ?.filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.dayKey) && day.dayKey >= today)
+      .map((day) => ({ dayKey: day.dayKey, label: day.label?.trim().slice(0, 60) || undefined }))
+      .filter((day, index, all) => all.findIndex((other) => other.dayKey === day.dayKey) === index)
+      .slice(0, 120);
     const normalized = defaultShopSchedule().map((fallback) => {
       const entry = args.schedule.find((item) => item.dayOfWeek === fallback.dayOfWeek);
       const startMinutes = Math.max(
@@ -928,6 +959,8 @@ export const updateShopScheduleSettings = mutation({
       await ctx.db.patch(existing._id, {
         isEnabled: args.isEnabled,
         schedule: normalized,
+        ...(closedDays ? { closedDays } : {}),
+        ...seasonPatch,
         updatedBy: manager.userId,
         updatedAt: now,
       });
@@ -939,6 +972,8 @@ export const updateShopScheduleSettings = mutation({
       key: SHOP_SCHEDULE_KEY,
       isEnabled: args.isEnabled,
       schedule: normalized,
+      closedDays: closedDays ?? [],
+      ...seasonPatch,
       updatedBy: manager.userId,
       updatedAt: now,
       createdAt: now,
@@ -1051,9 +1086,11 @@ export const runShopAutomation = internalMutation({
       const dayOfWeek = shopLocalWeekday(now);
       const localMinutes = shopLocalMinutes(now);
       const entry = settings.schedule.find((item) => item.dayOfWeek === dayOfWeek);
+      const isClosedToday = (settings.closedDays ?? []).some((day) => day.dayKey === shopLocalDayKey(now));
 
       if (
         entry?.isActive &&
+        !isClosedToday &&
         localMinutes >= entry.startMinutes &&
         localMinutes < entry.startMinutes + SCHEDULE_CHECK_WINDOW_MINUTES
       ) {

@@ -5,7 +5,9 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
+import { BraunGrille, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
+import { TeamPlate } from "@/components/team-plate";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -205,30 +207,124 @@ export function AuthPage() {
   const hasStaleSession = !isLoading && isAuthenticated && viewer === null;
 
   return (
-    <div className="mx-auto grid max-w-5xl items-center gap-10 lg:min-h-[calc(100vh-12rem)] lg:grid-cols-[1fr_26rem] lg:gap-16">
-      <div className="hidden lg:block">
+    <div className="mx-auto grid max-w-6xl items-center gap-8 lg:min-h-[calc(100vh-11rem)] lg:grid-cols-[minmax(0,1.1fr)_26rem] lg:gap-12">
+      {/* OP-XY Obsidian / Braun Atelier Hardware Access Faceplate */}
+      <div className="chassis-panel hidden overflow-hidden rounded-[20px] lg:flex lg:flex-col">
+        <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <StatusLamp state="green" size="xs" />
+            <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+              Access Terminal // Dolphin Apps
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <BraunGrille className="h-5 w-20 rounded-[3px]" />
+            <div className="flex items-center gap-1.5">
+              <TeamPlate number="5199" size="sm" />
+              <TeamPlate number="9271" size="sm" muted />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-6 p-7">
+          <div className="flex items-center gap-5">
+            <img
+              src="/robot-dolphins-error.png"
+              alt="Robot Dolphins from Outer Space logo"
+              width={88}
+              height={88}
+              className="size-22 shrink-0 rounded-[16px] border border-white/15 shadow-pop"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                FRC Teams 5199 &amp; 9271
+              </p>
+              <h2 className="text-[1.75rem] leading-[1.15] font-semibold">
+                The Robot Dolphins team apps
+              </h2>
+            </div>
+          </div>
+
+          <OledDisplay className="p-4">
+            <div className="grid grid-cols-3 gap-3 divide-x divide-white/10">
+              <div className="pr-2">
+                <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
+                  Status
+                </p>
+                <p className="mt-1 flex items-center gap-1.5 font-mono text-sm font-semibold text-[#34d399]">
+                  <StatusLamp state="green" size="xs" />
+                  READY
+                </p>
+              </div>
+              <div className="px-3">
+                <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
+                  Teams
+                </p>
+                <p className="mt-1 font-mono text-sm font-semibold text-white tabular-nums">
+                  5199 / 9271
+                </p>
+              </div>
+              <div className="pl-3">
+                <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
+                  Auth
+                </p>
+                <p className="mt-1 font-mono text-sm font-semibold text-[#60a5fa]">
+                  SLACK · ID
+                </p>
+              </div>
+            </div>
+          </OledDisplay>
+
+          <ol className="divide-y border-t text-sm">
+            <li className="flex items-baseline gap-3.5 py-3">
+              <span className="font-mono text-xs font-semibold text-primary">01</span>
+              <span className="text-muted-foreground">
+                Work through engineering skills, earn anodized badges, and get signed off on shop tools.
+              </span>
+            </li>
+            <li className="flex items-baseline gap-3.5 py-3">
+              <span className="font-mono text-xs font-semibold text-primary">02</span>
+              <span className="text-muted-foreground">
+                Sign in to the shop, log event attendance, and track season hours.
+              </span>
+            </li>
+            <li className="flex items-baseline gap-3.5 pt-3">
+              <span className="font-mono text-xs font-semibold text-primary">03</span>
+              <span className="text-muted-foreground">
+                Manage robot parts, Onshape releases, vendor carts, and 12V battery health.
+              </span>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div className="w-full">
+      {/* Compact brand strip on smaller screens */}
+      <div className="chassis-panel mb-6 flex items-center gap-3.5 rounded-[14px] p-4 lg:hidden">
         <img
           src="/robot-dolphins-error.png"
           alt="Robot Dolphins from Outer Space logo"
-          width={168}
-          height={168}
-          className="size-42 rounded-[28px] shadow-pop"
+          width={48}
+          height={48}
+          className="size-12 shrink-0 rounded-[10px] border border-white/15 shadow-xs"
         />
-        <h2 className="mt-8 max-w-md text-[2.25rem] leading-[1.15]">The Robot Dolphins team apps</h2>
-        <ul className="mt-5 space-y-2.5 text-[15px] text-muted-foreground">
-          <li>Work through your skills and get signed off on shop tools.</li>
-          <li>Sign in to the shop and keep track of your hours.</li>
-          <li>Track robot parts, batteries, and what's waiting on mentors.</li>
-        </ul>
+        <div className="min-w-0">
+          <p className="font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground uppercase">
+            FRC 5199 · 9271
+          </p>
+          <p className="truncate font-heading text-base font-semibold">
+            Robot Dolphins team apps
+          </p>
+        </div>
       </div>
-      <div className="w-full">
+
       <PageHeading
         title={displayedPageCopy.title}
         description={displayedPageCopy.description}
       />
 
       {viewer && (
-        <Card>
+        <Card className="chassis-panel rounded-[16px]">
           <CardHeader>
             <CardTitle>You are already signed in</CardTitle>
             <CardDescription>
@@ -236,7 +332,7 @@ export function AuthPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild>
+            <Button asChild className="te-key-blue border-0">
               <Link to="/dashboard">Open dashboard</Link>
             </Button>
           </CardContent>
@@ -244,7 +340,7 @@ export function AuthPage() {
       )}
 
       {!viewer && (
-        <Card>
+        <Card className="chassis-panel rounded-[16px]">
           <CardHeader>
             <CardTitle>{hasStaleSession ? "Refresh your session" : "Team account"}</CardTitle>
             <CardDescription>

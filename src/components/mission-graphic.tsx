@@ -1,13 +1,17 @@
 import {
   Award,
-  Bot,
   CircuitBoard,
   ClipboardCheck,
   Rocket,
-  Waves,
   type LucideIcon,
 } from "lucide-react";
 
+import {
+  BraunGrille,
+  ModuleIconLens,
+  OledDisplay,
+  StatusLamp,
+} from "@/components/hardware-ui";
 import { cn } from "@/lib/utils";
 
 type MissionGraphicVariant = "learning" | "team" | "track" | "celebration";
@@ -16,39 +20,39 @@ const variantConfig: Record<
   MissionGraphicVariant,
   {
     icon: LucideIcon;
-    supportIcon: LucideIcon;
+    accent: "blue" | "red" | "green" | "amber";
     badge: string;
-    accent: string;
-    secondary: string;
+    subtitle: string;
+    ledState: "blue" | "green" | "amber";
   }
 > = {
   learning: {
     icon: Rocket,
-    supportIcon: CircuitBoard,
-    badge: "NEXT",
-    accent: "bg-brand-orange text-white",
-    secondary: "bg-brand-aqua/15 text-brand-navy dark:text-foreground",
+    accent: "blue",
+    badge: "CHECKLIST",
+    subtitle: "Skills & training",
+    ledState: "blue",
   },
   team: {
     icon: ClipboardCheck,
-    supportIcon: Bot,
-    badge: "TEAM",
-    accent: "bg-brand-blue text-white",
-    secondary: "bg-brand-orange/15 text-brand-navy dark:text-foreground",
+    accent: "blue",
+    badge: "TEAM OPS",
+    subtitle: "Progress & readiness",
+    ledState: "blue",
   },
   track: {
     icon: CircuitBoard,
-    supportIcon: Rocket,
-    badge: "PATH",
-    accent: "bg-brand-aqua text-brand-navy",
-    secondary: "bg-brand-blue/15 text-brand-navy dark:text-foreground",
+    accent: "amber",
+    badge: "SKILL PATH",
+    subtitle: "Hands-on engineering",
+    ledState: "amber",
   },
   celebration: {
     icon: Award,
-    supportIcon: Waves,
-    badge: "DONE",
-    accent: "bg-primary text-primary-foreground",
-    secondary: "bg-brand-orange/15 text-brand-navy dark:text-foreground",
+    accent: "green",
+    badge: "COMPLETE",
+    subtitle: "Track verified",
+    ledState: "green",
   },
 };
 
@@ -60,52 +64,34 @@ export function MissionGraphic({
   className?: string;
 }) {
   const config = variantConfig[variant];
-  const Icon = config.icon;
-  const SupportIcon = config.supportIcon;
 
   return (
     <div
       aria-hidden="true"
       className={cn(
-        "relative hidden min-h-44 overflow-hidden rounded-md border bg-muted/30 p-4 shadow-inner lg:block",
+        "chassis-panel hidden min-h-44 flex-col justify-between gap-4 overflow-hidden rounded-[16px] p-4 lg:flex",
         className,
       )}
     >
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--border)_45%,transparent)_1px,transparent_1px),linear-gradient(180deg,color-mix(in_srgb,var(--border)_45%,transparent)_1px,transparent_1px)] bg-[size:22px_22px]" />
-      <div className="absolute inset-x-0 bottom-0 h-20 bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--brand-aqua)_16%,transparent)_0_8px,transparent_8px_18px)]" />
-      <div className="relative z-10 flex h-full flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="rounded-lg border bg-card/90 px-2 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <StatusLamp state={config.ledState} size="xs" />
+          <span className="font-mono text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
             {config.badge}
           </span>
-          <span className={cn("grid size-10 place-items-center rounded-md", config.secondary)}>
-            <SupportIcon className="size-5" />
-          </span>
         </div>
-
-        <div className="grid place-items-center py-2">
-          <div className="relative">
-            <div className="absolute -left-12 top-1/2 h-1 w-10 -translate-y-1/2 rounded-full bg-brand-aqua/60" />
-            <div className="absolute -right-12 top-1/2 h-1 w-10 -translate-y-1/2 rounded-full bg-brand-orange/70" />
-            <div className="absolute -top-8 left-1/2 h-7 w-1 -translate-x-1/2 rounded-full bg-brand-blue/50" />
-            <span className={cn("grid size-20 place-items-center rounded-md shadow-lg", config.accent)}>
-              <Icon className="size-10" />
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-5 gap-2">
-          {[0, 1, 2, 3, 4].map((index) => (
-            <span
-              key={index}
-              className={cn(
-                "h-2 rounded-sm",
-                index % 2 === 0 ? "bg-primary/65" : "bg-brand-orange/75",
-              )}
-            />
-          ))}
-        </div>
+        <BraunGrille className="h-4 w-16 rounded-[3px]" />
       </div>
+
+      <OledDisplay className="flex items-center gap-3.5 p-3.5">
+        <ModuleIconLens icon={config.icon} accent={config.accent} size="sm" />
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
+            STATUS
+          </p>
+          <p className="truncate text-sm font-semibold text-white">{config.subtitle}</p>
+        </div>
+      </OledDisplay>
     </div>
   );
 }

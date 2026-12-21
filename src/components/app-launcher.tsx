@@ -16,6 +16,7 @@ import { useConvexAuth } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { Link, useLocation } from "react-router";
 
+import { ModuleIconLens, StatusLamp } from "@/components/hardware-ui";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -36,70 +37,90 @@ type AppLauncherProps = {
 };
 
 type LauncherApp = {
+  code: string;
   href: string;
   titleKey?: "trainingTitle" | "partsTitle";
   title?: string;
   description: string;
   icon: LucideIcon;
+  accent: "neutral" | "blue" | "red" | "green" | "amber";
   managementOnly?: boolean;
 };
 
 const apps: LauncherApp[] = [
   {
+    code: "00",
     href: "/",
     title: "All apps",
-    description: "Today and every app",
+    description: "Console & modules",
     icon: Home,
+    accent: "neutral",
   },
   {
+    code: "01",
     href: "/dashboard",
     titleKey: "trainingTitle",
-    description: "Lessons, safety, badges",
+    description: "Skills, labs, badges",
     icon: GraduationCap,
+    accent: "blue",
   },
   {
-    href: "/tools",
-    title: "Shop Tools",
-    description: "SOPs, sign-offs, readers",
-    icon: Wrench,
-  },
-  {
-    href: "/parts",
-    titleKey: "partsTitle",
-    description: "Parts, BOMs, fab",
-    icon: Package,
-  },
-  {
+    code: "02",
     href: "/shop",
     title: "Shop Attendance",
-    description: "Sign-ins, hours",
+    description: "Sign-ins & hours",
     icon: Clock,
+    accent: "neutral",
   },
   {
+    code: "03",
+    href: "/tools",
+    title: "Shop Tools",
+    description: "SOPs & badge locks",
+    icon: Wrench,
+    accent: "red",
+  },
+  {
+    code: "04",
+    href: "/parts",
+    titleKey: "partsTitle",
+    description: "Parts, BOMs, orders",
+    icon: Package,
+    accent: "neutral",
+  },
+  {
+    code: "05",
     href: "/batteries",
     title: "Batteries",
-    description: "Uses, Beak, analyzer",
+    description: "12V Beak & cycles",
     icon: BatteryCharging,
+    accent: "green",
   },
   {
+    code: "06",
     href: "/SOP",
     title: "SOP Book",
-    description: "How the team runs",
+    description: "Team manual",
     icon: BookOpenCheck,
+    accent: "neutral",
   },
   {
+    code: "07",
     href: "/interviews",
     title: "Interviews",
-    description: "Schedule tryout interviews",
+    description: "Tryout schedule",
     icon: CalendarDays,
+    accent: "amber",
     managementOnly: true,
   },
   {
+    code: "08",
     href: "/management",
     titleKey: "trainingTitle",
     title: "Management",
-    description: "Reviews, badges, team admin",
+    description: "Reviews & admin",
     icon: Settings,
+    accent: "neutral",
     managementOnly: true,
   },
 ];
@@ -177,11 +198,11 @@ export function AppLauncher({ collapsed = false, labelled = false, onSelect }: A
         {labelled ? (
           <button
             type="button"
-            className="group flex h-10 min-w-0 items-center gap-1.5 rounded-[10px] px-2.5 text-[15px] font-semibold text-white outline-none transition-colors hover:bg-white/12 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/15"
+            className="group flex h-10 min-w-0 items-center gap-1.5 rounded-[8px] px-2.5 text-[15px] font-semibold text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/15"
             aria-label={`Current app: ${activeAppName}. Switch app`}
           >
             <span className="truncate">{activeAppName}</span>
-            <ChevronDown className="size-4 shrink-0 text-white/70 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+            <ChevronDown className="size-4 shrink-0 text-white/65 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
           </button>
         ) : (
           <Button
@@ -212,11 +233,14 @@ export function AppLauncher({ collapsed = false, labelled = false, onSelect }: A
       <DropdownMenuContent
         align="start"
         sideOffset={8}
-        className="w-[calc(100vw-1.5rem)] max-w-[22rem] p-1.5"
+        className="chassis-panel w-[calc(100vw-1.5rem)] max-w-[27rem] rounded-xl p-2.5 shadow-pop"
       >
-        <div className="grid grid-cols-2 gap-1">
+        <div className="mb-2 flex items-center justify-between border-b border-border/80 px-2 pb-2 font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground uppercase">
+          <span>Module Selector</span>
+          <span>Team {activeProgramMeta.teamNumber}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
           {visibleApps.map((app) => {
-            const Icon = app.icon;
             const isActive = isActiveApp(location.pathname, app.href);
             const title = app.title ?? activeProgramMeta[app.titleKey ?? "trainingTitle"];
 
@@ -227,23 +251,19 @@ export function AppLauncher({ collapsed = false, labelled = false, onSelect }: A
                 onClick={onSelect}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group flex min-h-[5.5rem] flex-col items-start justify-between gap-3 rounded-[8px] p-3 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50",
-                  isActive && "bg-accent text-accent-foreground",
+                  "te-key group flex items-center gap-2.5 rounded-[10px] p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  isActive && "ring-1 ring-primary/50",
                 )}
               >
-                <span
-                  className={cn(
-                    "grid size-9 place-items-center rounded-[8px]",
-                    isActive ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary dark:bg-primary/15",
-                  )}
-                >
-                  <Icon className="size-[18px]" aria-hidden />
-                </span>
-                <span className="grid gap-0.5">
-                  <span className="text-sm font-medium leading-5">
-                    {title}
+                <ModuleIconLens icon={app.icon} accent={app.accent} size="sm" />
+                <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="flex items-center justify-between gap-1">
+                    <span className="truncate text-[13.5px] font-semibold leading-4.5">
+                      {title}
+                    </span>
+                    <StatusLamp state={isActive ? "red" : "off"} size="xs" />
                   </span>
-                  <span className="text-xs leading-4 text-muted-foreground">
+                  <span className="truncate text-[11.5px] leading-4 text-muted-foreground">
                     {app.description}
                   </span>
                 </span>

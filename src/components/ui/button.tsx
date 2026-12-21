@@ -10,15 +10,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /** The one main action on a page. Rocket red. */
-        cta: "bg-cta text-cta-foreground shadow-[0_1px_2px_rgb(28_36_75/0.12)] hover:bg-cta-hover",
-        default: "bg-primary text-primary-foreground shadow-[0_1px_2px_rgb(28_36_75/0.12)] hover:bg-primary/90",
+        /** The one main action on a page. Signal red tactile keycap. */
+        cta: "border border-[#a11a24] bg-cta text-cta-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_0_#84141c,0_4px_10px_-3px_rgb(212_42_54/0.4)] hover:bg-cta-hover active:translate-y-[1px] active:shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)]",
+        default: "border border-[#0f3266] bg-[#16478e] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.24),0_2px_0_#0c2752,0_4px_10px_-3px_rgb(22_71_142/0.35)] hover:bg-[#1b54a6] active:translate-y-[1px] active:shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] dark:border-[#2457a8] dark:bg-[#1a4f9e] dark:hover:bg-[#215db6]",
         /** Removes or undoes something. Quiet until you mean it. */
         destructive:
-          "border border-destructive/30 bg-card text-destructive hover:border-destructive hover:bg-destructive hover:text-white dark:hover:text-background",
+          "border border-destructive/35 bg-card text-destructive shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1.5px_0_rgb(0_0_0/0.2)] hover:border-destructive hover:bg-destructive hover:text-white dark:hover:text-white",
         outline:
-          "border border-input bg-card text-foreground shadow-[0_1px_1px_rgb(28_36_75/0.04)] hover:border-primary/40 hover:bg-accent dark:bg-transparent",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/70",
+          "border border-input bg-card text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_1.5px_0_rgb(0_0_0/0.14)] hover:border-foreground/25 hover:bg-accent active:translate-y-[1px] dark:border-white/12 dark:bg-[#20242e] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_2px_0_#090b0f] dark:hover:border-white/20 dark:hover:bg-[#262b36]",
+        secondary: "border border-border/80 bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
         link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
       },

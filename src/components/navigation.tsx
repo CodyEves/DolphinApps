@@ -11,7 +11,6 @@ import {
   ClipboardList,
   CalendarClock,
   CalendarDays,
-  Download,
   Factory,
   Hammer,
   FileCheck,
@@ -52,6 +51,10 @@ type NavItem = {
   managementOnly?: boolean;
   reviewOnly?: boolean;
   learningEditorOnly?: boolean;
+  /** Hidden from mentors, instructors and admins (they have their own version). */
+  studentOnly?: boolean;
+  /** For mentors these are the app's main pages: shown first, with no "Mentor" label. */
+  mentorMain?: boolean;
 };
 
 const trainingNavItems: NavItem[] = [
@@ -90,12 +93,14 @@ const managementNavItems: NavItem[] = [
 ];
 
 const shopNavItems: NavItem[] = [
-  { href: "/shop", label: "Overview", icon: Clock },
+  { href: "/shop", label: "Check in", icon: Clock, studentOnly: true },
+  { href: "/shop", label: "Tonight", icon: Clock, managementOnly: true, mentorMain: true },
+  { href: "/shop/schedule", label: "Schedule", icon: CalendarClock, managementOnly: true, mentorMain: true },
+  { href: "/shop/students", label: "Students", icon: Users, managementOnly: true, mentorMain: true },
+  { href: "/shop/events", label: "Events", icon: CalendarDays, managementOnly: true, mentorMain: true },
+  { href: "/shop/settings", label: "Settings", icon: Settings, managementOnly: true, mentorMain: true },
   { href: "/shop/display", label: "Display", icon: Monitor },
-  { href: "/shop/my-plan", label: "My plan", icon: CalendarDays },
-  { href: "/shop/records", label: "Records", icon: ClipboardList, managementOnly: true },
-  { href: "/shop/review", label: "Review", icon: ShieldCheck, managementOnly: true },
-  { href: "/shop/reports", label: "Reports", icon: Download, managementOnly: true },
+  { href: "/shop/my-plan", label: "My plan", icon: ClipboardList },
 ];
 
 const interviewNavItems: NavItem[] = [
@@ -176,6 +181,7 @@ function visibleItems(items: NavItem[], role: string) {
       (!item.adminOnly || isAdminRole(role)) &&
       (!item.badgeManagerOnly || canManageBadges(role)) &&
       (!item.managementOnly || canOpenManagement(role)) &&
+      (!item.studentOnly || !canOpenManagement(role)) &&
       (!item.reviewOnly || canReviewLearning(role)) &&
       (!item.learningEditorOnly || canEditLearning(role)),
   );
@@ -270,25 +276,26 @@ export function PageTabs() {
   const everyday = items.filter((item) => !isRestricted(item));
   const staff = items.filter(isRestricted);
   const showDivider = everyday.length > 0 && staff.length > 0;
+  const mentorFirst = staff.some((item) => item.mentorMain);
 
   if (items.length <= 1) {
     return null;
   }
 
   return (
-    <nav aria-label="Pages in this app" className="border-b bg-card">
+    <nav aria-label="Pages in this app" className="border-b bg-card/95 shadow-[0_1px_2px_rgb(28_36_75/0.04)] backdrop-blur-md supports-[backdrop-filter]:bg-card/85">
       <div className="scrollbar-none mx-auto flex max-w-[75rem] items-stretch overflow-x-auto px-1 sm:px-3">
-        {everyday.map((item) => (
-          <TabLink key={item.href} item={item} />
+        {(mentorFirst ? staff : everyday).map((item) => (
+          <TabLink key={`${item.href}-${item.label}`} item={item} />
         ))}
         {showDivider && (
           <span className="mx-2 flex shrink-0 items-center gap-2" aria-hidden>
             <span className="h-5 w-px bg-border" />
-            <span className="text-xs font-medium text-muted-foreground">Mentor</span>
+            {!mentorFirst && <span className="text-xs font-medium text-muted-foreground">Mentor</span>}
           </span>
         )}
-        {staff.map((item) => (
-          <TabLink key={item.href} item={item} />
+        {(mentorFirst ? everyday : staff).map((item) => (
+          <TabLink key={`${item.href}-${item.label}`} item={item} />
         ))}
       </div>
     </nav>

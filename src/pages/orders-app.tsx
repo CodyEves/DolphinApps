@@ -40,6 +40,7 @@ import {
   vendorFromUrl,
   vendorKey,
 } from "@convex/lib/orderDomain";
+import { OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -202,7 +203,7 @@ function sortForAction(a: Order, b: Order) {
 
 function Section({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-lg border bg-card p-4">
+    <section className="chassis-panel rounded-[16px] p-5">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-semibold">{title}</h2>
@@ -258,12 +259,43 @@ function OrdersBoard({ overview, active }: { overview: OverviewData; active: Rea
         title="Orders"
         description="Request parts, mentors approve them, carts group them by vendor, and whoever opens the box marks it received."
         action={
-          <Button onClick={() => setTab("new")}>
+          <Button variant="cta" onClick={() => setTab("new")}>
             <PlusIcon data-icon="inline-start" aria-hidden="true" />
             New request
           </Button>
         }
       />
+      <OledDisplay className="mb-5 p-4">
+        <div className="grid grid-cols-3 gap-4 divide-x divide-white/10">
+          <div>
+            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+              <StatusLamp state={pending.length > 0 ? "amber" : "off"} size="xs" />
+              Pending Approval
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+              {String(pending.length).padStart(2, "0")}
+            </p>
+          </div>
+          <div className="pl-4">
+            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+              <StatusLamp state={approved.length > 0 ? "blue" : "off"} size="xs" />
+              Ready in Carts
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+              {String(approved.length).padStart(2, "0")}
+            </p>
+          </div>
+          <div className="pl-4">
+            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+              <StatusLamp state={inTransit.length > 0 ? "green" : "off"} size="xs" />
+              In Transit
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+              {String(inTransit.length).padStart(2, "0")}
+            </p>
+          </div>
+        </div>
+      </OledDisplay>
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="requests">Requests</TabsTrigger>

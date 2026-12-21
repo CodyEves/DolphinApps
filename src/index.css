@@ -4,23 +4,19 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Dolphin Apps design system — "Robot Dolphins From Outer Space"
+ * Dolphin Apps — Braun / Teenage Engineering Industrial Design System
  *
- * Color:   Taken from robotdolphins.org and the team logo.
- *            Dolphin blue  #16478e  primary: links, selected states, the app bar
- *            Deep space    #1c244b  text and headings
- *            Slate         #52627f  secondary text
- *            Mist          #f3f5f8  page background
- *            Rocket red    #d42a36  the one main action on a page (variant="cta"),
- *                                   live dots, unread counts. Nothing else.
- * Type:    Poppins for headings and big numbers (same as robotdolphins.org).
- *          Figtree for everything you read or tap. IBM Plex Mono only for
- *          identifiers: part numbers, sign-in codes, usernames.
- * Radius:  sm 6 / md 10 / lg 14 / xl 20. Nested corners follow
- *          inner = outer - padding.
- * Surface: White cards on mist with a hairline border and a whisper of shadow.
- *          No gradients, no colored card backgrounds.
- * Spacing: 4px steps. Items in a group sit 8-12px apart; groups 24-40px apart.
+ * Philosophy: "Less, but better." Real physical materials, disciplined
+ * Swiss typography, machined chassis seams, recessed OLED telemetry windows,
+ * tactile keycap switches, and perforated speaker grilles.
+ *
+ * Brand Anchors (Team 5199 Robot Dolphins From Outer Space):
+ *   Dolphin Blue   #16478e  primary actuator & team plate
+ *   Signal Red     #d42a36  primary action keycap & live status LED
+ *   Warm Chassis   #f4f3ef  matte powder-coated aluminum / Braun ABS
+ *   Desk Surface   #e7e6e0  matte stone-gray architectural ground
+ *   Deep Ink       #181c26  crisp silk-screened primary text
+ *   Anodized Dark  #14161b  dark-mode bead-blasted aluminum chassis
  */
 
 @theme inline {
@@ -63,9 +59,15 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 20px;
-  --shadow-card: 0 1px 2px rgb(28 36 75 / 0.05), 0 2px 6px -2px rgb(28 36 75 / 0.05);
-  --shadow-pop: 0 12px 32px -8px rgb(28 36 75 / 0.22), 0 2px 6px rgb(28 36 75 / 0.08);
+  --radius-xl: 18px;
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 1px 1px rgb(18 20 26 / 0.06),
+    0 6px 18px -10px rgb(18 20 26 / 0.14);
+  --shadow-pop:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 2px 4px rgb(18 20 26 / 0.08),
+    0 16px 36px -14px rgb(18 20 26 / 0.22);
   --animate-pop: pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
   --animate-shake: shake 360ms ease-in-out;
   --animate-rise: rise 220ms ease-out;
@@ -73,41 +75,41 @@
 }
 
 :root {
-  --radius: 14px;
+  --radius: 12px;
   --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-heading: "Poppins", "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --brand-navy: #1c244b;
+  --brand-navy: #171c28;
   --brand-blue: #16478e;
   --brand-aqua: #1f7fb0;
   --brand-red: #d42a36;
-  /* Kept for older components; now the rocket red. */
   --brand-orange: #d42a36;
 
-  --background: #f3f5f8;
-  --foreground: #1c244b;
-  --card: #ffffff;
-  --card-foreground: #1c244b;
-  --popover: #ffffff;
-  --popover-foreground: #1c244b;
+  /* Braun / Teenage Engineering matte warm off-white & stone-gray palette */
+  --background: #e9e8e3;
+  --foreground: #171a21;
+  --card: #f6f5f1;
+  --card-foreground: #171a21;
+  --popover: #f8f7f4;
+  --popover-foreground: #171a21;
   --primary: #16478e;
   --primary-foreground: #ffffff;
-  --secondary: #e6edf7;
-  --secondary-foreground: #16478e;
-  --muted: #edf1f6;
-  --muted-foreground: #52627f;
-  --accent: #e9f0fa;
-  --accent-foreground: #1c244b;
+  --secondary: #e3e2dc;
+  --secondary-foreground: #171a21;
+  --muted: #e5e4de;
+  --muted-foreground: #5c606b;
+  --accent: #ecebe6;
+  --accent-foreground: #171a21;
   --cta: #d42a36;
-  --cta-hover: #b8212c;
+  --cta-hover: #bc222d;
   --cta-foreground: #ffffff;
-  --success: #157f3c;
-  --warning: #b45309;
-  --destructive: #b42318;
-  --border: #dce3ed;
-  --input: #c7d2e1;
-  --ring: #2c64c0;
+  --success: #16803c;
+  --warning: #c2650a;
+  --destructive: #b92218;
+  --border: #d2d0c8;
+  --input: #c4c2b9;
+  --ring: #16478e;
 
   --app-bar: #16478e;
   --app-bar-foreground: #ffffff;
@@ -116,39 +118,40 @@
 }
 
 .dark {
-  --brand-navy: #0b1128;
-  --brand-blue: #7fa7ff;
-  --brand-aqua: #5cc6ea;
-  --brand-red: #ff5a64;
-  --brand-orange: #ff5a64;
+  --brand-navy: #0a0b0e;
+  --brand-blue: #60a5fa;
+  --brand-aqua: #38bdf8;
+  --brand-red: #e53b47;
+  --brand-orange: #e53b47;
 
-  --background: #0b1128;
-  --foreground: #e8edf7;
-  --card: #121a36;
-  --card-foreground: #e8edf7;
-  --popover: #16203f;
-  --popover-foreground: #e8edf7;
-  --primary: #7fa7ff;
-  --primary-foreground: #08112a;
-  --secondary: #1a2547;
-  --secondary-foreground: #dce6fa;
-  --muted: #18223f;
-  --muted-foreground: #a5b2cc;
-  --accent: #1c2950;
-  --accent-foreground: #e8edf7;
-  --cta: #ff5a64;
-  --cta-hover: #ff7880;
-  --cta-foreground: #2a0508;
-  --success: #4ade80;
-  --warning: #fbbf24;
+  /* OP-XY / Braun Atelier Matte Anodized Obsidian Aluminum */
+  --background: #0a0b0f;
+  --foreground: #f1f2f5;
+  --card: #16181f;
+  --card-foreground: #f1f2f5;
+  --popover: #1b1e26;
+  --popover-foreground: #f1f2f5;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #21252e;
+  --secondary-foreground: #e5e7ec;
+  --muted: #1e212a;
+  --muted-foreground: #9096a6;
+  --accent: #232733;
+  --accent-foreground: #f1f2f5;
+  --cta: #e03440;
+  --cta-hover: #ee4551;
+  --cta-foreground: #ffffff;
+  --success: #34d399;
+  --warning: #f59e0b;
   --destructive: #f87171;
-  --border: rgb(190 205 235 / 13%);
-  --input: rgb(190 205 235 / 22%);
-  --ring: #7fa7ff;
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #3b82f6;
 
-  --app-bar: #10265a;
-  --app-bar-foreground: #ffffff;
-  --plate: #2a5bb5;
+  --app-bar: #12141a;
+  --app-bar-foreground: #f3f4f7;
+  --plate: #16478e;
   --plate-foreground: #ffffff;
 }
 
@@ -223,8 +226,8 @@
     font-family: var(--font-heading);
     color: var(--foreground);
     font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
     text-wrap: balance;
   }
 
@@ -243,7 +246,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--primary) 25%, transparent);
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
   }
 
   button,
@@ -265,17 +268,230 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* A sparse field of stars for the blue home band. Decorative only. */
-  .starfield {
-    background-image:
-      radial-gradient(1.5px 1.5px at 12% 22%, rgb(255 255 255 / 0.55) 50%, transparent 51%),
-      radial-gradient(1px 1px at 28% 68%, rgb(255 255 255 / 0.4) 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 47% 18%, rgb(255 255 255 / 0.35) 50%, transparent 51%),
-      radial-gradient(1px 1px at 63% 52%, rgb(255 255 255 / 0.45) 50%, transparent 51%),
-      radial-gradient(2px 2px at 79% 28%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
-      radial-gradient(1px 1px at 88% 74%, rgb(255 255 255 / 0.35) 50%, transparent 51%),
-      radial-gradient(1px 1px at 6% 84%, rgb(255 255 255 / 0.3) 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 94% 10%, rgb(255 255 255 / 0.4) 50%, transparent 51%);
+  /* Machined physical housing panel — matte powder-coated aluminum / Braun ABS */
+  .chassis-panel {
+    background: linear-gradient(180deg, #faf9f6 0%, #f3f2ed 100%);
+    border: 1px solid #d1cfc7;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 -1px 0 rgb(0 0 0 / 0.04),
+      0 1px 2px rgb(16 18 24 / 0.06),
+      0 10px 26px -14px rgb(16 18 24 / 0.16);
+  }
+
+  .dark .chassis-panel {
+    background: linear-gradient(180deg, #1d2027 0%, #16191f 100%);
+    border: 1px solid rgb(255 255 255 / 0.09);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      inset 0 -1px 0 rgb(0 0 0 / 0.45),
+      0 1px 2px rgb(0 0 0 / 0.35),
+      0 14px 32px -14px rgb(0 0 0 / 0.65);
+  }
+
+  /* Physical recessed groove / housing seam between deck sections */
+  .chassis-seam {
+    border-color: #d6d4cc;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.75);
+  }
+
+  .dark .chassis-seam {
+    border-color: rgb(0 0 0 / 0.5);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+
+  /* Recessed obsidian glass OLED display window (OP-1 / Field / Braun digital readout) */
+  .oled-screen {
+    background: linear-gradient(165deg, #141820 0%, #0b0d12 58%, #0e1118 100%);
+    border: 1px solid #090b0f;
+    box-shadow:
+      inset 0 2px 8px rgb(0 0 0 / 0.85),
+      inset 0 0 0 1px rgb(255 255 255 / 0.05),
+      0 1px 0 rgb(255 255 255 / 0.85);
+    color: #eef1f7;
+  }
+
+  .dark .oled-screen {
+    border: 1px solid rgb(0 0 0 / 0.85);
+    box-shadow:
+      inset 0 2px 10px rgb(0 0 0 / 0.92),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  /* Recessed milled track / slot (for faders, inputs, and badge housings) */
+  .milled-recess {
+    background: #e2e1da;
+    box-shadow:
+      inset 0 1.5px 3px rgb(16 18 24 / 0.14),
+      inset 0 0 0 1px rgb(16 18 24 / 0.06),
+      0 1px 0 rgb(255 255 255 / 0.85);
+  }
+
+  .dark .milled-recess {
+    background: #0e1014;
+    box-shadow:
+      inset 0 2px 4px rgb(0 0 0 / 0.72),
+      inset 0 0 0 1px rgb(0 0 0 / 0.55),
+      0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  /* Authentic Dieter Rams / Braun perforated acoustic dot grille */
+  .braun-grille {
+    background-image: radial-gradient(
+      circle,
+      rgb(24 27 34 / 0.34) 0,
+      rgb(24 27 34 / 0.24) 1.3px,
+      rgb(255 255 255 / 0.7) 1.6px,
+      transparent 2.1px
+    );
+    background-size: 7px 7px;
+  }
+
+  .dark .braun-grille {
+    background-image: radial-gradient(
+      circle,
+      rgb(0 0 0 / 0.85) 0,
+      rgb(0 0 0 / 0.65) 1.35px,
+      rgb(255 255 255 / 0.09) 1.7px,
+      transparent 2.2px
+    );
+    background-size: 7px 7px;
+  }
+
+  /* Tactile physical keycap button — Braun ET66 / Teenage Engineering OP-1 feel */
+  .te-key {
+    background: linear-gradient(180deg, #fcfbf9 0%, #eae9e3 100%);
+    border: 1px solid #c9c7be;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      0 2px 0 #c5c3ba,
+      0 4px 8px -2px rgb(18 20 26 / 0.16);
+    transition: transform 110ms ease, box-shadow 110ms ease, border-color 140ms ease;
+  }
+
+  .te-key:hover {
+    border-color: #b4b2a8;
+  }
+
+  .te-key:active {
+    transform: translateY(1.5px);
+    box-shadow:
+      inset 0 1px 1px rgb(0 0 0 / 0.08),
+      0 0.5px 0 #c5c3ba,
+      0 1px 2px rgb(18 20 26 / 0.14);
+  }
+
+  .dark .te-key {
+    background: linear-gradient(180deg, #2a2e38 0%, #20232b 100%);
+    border: 1px solid rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.1),
+      0 2px 0 #0c0e12,
+      0 4px 10px -2px rgb(0 0 0 / 0.55);
+  }
+
+  .dark .te-key:hover {
+    border-color: rgb(255 255 255 / 0.18);
+  }
+
+  .dark .te-key:active {
+    transform: translateY(1.5px);
+    box-shadow:
+      inset 0 1px 2px rgb(0 0 0 / 0.45),
+      0 0.5px 0 #0c0e12;
+  }
+
+  .te-key-red {
+    background: linear-gradient(180deg, #e03743 0%, #c62430 100%);
+    border: 1px solid #a91c27;
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 2px 0 #8d151e,
+      0 5px 12px -3px rgb(212 42 54 / 0.42);
+    transition: transform 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+  }
+
+  .te-key-red:hover {
+    filter: brightness(1.04);
+  }
+
+  .te-key-red:active {
+    transform: translateY(1.5px);
+    box-shadow:
+      inset 0 1px 2px rgb(0 0 0 / 0.25),
+      0 0.5px 0 #8d151e;
+  }
+
+  .te-key-blue {
+    background: linear-gradient(180deg, #1d55a7 0%, #143f7f 100%);
+    border: 1px solid #0f3266;
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.24),
+      0 2px 0 #0c2752,
+      0 5px 12px -3px rgb(22 71 142 / 0.4);
+    transition: transform 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+  }
+
+  .te-key-blue:hover {
+    filter: brightness(1.06);
+  }
+
+  .te-key-blue:active {
+    transform: translateY(1.5px);
+    box-shadow:
+      inset 0 1px 2px rgb(0 0 0 / 0.25),
+      0 0.5px 0 #0c2752;
+  }
+
+  .te-key-dark {
+    background: linear-gradient(180deg, #343844 0%, #23262f 100%);
+    border: 1px solid #171920;
+    color: #f3f4f6;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 2px 0 #111318,
+      0 4px 10px -2px rgb(16 18 24 / 0.35);
+    transition: transform 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+  }
+
+  /* Machined brushed aluminum circular token (Braun / TE rotary encoder cap) */
+  .anodized-disc {
+    background:
+      conic-gradient(
+        from 215deg,
+        #ecebe6 0deg,
+        #d6d5ce 55deg,
+        #f7f6f2 120deg,
+        #c8c6be 210deg,
+        #f0efe9 295deg,
+        #ecebe6 360deg
+      );
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.9),
+      inset 0 -1px 2px rgb(0 0 0 / 0.18),
+      0 2px 0 #b8b6ad,
+      0 6px 14px -4px rgb(16 18 24 / 0.26);
+  }
+
+  .dark .anodized-disc {
+    background:
+      conic-gradient(
+        from 215deg,
+        #323742 0deg,
+        #22252e 65deg,
+        #3e4452 130deg,
+        #1b1e25 220deg,
+        #343945 305deg,
+        #323742 360deg
+      );
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 0.18),
+      inset 0 -1px 2px rgb(0 0 0 / 0.65),
+      0 2px 0 #090a0d,
+      0 8px 16px -4px rgb(0 0 0 / 0.7);
   }
 
   .scrollbar-none {
@@ -292,7 +508,7 @@
   *::before,
   *::after {
     animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
+    animation-iteration-count: 1ms !important;
     transition-duration: 1ms !important;
   }
 }

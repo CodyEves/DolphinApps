@@ -838,7 +838,13 @@ export default defineSchema({
   shopScheduleSettings: defineTable({
     key: v.string(),
     isEnabled: v.boolean(),
+    /** Which weekdays shop runs and when it opens. Used for plans, #shop-today and reminders. */
     schedule: v.array(shopScheduleEntry),
+    /** Days shop is closed even though the weekday is on (holidays, breaks). YYYY-MM-DD. */
+    closedDays: v.optional(v.array(v.object({ dayKey: v.string(), label: v.optional(v.string()) }))),
+    /** Build season (YYYY-MM-DD). Plans, #shop-today and DMs only run inside it. */
+    seasonStartDayKey: v.optional(v.string()),
+    seasonEndDayKey: v.optional(v.string()),
     lastAutoStartKey: v.optional(v.string()),
     updatedBy: v.optional(v.id("users")),
     updatedAt: v.number(),
@@ -1039,7 +1045,10 @@ export default defineSchema({
     channelId: v.string(),
     slackTs: v.optional(v.string()),
     headcount: v.number(),
+    /** What the picture showed last (who's coming / here / late), so live updates only redraw on a change. */
+    signature: v.optional(v.string()),
     createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
   })
     .index("by_dayKey", ["dayKey"])
     .index("by_createdAt", ["createdAt"]),

@@ -22,7 +22,6 @@ import {
   PictureInPicture,
   Plus,
   QrCode,
-  ShieldCheck,
   Save,
   Square,
   Trash2,
@@ -31,11 +30,20 @@ import {
   X,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
+import { BraunGrille, ModuleIconLens, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
-import { ShopPlansPanel } from "@/components/shop-plans-panel";
+import {
+  ShopCommsSettingsCard,
+  ShopPlannedVsSignedInCard,
+  ShopPlansPanel,
+  ShopSubsystemsCard,
+  ShopUpcomingCard,
+} from "@/components/shop-plans-panel";
+import { ShopScheduleCard } from "@/components/shop-schedule-card";
+import { ShopTonightBoard } from "@/components/shop-tonight-board";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,29 +84,8 @@ type CanvasCaptureTrack = MediaStreamTrack & {
 type PictureInPictureVideo = HTMLVideoElement & {
   requestPictureInPicture?: () => Promise<unknown>;
 };
-type ShopScheduleEntry = {
-  dayOfWeek: number;
-  isActive: boolean;
-  startMinutes: number;
-};
 
-const SHOP_DAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 
-function defaultWeeklySchedule(): ShopScheduleEntry[] {
-  return SHOP_DAYS.map((_, dayOfWeek) => ({
-    dayOfWeek,
-    isActive: false,
-    startMinutes: 15 * 60,
-  }));
-}
 
 function formatTime(value?: number) {
   return value ? new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "-";
@@ -150,18 +137,7 @@ function fromDateTimeLocal(value: string) {
   return new Date(value).getTime();
 }
 
-function minutesToTimeInput(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
 
-  return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
-}
-
-function timeInputToMinutes(value: string) {
-  const [hours = "0", minutes = "0"] = value.split(":");
-
-  return Number(hours) * 60 + Number(minutes);
-}
 
 async function sha256Hex(value: string) {
   const bytes = new TextEncoder().encode(value.trim());
@@ -496,16 +472,25 @@ export function ShopAttendancePage() {
   // still students doing regular shop hours -- check-in stays a primary, visible tab for
   // them, same as plain students.
   const showCheckinAsShopTab = canUseStudentCheckIn && !canManage;
+  // Mentors, instructors and admins get the sectioned pages (Tonight, Schedule,
+  // Students, Events, Settings); everyone else gets these tabs.
   const visibleShopTabCount =
-    (canDisplayRole ? 1 : 0) +
-    (canManage ? 3 : 0) +
-    (canManageEvents ? 2 : 0) +
-    (showCheckinAsShopTab ? 1 : 0);
+    (canDisplayRole ? 1 : 0) + (canManageEvents ? 2 : 0) + (showCheckinAsShopTab ? 1 : 0);
   const hasMultipleShopTabs = visibleShopTabCount > 1;
-  const showRecordsRoute = location.pathname.startsWith("/shop/records");
-  const showReviewRoute = location.pathname.startsWith("/shop/review");
-  const showReportsRoute = location.pathname.startsWith("/shop/reports");
-  const showStudentRosterRoute = showRecordsRoute || showReviewRoute || showReportsRoute;
+  // Mentor pages: Tonight (/shop), Schedule, Students, Events, Settings. Records,
+  // Review and Reports were merged into Students; old links redirect there.
+  const legacyStudentsMatch = location.pathname.match(/^\/shop\/(?:records|review|reports)(\/[^/]+)?\/?$/);
+  const legacyStudentsPath = legacyStudentsMatch ? `/shop/students${legacyStudentsMatch[1] ?? ""}` : null;
+  const showStudentsRoute = location.pathname.startsWith("/shop/students");
+  const shopSection: "tonight" | "schedule" | "students" | "events" | "settings" = location.pathname.startsWith("/shop/schedule")
+    ? "schedule"
+    : showStudentsRoute
+      ? "students"
+      : location.pathname.startsWith("/shop/events")
+        ? "events"
+        : location.pathname.startsWith("/shop/settings")
+          ? "settings"
+          : "tonight";
   const selectedStudentUserId = studentUserIdParam as Id<"users"> | undefined;
   const current = useQuery(api.shopAttendance.currentShopSession, isAuthenticated ? {} : "skip");
   const displayStats = useQuery(
@@ -528,10 +513,6 @@ export function ShopAttendancePage() {
     api.shopAttendance.listPeopleForManualAttendance,
     isAuthenticated && canManage ? {} : "skip",
   );
-  const scheduleSettings = useQuery(
-    api.shopAttendance.getShopScheduleSettings,
-    isAuthenticated && canManage ? {} : "skip",
-  );
   const attendanceEvents = useQuery(
     api.shopAttendance.listAttendanceEvents,
     isAuthenticated && canManageEvents ? { includeClosed: true } : "skip",
@@ -540,8 +521,6 @@ export function ShopAttendancePage() {
   const [toDate, setToDate] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
   const [isStudentSearchOpen, setIsStudentSearchOpen] = useState(false);
-  const [recordFromDate, setRecordFromDate] = useState("");
-  const [recordToDate, setRecordToDate] = useState("");
   const [studentTableSearch, setStudentTableSearch] = useState("");
   const [maxHoursFilter, setMaxHoursFilter] = useState("");
   const [studentTableSortBy, setStudentTableSortBy] = useState<
@@ -552,9 +531,9 @@ export function ShopAttendancePage() {
   const [studentTablePageSize, setStudentTablePageSize] = useState("25");
   const report = useQuery(
     api.shopAttendance.listHoursReport,
-    isAuthenticated && canManage && (!showReportsRoute || !!selectedStudentUserId)
+    isAuthenticated && canManage && showStudentsRoute && selectedStudentUserId
       ? {
-          userId: showReportsRoute ? selectedStudentUserId : undefined,
+          userId: selectedStudentUserId,
           from: fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : undefined,
           to: toDate ? new Date(`${toDate}T23:59:59`).getTime() : undefined,
         }
@@ -562,13 +541,13 @@ export function ShopAttendancePage() {
   );
   const studentEventAttendance = useQuery(
     api.shopAttendance.listStudentEventAttendance,
-    isAuthenticated && canManage && showReportsRoute && selectedStudentUserId
+    isAuthenticated && canManage && showStudentsRoute && selectedStudentUserId
       ? { userId: selectedStudentUserId }
       : "skip",
   );
   const overviewReport = useQuery(
     api.shopAttendance.attendanceOverviewReport,
-    isAuthenticated && canManage
+    isAuthenticated && canManage && showStudentsRoute && !selectedStudentUserId
       ? {
           from: fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : undefined,
           to: toDate ? new Date(`${toDate}T23:59:59`).getTime() : undefined,
@@ -577,15 +556,15 @@ export function ShopAttendancePage() {
   );
   const recordPeople = useQuery(
     api.shopAttendance.listAttendanceRecordPeople,
-    isAuthenticated && canManage && showStudentRosterRoute ? {} : "skip",
+    isAuthenticated && canManage && showStudentsRoute ? {} : "skip",
   );
   const recordRows = useQuery(
     api.shopAttendance.listAttendanceRecords,
-    isAuthenticated && canManage && showRecordsRoute && selectedStudentUserId
+    isAuthenticated && canManage && showStudentsRoute && selectedStudentUserId
       ? {
           userId: selectedStudentUserId,
-          from: recordFromDate ? new Date(`${recordFromDate}T00:00:00`).getTime() : undefined,
-          to: recordToDate ? new Date(`${recordToDate}T23:59:59`).getTime() : undefined,
+          from: fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : undefined,
+          to: toDate ? new Date(`${toDate}T23:59:59`).getTime() : undefined,
         }
       : "skip",
   );
@@ -600,7 +579,6 @@ export function ShopAttendancePage() {
   const createManualAttendance = useMutation(api.shopAttendance.createManualAttendanceSession);
   const adminSignInPerson = useMutation(api.shopAttendance.adminSignInPerson);
   const adminSignOutPerson = useMutation(api.shopAttendance.adminSignOutPerson);
-  const updateScheduleSettings = useMutation(api.shopAttendance.updateShopScheduleSettings);
   const createAttendanceEvent = useMutation(api.shopAttendance.createAttendanceEvent);
   const updateAttendanceEvent = useMutation(api.shopAttendance.updateAttendanceEvent);
   const setAttendanceEventCode = useMutation(api.shopAttendance.setAttendanceEventCode);
@@ -622,9 +600,6 @@ export function ShopAttendancePage() {
   const [manualIn, setManualIn] = useState("");
   const [manualOut, setManualOut] = useState("");
   const [manualNote, setManualNote] = useState("");
-  const [scheduleEnabledDraft, setScheduleEnabledDraft] = useState<boolean | null>(null);
-  const [scheduleDraft, setScheduleDraft] = useState<ShopScheduleEntry[] | null>(null);
-  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [eventTitle, setEventTitle] = useState("");
   const [eventLocation, setEventLocation] = useState("");
   const [eventStartsAt, setEventStartsAt] = useState("");
@@ -669,9 +644,6 @@ export function ShopAttendancePage() {
   const showDisplayRoute = location.pathname.endsWith("/display") && canDisplayRole;
   const displayCurrentCount = displayStats?.currentCount ?? current?.openCount ?? 0;
   const displayPeakToday = displayStats?.peakToday ?? displayCurrentCount;
-  const scheduleForm = scheduleDraft ?? scheduleSettings?.schedule ?? defaultWeeklySchedule();
-  const scheduleEnabled = scheduleEnabledDraft ?? scheduleSettings?.isEnabled ?? false;
-  const scheduleHasChanges = scheduleDraft !== null || scheduleEnabledDraft !== null;
   pipFrameDataRef.current = {
     code: activeDisplayCode,
     secondsRemaining: codeSecondsRemaining,
@@ -977,35 +949,7 @@ export function ShopAttendancePage() {
     }
   }
 
-  async function handleSaveSchedule() {
-    const schedule = scheduleDraft ?? scheduleSettings?.schedule ?? defaultWeeklySchedule();
-    const isEnabled = scheduleEnabledDraft ?? scheduleSettings?.isEnabled ?? false;
 
-    setIsSavingSchedule(true);
-
-    try {
-      await updateScheduleSettings({ isEnabled, schedule });
-      setScheduleDraft(null);
-      setScheduleEnabledDraft(null);
-      toast.success("Shop schedule saved");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save shop schedule");
-    } finally {
-      setIsSavingSchedule(false);
-    }
-  }
-
-  function updateScheduleDay(dayOfWeek: number, patch: Partial<ShopScheduleEntry>) {
-    const base = scheduleDraft ?? scheduleSettings?.schedule ?? defaultWeeklySchedule();
-
-    setScheduleDraft(
-      defaultWeeklySchedule().map((fallback) => {
-        const existing = base.find((entry) => entry.dayOfWeek === fallback.dayOfWeek) ?? fallback;
-
-        return existing.dayOfWeek === dayOfWeek ? { ...existing, ...patch } : existing;
-      }),
-    );
-  }
 
   async function handleStudentAttendance() {
     const code = normalizeAttendanceCode(attendanceCode);
@@ -1511,8 +1455,7 @@ export function ShopAttendancePage() {
 
     return counts;
   }, [reviewRows]);
-  const routeBase = showReportsRoute ? "/shop/reports" : showReviewRoute ? "/shop/review" : "/shop/records";
-  const routeLabel = showReportsRoute ? "reports" : showReviewRoute ? "review queue" : "attendance records";
+  const routeBase = "/shop/students";
   const totalReportMinutes = useMemo(
     () => reportTotals.reduce((total, row) => total + row.minutes, 0),
     [reportTotals],
@@ -1522,67 +1465,728 @@ export function ShopAttendancePage() {
     return <PageSkeleton />;
   }
 
+
+  const codeView = (
+    <>
+      <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+        <section className="space-y-5">
+          <Card>
+            <CardHeader>
+              <CardTitle>Shop session</CardTitle>
+              <CardDescription>
+                {current?.session
+                  ? `Opened ${formatDateTime(current.session.openedAt)}. Auto-closes ${formatDateTime(current.autoClosesAt)}.`
+                  : "No active shop session."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!current?.session ? (
+                canManage ? (
+                  <form onSubmit={handleStartSession} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div className="flex-1 space-y-2">
+                      <Label htmlFor="shopSessionTitle">Session title</Label>
+                      <Input
+                        id="shopSessionTitle"
+                        value={shopTitle}
+                        onChange={(event) => setShopTitle(event.target.value)}
+                        placeholder="Optional session title"
+                      />
+                    </div>
+                    <Button type="submit" variant="cta">
+                      <Clock className="size-4" />
+                      Start session
+                    </Button>
+                  </form>
+                ) : (
+                  <div className="rounded-md border p-4 text-sm text-muted-foreground">
+                    Shop is closed. A mentor needs to start the session, or it opens
+                    automatically on the shop schedule.
+                  </div>
+                )
+              ) : current?.session && canManage ? (
+                <div className="space-y-4">
+                  <OledDisplay className="p-4">
+                    <div className="grid gap-3 sm:grid-cols-3 sm:divide-x sm:divide-white/10">
+                      <div className="sm:pr-3">
+                        <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                          <StatusLamp state="green" size="xs" />
+                          Signed in
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                          {displayCurrentCount}
+                        </p>
+                      </div>
+                      <div className="sm:px-3">
+                        <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                          <StatusLamp state={current.needsReviewCount > 0 ? "amber" : "off"} size="xs" />
+                          Needs review
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+                          {current.needsReviewCount}
+                        </p>
+                      </div>
+                      <div className="sm:pl-3">
+                        <p className="font-mono text-[10.5px] text-white/45 uppercase">Peak today</p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+                          {displayPeakToday}
+                        </p>
+                      </div>
+                    </div>
+                  </OledDisplay>
+                  <Textarea
+                    value={closingNote}
+                    onChange={(event) => setClosingNote(event.target.value)}
+                    placeholder="Closing note"
+                  />
+                  <Button type="button" variant="destructive" onClick={() => void handleEndSession()}>
+                    <Square className="size-4" />
+                    End session
+                  </Button>
+                </div>
+              ) : (
+                <div className="rounded-md border p-4 text-sm text-muted-foreground">
+                  This kiosk can display the code, but only mentors and admins can close or review sessions.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+        </section>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Current code</CardTitle>
+            <CardDescription>
+              {current?.session
+                ? `Rotates automatically. ${codeSecondsRemaining}s remaining.`
+                : "Start a session to show a code."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid place-items-center gap-5 text-center">
+            <div className="group relative grid size-72 place-items-center rounded-md border bg-white p-4">
+              <div className="absolute right-2 top-2 z-10 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                <Button asChild size="icon" variant="secondary" className="shadow-md">
+                  <Link to="/shop/display" aria-label="Open full screen display" title="Open full screen display">
+                    <Maximize2 className="size-4" />
+                  </Link>
+                </Button>
+                {canUsePictureInPicture && (isPipActive || (current?.session && activeDisplayCode && activeQrDataUrl)) && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    className="shadow-md"
+                    onClick={() => void handlePictureInPicture()}
+                    aria-label={isPipActive ? "Close picture in picture code display" : "Open picture in picture code display"}
+                    title={isPipActive ? "Close picture in picture" : "Open picture in picture"}
+                  >
+                    <PictureInPicture className="size-4" />
+                  </Button>
+                )}
+              </div>
+              {current?.session && activeQrDataUrl ? (
+                <img src={activeQrDataUrl} alt="Current shop attendance QR code" className="size-60" />
+              ) : (
+                <QrCode className="size-24 text-muted-foreground" />
+              )}
+            </div>
+            <OledDisplay className="w-full p-5 text-center">
+              <p className="font-mono text-5xl font-semibold tracking-[0.14em] text-white">{activeDisplayCode || "------"}</p>
+            </OledDisplay>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void refreshCode()}
+                disabled={!current?.session || isGeneratingCode || !current.canDisplay}
+              >
+                {isGeneratingCode ? <Loader2 className="size-4 animate-spin" /> : <TimerReset className="size-4" />}
+                Refresh
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+
+  const eventsView = (
+    <>
+      <div className="grid gap-5 lg:grid-cols-[420px_1fr]">
+          <Card>
+            <CardHeader>
+              <CardTitle>Create event</CardTitle>
+              <CardDescription>Create a simple attendance event with a shareable code.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreateAttendanceEvent} className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="eventTitle">Event name</Label>
+                  <Input
+                    id="eventTitle"
+                    value={eventTitle}
+                    onChange={(event) => setEventTitle(event.target.value)}
+                    placeholder="School demo"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="eventLocation">Location</Label>
+                  <Input
+                    id="eventLocation"
+                    value={eventLocation}
+                    onChange={(event) => setEventLocation(event.target.value)}
+                    placeholder="School or venue"
+                  />
+                </div>
+                <div className="grid gap-3">
+                  <EventDateTimeField
+                    id="eventStartsAt"
+                    label="Starts"
+                    value={eventStartsAt}
+                    onChange={setEventStartsAt}
+                  />
+                  <EventDateTimeField
+                    id="eventEndsAt"
+                    label="Ends"
+                    value={eventEndsAt}
+                    onChange={setEventEndsAt}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="eventCodeDraft">Code</Label>
+                  <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <Input
+                      id="eventCodeDraft"
+                      value={eventCodeDraft}
+                      onChange={(event) => setEventCodeDraft(normalizeAttendanceCode(event.target.value))}
+                      className="font-mono"
+                    />
+                    <Button type="button" variant="outline" onClick={() => setEventCodeDraft(randomShopCode())}>
+                      Generate
+                    </Button>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="eventDescription">Notes</Label>
+                  <Textarea
+                    id="eventDescription"
+                    value={eventDescription}
+                    onChange={(event) => setEventDescription(event.target.value)}
+                    placeholder="Optional event notes"
+                  />
+                </div>
+                <Button type="submit" disabled={isEventBusy}>
+                  {isEventBusy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                  Create event
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-5">
+            <Card>
+              <CardHeader>
+                <CardTitle>Events</CardTitle>
+                <CardDescription>Pick an event to view attendees or regenerate its code.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {attendanceEvents === undefined && (
+                  <ListSkeleton label="Loading events" />
+                )}
+                {attendanceEvents && attendanceEventRows.length === 0 && (
+                  <div className="rounded-md border p-4 text-sm text-muted-foreground">No attendance events yet.</div>
+                )}
+                {attendanceEventRows.map((event) => (
+                  <button
+                    key={event._id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedEventId(event._id);
+                      setEventCheckInUserId("");
+                      setEventCheckInSearch("");
+                    }}
+                    className={cn(
+                      "grid w-full gap-2 rounded-md border p-4 text-left transition-colors hover:bg-accent hover:text-accent-foreground sm:grid-cols-[1fr_auto] sm:items-center",
+                      selectedEventId === event._id && "border-primary/30 bg-primary/10",
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{event.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {event.location || "No location"}
+                        {event.startsAt ? ` - ${formatDateTime(event.startsAt)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      <Badge variant={event.status === "active" ? "default" : "outline"}>{event.status}</Badge>
+                      <Badge variant="outline">{event.attendanceCount} attending</Badge>
+                    </div>
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+
+            {selectedAttendanceEvent && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{selectedAttendanceEvent.title}</CardTitle>
+                  <CardDescription>
+                    {selectedAttendanceEvent.location || "No location"}
+                    {selectedAttendanceEvent.startsAt ? ` - ${formatDateTime(selectedAttendanceEvent.startsAt)}` : ""}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-md border p-4">
+                      <p className="text-sm text-muted-foreground">Attendees</p>
+                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{selectedEventRecords.length}</p>
+                    </div>
+                    <div className="rounded-md border p-4">
+                      <p className="text-sm text-muted-foreground">Status</p>
+                      <p className="mt-1 text-2xl font-semibold capitalize">{selectedAttendanceEvent.status}</p>
+                    </div>
+                    <div className="rounded-md border p-4">
+                      <p className="text-sm text-muted-foreground">Code</p>
+                      <p className="mt-1 font-mono text-2xl font-semibold">
+                        {selectedAttendanceEvent.code ?? (selectedAttendanceEvent.hasCode ? "Set" : "None")}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <div className="grid min-w-64 flex-1 gap-2 sm:grid-cols-[1fr_auto]">
+                      <Input
+                        value={selectedEventCodeDraft}
+                        onChange={(event) => setSelectedEventCodeDraft(normalizeAttendanceCode(event.target.value))}
+                        placeholder={selectedAttendanceEvent.code ?? "Enter event code"}
+                        className="font-mono"
+                        aria-label="Set event code"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void handleSetSelectedEventCode(selectedAttendanceEvent._id)}
+                        disabled={isEventBusy}
+                      >
+                        Save code
+                      </Button>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void handleGenerateEventCode(selectedAttendanceEvent._id)}
+                      disabled={isEventBusy}
+                    >
+                      <TimerReset className="size-4" />
+                      Generate code
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        void handleEventStatus(
+                          selectedAttendanceEvent,
+                          selectedAttendanceEvent.status === "active" ? "closed" : "active",
+                        )
+                      }
+                      disabled={isEventBusy}
+                    >
+                      {selectedAttendanceEvent.status === "active" ? "Close event" : "Reopen event"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        downloadCsv("event-attendance.csv", [
+                          ["Event", "Student", "Checked in", "Group", "Program", "Graduation Year"],
+                          ...selectedEventRecords.map((record) => [
+                            record.eventTitle,
+                            record.studentName,
+                            formatDateTime(record.checkedInAt),
+                            record.studentGroup ?? "",
+                            record.primaryProgram ?? "",
+                            record.graduationYear ? String(record.graduationYear) : "",
+                          ]),
+                        ])
+                      }
+                    >
+                      <Download className="size-4" />
+                      Export CSV
+                    </Button>
+                  </div>
+                  <div className="grid gap-3 rounded-md border bg-muted/30 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                    <div className="relative space-y-2">
+                      <Label htmlFor="eventCheckInSearch">Check in without a code</Label>
+                      <Input
+                        id="eventCheckInSearch"
+                        value={eventCheckInSearch}
+                        onChange={(event) => {
+                          setEventCheckInSearch(event.target.value);
+                          setEventCheckInUserId("");
+                          setIsEventCheckInSearchOpen(true);
+                        }}
+                        onFocus={() => setIsEventCheckInSearchOpen(true)}
+                        onBlur={() => window.setTimeout(() => setIsEventCheckInSearchOpen(false), 120)}
+                        placeholder="Search by name, team, or graduation year"
+                        autoComplete="off"
+                        disabled={selectedAttendanceEvent.status !== "active"}
+                      />
+                      {isEventCheckInSearchOpen && (
+                        <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg">
+                          {eventCheckInResults.length === 0 ? (
+                            <div className="px-3 py-2 text-sm text-muted-foreground">No people found.</div>
+                          ) : (
+                            eventCheckInResults.map((person) => (
+                              <button
+                                key={person.userId}
+                                type="button"
+                                className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => {
+                                  setEventCheckInUserId(person.userId);
+                                  setEventCheckInSearch(person.name);
+                                  setIsEventCheckInSearchOpen(false);
+                                }}
+                              >
+                                <span className="min-w-0">
+                                  <span className="block truncate font-medium">{person.name}</span>
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {person.studentGroup ?? person.role}
+                                    {person.graduationYear ? ` - ${person.graduationYear}` : ""}
+                                  </span>
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => void handleEventCheckIn(selectedAttendanceEvent._id)}
+                      disabled={
+                        isEventCheckInBusy ||
+                        selectedAttendanceEvent.status !== "active" ||
+                        !eventCheckInUserId
+                      }
+                    >
+                      {isEventCheckInBusy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                      Check in
+                    </Button>
+                  </div>
+                  {eventCheckInSelected && (
+                    <p className="text-sm text-muted-foreground">
+                      Selected: <span className="font-medium text-foreground">{eventCheckInSelected.name}</span>
+                    </p>
+                  )}
+                  <div className="space-y-2">
+                    {selectedEventAttendance === undefined && (
+                      <ListSkeleton label="Loading attendees" />
+                    )}
+                    {selectedEventAttendance && selectedEventRecords.length === 0 && (
+                      <div className="rounded-md border p-4 text-sm text-muted-foreground">No students have checked in yet.</div>
+                    )}
+                    {selectedEventRecords.map((record) => (
+                      <div key={record._id} className="grid gap-2 rounded-md border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{record.studentName}</p>
+                          <p className="text-sm text-muted-foreground">{formatDateTime(record.checkedInAt)}</p>
+                        </div>
+                        <Badge variant="outline">{record.studentGroup ?? "Student"}</Badge>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleDeleteEventRecord(record._id)}
+                          disabled={isEventBusy}
+                        >
+                          <Trash2 className="size-4" />
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+      </div>
+    </>
+  );
+
+  const liveView = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Currently signed in</CardTitle>
+        <CardDescription>{current?.session ? "Live shop roster." : "No active shop session."}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 rounded-md border bg-muted/30 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="relative space-y-2">
+            <Label htmlFor="liveSignInSearch">Add student without a code</Label>
+            <Input
+              id="liveSignInSearch"
+              value={liveSignInSearch}
+              onChange={(event) => {
+                setLiveSignInSearch(event.target.value);
+                setLiveSignInUserId("");
+                setIsLiveSignInSearchOpen(true);
+              }}
+              onFocus={() => setIsLiveSignInSearchOpen(true)}
+              onBlur={() => window.setTimeout(() => setIsLiveSignInSearchOpen(false), 120)}
+              placeholder="Search by name, team, or graduation year"
+              autoComplete="off"
+              disabled={!current?.session}
+            />
+            {!current?.session && (
+              <p className="text-xs text-muted-foreground">Start a shop session first.</p>
+            )}
+            {isLiveSignInSearchOpen && (
+              <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg">
+                {liveSignInResults.length === 0 ? (
+                  <div className="px-3 py-2 text-sm text-muted-foreground">No students found.</div>
+                ) : (
+                  liveSignInResults.map((person) => (
+                    <button
+                      key={person.userId}
+                      type="button"
+                      className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setLiveSignInUserId(person.userId);
+                        setLiveSignInSearch(person.name);
+                        setIsLiveSignInSearchOpen(false);
+                      }}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{person.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {person.studentGroup ?? person.role}
+                          {person.graduationYear ? ` - ${person.graduationYear}` : ""}
+                        </span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          <Button
+            type="button"
+            onClick={() => void handleLiveSignIn()}
+            disabled={isLiveSignInBusy || !current?.session || !liveSignInUserId}
+          >
+            {isLiveSignInBusy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+            Sign in
+          </Button>
+        </div>
+        {liveSignInSelected && (
+          <p className="text-sm text-muted-foreground">
+            Selected: <span className="font-medium text-foreground">{liveSignInSelected.name}</span>
+          </p>
+        )}
+        {openRows.length === 0 && (
+          <div className="rounded-md border p-4 text-sm text-muted-foreground">No students are currently signed in.</div>
+        )}
+        {openRows.map((row) => (
+          <div key={row._id} className="grid gap-3 rounded-md border p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{row.studentName}</p>
+              <p className="text-sm text-muted-foreground">{row.studentGroup ?? row.studentRole}</p>
+            </div>
+            <Badge variant={row.status === "needs_review" ? "secondary" : "outline"}>{row.status === "open" ? "Signed in" : "Needs review"}</Badge>
+            <span className="text-sm text-muted-foreground">{formatTime(row.signInAt)}</span>
+            {row.status === "open" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleLiveSignOut(row._id)}
+                disabled={busyRecordId === row._id}
+              >
+                {busyRecordId === row._id ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <LogOut className="size-4" />
+                )}
+                Sign out
+              </Button>
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+
+  const reviewQueueCard = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Review queue</CardTitle>
+        <CardDescription>Approve corrected hours or void records that should not count.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {reviewRows.length === 0 && (
+          <div className="rounded-md border p-4 text-sm text-muted-foreground">No attendance records need review.</div>
+        )}
+        {reviewRows.map((record) => (
+          <ReviewRecord
+            key={record._id}
+            record={record}
+            isBusy={busyRecordId === record._id}
+            onReview={(args) => void handleReview(args)}
+          />
+        ))}
+      </CardContent>
+    </Card>
+  );
+
+  const manualCorrectionCard = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Manual correction</CardTitle>
+        <CardDescription>Add a reviewed attendance record for a missed punch.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleManualCorrection} className="grid gap-3 lg:grid-cols-[1fr_190px_190px_1fr_auto] lg:items-end">
+          <div className="space-y-2">
+            <Label>Person</Label>
+            <Select value={manualUserId} onValueChange={setManualUserId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose person" />
+              </SelectTrigger>
+              <SelectContent>
+                {(people ?? []).map((person) => (
+                  <SelectItem key={person.userId} value={person.userId}>
+                    {person.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>In</Label>
+            <Input type="datetime-local" value={manualIn} onChange={(event) => setManualIn(event.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Out</Label>
+            <Input type="datetime-local" value={manualOut} onChange={(event) => setManualOut(event.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Note</Label>
+            <Input value={manualNote} onChange={(event) => setManualNote(event.target.value)} placeholder="Reason" />
+          </div>
+          <Button type="submit">
+            <Plus className="size-4" />
+            Add
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+
+  const managerView =
+    shopSection === "schedule" ? (
+      <div className="space-y-5">
+        <ShopScheduleCard />
+        <ShopUpcomingCard />
+      </div>
+    ) : shopSection === "events" ? (
+      <div className="space-y-5">{eventsView}</div>
+    ) : shopSection === "settings" ? (
+      <div className="space-y-5">
+        <ShopCommsSettingsCard />
+      </div>
+    ) : (
+      <div className="space-y-5">
+        {reviewRows.length > 0 && (
+          <Link
+            to="/shop/students"
+            className="flex items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm transition-colors hover:bg-warning/15"
+          >
+            <span className="flex items-center gap-2">
+              <StatusLamp state="amber" size="xs" />
+              <span>
+                <span className="font-medium">{reviewRows.length}</span> shop record{reviewRows.length === 1 ? "" : "s"} need review
+              </span>
+            </span>
+            <span className="font-medium">Review</span>
+          </Link>
+        )}
+        {codeView}
+        <ShopTonightBoard />
+        {liveView}
+      </div>
+    );
+
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeading
         title={
           showDisplayRoute
             ? "Shop check-in display"
-            : showReportsRoute
-              ? "Shop hours reports"
-              : showReviewRoute
-                ? "Hours waiting for review"
-                : showRecordsRoute
-                  ? "Attendance records"
-                  : canManage
-                    ? "Today's shop session"
-                    : "Your shop hours"
+            : !canManage
+              ? "Your shop hours"
+              : {
+                  tonight: "Tonight",
+                  schedule: "Shop schedule",
+                  students: "Students",
+                  events: "Events",
+                  settings: "Shop settings",
+                }[shopSection]
         }
         description={
           showDisplayRoute
             ? "Put this on the shop screen so students can check in from Slack."
-            : canManage
-              ? "Start a session, see who is in the shop, and fix missed sign-outs."
-              : "Check in and out from Slack with the code on the shop screen."
+            : !canManage
+              ? "Check in and out from Slack with the code on the shop screen."
+              : {
+                  tonight: "Open shop, show the code, and see who's here.",
+                  schedule: "When shop runs. Plans, #shop-today and reminders follow it.",
+                  students: "Hours, records to review, and fixes.",
+                  events: "Attendance for events outside regular shop.",
+                  settings: "What Dolphin Apps posts in Slack.",
+                }[shopSection]
         }
       />
 
       <Unauthenticated>
-        <Card>
-          <CardHeader>
+        <Card className="overflow-hidden rounded-[18px] p-0">
+          <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <ModuleIconLens icon={Clock} accent="neutral" size="sm" />
+              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+                Shop Attendance
+              </span>
+            </div>
+            <BraunGrille className="h-5 w-20 rounded-[3px]" />
+          </div>
+          <CardHeader className="justify-items-center px-6 py-7 text-center">
             <CardTitle>Sign in required</CardTitle>
             <CardDescription>Use your Dolphin Apps account before linking Slack or viewing attendance.</CardDescription>
+            <div className="pt-2">
+              <Button asChild variant="cta">
+                <Link to={`/auth?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
+                  <KeyRound className="size-4" />
+                  Sign in
+                </Link>
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link to={`/auth?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
-                <KeyRound className="size-4" />
-                Sign in
-              </Link>
-            </Button>
-          </CardContent>
         </Card>
       </Unauthenticated>
 
       <Authenticated>
-        {showStudentRosterRoute ? (
+        {legacyStudentsPath ? (
+          <Navigate to={legacyStudentsPath} replace />
+        ) : showStudentsRoute ? (
           canManage ? (
             <div className="space-y-5">
               <Card>
                 <CardHeader>
-                  <CardTitle>
-                    {selectedStudentPerson
-                      ? selectedStudentPerson.name
-                      : showReportsRoute
-                      ? "Student reports"
-                      : showReviewRoute
-                      ? "Student review"
-                      : "Student attendance records"}
-                  </CardTitle>
+                  <CardTitle>{selectedStudentPerson ? selectedStudentPerson.name : "Find a student"}</CardTitle>
                   <CardDescription>
                     {selectedStudentPerson
-                      ? `Viewing ${routeLabel} for this student.`
-                      : `Search or pick a student to view their ${routeLabel}.`}
+                      ? "Hours, records to review, and events for this student."
+                      : "Pick a student to see their hours and fix their records, or scroll for the whole team."}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -1625,8 +2229,8 @@ export function ShopAttendancePage() {
                                   </span>
                                 </span>
                                 <span className="shrink-0 text-xs text-muted-foreground">
-                                  {showReviewRoute && reviewCountsByUser.get(person.userId)
-                                    ? `${reviewCountsByUser.get(person.userId)} review`
+                                  {reviewCountsByUser.get(person.userId)
+                                    ? `${reviewCountsByUser.get(person.userId)} to review`
                                     : "View"}
                                 </span>
                               </button>
@@ -1636,117 +2240,96 @@ export function ShopAttendancePage() {
                       )}
                     </div>
                   </div>
-                  {((selectedStudentUserId && (showRecordsRoute || showReportsRoute)) ||
-                    (showReportsRoute && !selectedStudentUserId)) && (
-                    <>
-                      <div className="grid gap-3 lg:grid-cols-[160px_160px_auto_auto] lg:items-end">
-                        <div className="space-y-2">
-                          <Label>From</Label>
-                          <Input
-                            type="date"
-                            value={showReportsRoute ? fromDate : recordFromDate}
-                            onChange={(event) =>
-                              showReportsRoute
-                                ? setFromDate(event.target.value)
-                                : setRecordFromDate(event.target.value)
-                            }
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>To</Label>
-                          <Input
-                            type="date"
-                            value={showReportsRoute ? toDate : recordToDate}
-                            onChange={(event) =>
-                              showReportsRoute
-                                ? setToDate(event.target.value)
-                                : setRecordToDate(event.target.value)
-                            }
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            if (showReportsRoute) {
-                              setFromDate("");
-                              setToDate("");
-                            } else {
-                              setRecordFromDate("");
-                              setRecordToDate("");
-                            }
-                          }}
-                        >
-                          Clear dates
-                        </Button>
-                        {selectedStudentUserId && (
-                          <Button asChild variant="outline">
-                            <Link to={routeBase}>
-                              <Users className="size-4" />
-                              All students
-                            </Link>
-                          </Button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                  {selectedStudentUserId && showRecordsRoute && (
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Records</p>
-                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{attendanceRecords.length}</p>
-                      </div>
-                      <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Complete</p>
-                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">
-                          {attendanceRecords.filter((record) => record.status === "complete").length}
-                        </p>
-                      </div>
-                      <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Needs review</p>
-                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">
-                          {attendanceRecords.filter((record) => record.status === "needs_review").length}
-                        </p>
-                      </div>
+                  <div className="grid gap-3 sm:grid-cols-[160px_160px_auto_auto] sm:items-end">
+                    <div className="space-y-2">
+                      <Label>From</Label>
+                      <Input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
                     </div>
-                  )}
-                  {selectedStudentUserId && showReviewRoute && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Needs review</p>
-                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{filteredReviewRows.length}</p>
-                      </div>
-                      <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Total queue</p>
-                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{reviewRows.length}</p>
-                      </div>
+                    <div className="space-y-2">
+                      <Label>To</Label>
+                      <Input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
                     </div>
-                  )}
-                  {selectedStudentUserId && showReportsRoute && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!fromDate && !toDate}
+                      onClick={() => {
+                        setFromDate("");
+                        setToDate("");
+                      }}
+                    >
+                      Clear dates
+                    </Button>
+                    {selectedStudentUserId && (
+                      <Button asChild variant="outline">
+                        <Link to="/shop/students">
+                          <Users className="size-4" />
+                          All students
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                  {selectedStudentUserId && (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Records</p>
-                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{reportRows.length}</p>
-                      </div>
-                      <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Total hours</p>
+                        <p className="text-sm text-muted-foreground">Hours</p>
                         <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{formatHours(totalReportMinutes)}</p>
                       </div>
                       <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Provisional hours</p>
+                        <p className="text-sm text-muted-foreground">Waiting for review</p>
                         <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">
                           {formatHours(reportTotals.reduce((total, row) => total + row.needsReviewMinutes, 0))}
                         </p>
                       </div>
                       <div className="rounded-md border p-4">
-                        <p className="text-sm text-muted-foreground">Events attended</p>
+                        <p className="text-sm text-muted-foreground">Shop visits</p>
+                        <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{attendanceRecords.length}</p>
+                      </div>
+                      <div className="rounded-md border p-4">
+                        <p className="text-sm text-muted-foreground">Events</p>
                         <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{studentEventRows.length}</p>
                       </div>
                     </div>
                   )}
                 </CardContent>
               </Card>
-              {selectedStudentUserId && showRecordsRoute ? (
+              {selectedStudentUserId ? (
+                <>
+                  {filteredReviewRows.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Needs review</CardTitle>
+                        <CardDescription>Missed sign-outs and corrections waiting for a mentor.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                <div className="space-y-3">
+                  {recordPeople && !selectedStudentPerson && (
+                    <div className="rounded-md border p-4 text-sm text-muted-foreground">Student not found.</div>
+                  )}
+                  {reviewQueue === undefined && (
+                    <ListSkeleton label="Loading review queue" />
+                  )}
+                  {reviewQueue && filteredReviewRows.length === 0 && (
+                    <div className="rounded-md border p-4 text-sm text-muted-foreground">No attendance records need review for this student.</div>
+                  )}
+                  {filteredReviewRows.map((record) => (
+                    <ReviewRecord
+                      key={record._id}
+                      record={record}
+                      isBusy={busyRecordId === record._id}
+                      onReview={(args) => void handleReview(args)}
+                    />
+                  ))}
+                </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Shop records</CardTitle>
+                      <CardDescription>Every sign-in. Fix times or delete a record that shouldn't count.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
                 <div className="space-y-3">
                   {recordPeople && !selectedStudentPerson && (
                     <div className="rounded-md border p-4 text-sm text-muted-foreground">Student not found.</div>
@@ -1767,30 +2350,11 @@ export function ShopAttendancePage() {
                     />
                   ))}
                 </div>
-              ) : selectedStudentUserId && showReviewRoute ? (
-                <div className="space-y-3">
-                  {recordPeople && !selectedStudentPerson && (
-                    <div className="rounded-md border p-4 text-sm text-muted-foreground">Student not found.</div>
-                  )}
-                  {reviewQueue === undefined && (
-                    <ListSkeleton label="Loading review queue" />
-                  )}
-                  {reviewQueue && filteredReviewRows.length === 0 && (
-                    <div className="rounded-md border p-4 text-sm text-muted-foreground">No attendance records need review for this student.</div>
-                  )}
-                  {filteredReviewRows.map((record) => (
-                    <ReviewRecord
-                      key={record._id}
-                      record={record}
-                      isBusy={busyRecordId === record._id}
-                      onReview={(args) => void handleReview(args)}
-                    />
-                  ))}
-                </div>
-              ) : selectedStudentUserId && showReportsRoute ? (
+                    </CardContent>
+                  </Card>
                 <div className="space-y-5">
                   <div className="space-y-3">
-                    <h3 className="text-sm font-semibold text-muted-foreground">Shop hours</h3>
+                    <h3 className="text-sm font-semibold text-muted-foreground">Export</h3>
                     {report === undefined && (
                       <ListSkeleton label="Loading report" />
                     )}
@@ -1824,22 +2388,6 @@ export function ShopAttendancePage() {
                         Export CSV
                       </Button>
                     )}
-                    {reportRows.map((row) => {
-                      const minutes = minutesBetween(row.signInAt, row.signOutAt);
-
-                      return (
-                        <div key={row._id} className="grid gap-2 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{formatDateTime(row.signInAt)}</p>
-                            <p className="text-sm text-muted-foreground">{formatDateTime(row.signOutAt)}</p>
-                          </div>
-                          <Badge variant={row.status === "needs_review" ? "secondary" : "outline"}>
-                            {row.status.replace("_", " ")}
-                          </Badge>
-                          <p className="text-sm font-medium">{formatHours(minutes)}</p>
-                        </div>
-                      );
-                    })}
                   </div>
                   <div className="space-y-3">
                     <h3 className="text-sm font-semibold text-muted-foreground">Events attended</h3>
@@ -1888,7 +2436,10 @@ export function ShopAttendancePage() {
                     ))}
                   </div>
                 </div>
-              ) : showReportsRoute ? (
+                </>
+              ) : (
+                <>
+                  {reviewRows.length > 0 && reviewQueueCard}
                 <div className="space-y-5">
                   {overviewReport === undefined && (
                     <ListSkeleton label="Loading attendance report" />
@@ -2216,37 +2767,10 @@ export function ShopAttendancePage() {
                     </CardContent>
                   </Card>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {recordPeople === undefined && (
-                    <ListSkeleton label="Loading students" />
-                  )}
-                  {recordPeople && recordPeopleRows.length === 0 && (
-                    <div className="rounded-md border p-4 text-sm text-muted-foreground">No active students found.</div>
-                  )}
-                  {recordPeopleRows.map((person) => (
-                    <Link
-                      key={person.userId}
-                      to={`${routeBase}/${person.userId}`}
-                      className="grid gap-2 rounded-lg border bg-card p-4 transition-colors hover:bg-accent hover:text-accent-foreground sm:grid-cols-[1fr_auto] sm:items-center"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{person.name}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                          <span>{person.studentGroup ?? person.role}</span>
-                          {person.graduationYear && <span>{person.graduationYear}</span>}
-                        </div>
-                      </div>
-                      <Badge variant="outline">
-                        {showReviewRoute && reviewCountsByUser.get(person.userId)
-                          ? `${reviewCountsByUser.get(person.userId)} to review`
-                          : showReportsRoute
-                          ? "View report"
-                          : "View records"}
-                      </Badge>
-                    </Link>
-                  ))}
-                </div>
+                  {manualCorrectionCard}
+                  <ShopPlannedVsSignedInCard />
+                  <ShopSubsystemsCard />
+                </>
               )}
             </div>
           ) : (
@@ -2255,44 +2779,60 @@ export function ShopAttendancePage() {
                 <CardTitle>Records are restricted</CardTitle>
                 <CardDescription>Only mentors, instructors, and admins can view attendance records.</CardDescription>
               </CardHeader>
-              <CardContent>
-                <Button asChild>
-                  <Link to="/shop/display">Return to display</Link>
-                </Button>
-              </CardContent>
             </Card>
           )
         ) : showDisplayRoute ? (
           <div className="fixed inset-0 z-[100] grid bg-background p-4 text-foreground sm:p-8">
-            <div className="grid min-h-0 gap-6 lg:grid-cols-[1fr_42vw] lg:items-center">
+            <div className="chassis-panel grid min-h-0 gap-6 overflow-hidden rounded-[22px] p-5 sm:p-8 lg:grid-cols-[1fr_40vw] lg:items-center">
               <section className="grid content-center gap-6">
+                <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <StatusLamp state={current?.session ? "green" : "off"} />
+                    <span className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      {current?.session ? "Shop Session Active" : "Shop Standby"}
+                    </span>
+                  </div>
+                  <BraunGrille className="hidden h-6 w-28 rounded-[3px] sm:block" />
+                </div>
                 <div>
-                  <h1 className="text-4xl font-bold sm:text-6xl">
+                  <h1 className="text-4xl font-bold sm:text-5xl">
                     {current?.session ? "Scan or enter the shop code" : "No active shop session"}
                   </h1>
-                  <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:text-2xl">
+                  <p className="mt-3 max-w-2xl font-mono text-base text-muted-foreground sm:text-lg">
                     {current?.session
-                      ? `Code rotates automatically. ${codeSecondsRemaining}s remaining.`
+                      ? `ROTATES AUTOMATICALLY · ${codeSecondsRemaining}S REMAINING`
                       : "A mentor needs to start a shop session before students can sign in."}
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border bg-card p-5 font-mono text-xl">/shop in {activeDisplayCode || "CODE"}</div>
-                  <div className="rounded-lg border bg-card p-5 font-mono text-xl">/shop out {activeDisplayCode || "CODE"}</div>
+                  <OledDisplay className="px-4 py-3.5 font-mono text-lg text-[#60a5fa]">
+                    /shop in {activeDisplayCode || "CODE"}
+                  </OledDisplay>
+                  <OledDisplay className="px-4 py-3.5 font-mono text-lg text-[#f87171]">
+                    /shop out {activeDisplayCode || "CODE"}
+                  </OledDisplay>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border bg-card p-5">
-                    <p className="text-sm text-muted-foreground">Signed in now</p>
-                    <p className="mt-2 text-5xl font-semibold">{displayCurrentCount}</p>
+                <OledDisplay className="p-5">
+                  <div className="grid grid-cols-2 gap-4 divide-x divide-white/10">
+                    <div>
+                      <p className="font-mono text-xs text-white/45 uppercase">Signed in now</p>
+                      <p className="mt-1 font-mono text-5xl font-semibold text-[#34d399] tabular-nums">
+                        {displayCurrentCount}
+                      </p>
+                    </div>
+                    <div className="pl-4">
+                      <p className="font-mono text-xs text-white/45 uppercase">Peak today</p>
+                      <p className="mt-1 font-mono text-5xl font-semibold text-white tabular-nums">
+                        {displayPeakToday}
+                      </p>
+                    </div>
                   </div>
-                  <div className="rounded-lg border bg-card p-5">
-                    <p className="text-sm text-muted-foreground">Peak today</p>
-                    <p className="mt-2 text-5xl font-semibold">{displayPeakToday}</p>
-                  </div>
-                </div>
-                <div className="rounded-lg border bg-card p-5">
-                  <div className="mb-3 flex items-center gap-2">
-                    <p className="font-medium">Top hours this week</p>
+                </OledDisplay>
+                <div className="milled-recess rounded-[14px] p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      Top hours this week
+                    </p>
                   </div>
                   <div className="space-y-2">
                     {(displayStats?.leaderboard ?? []).length === 0 && (
@@ -2300,9 +2840,9 @@ export function ShopAttendancePage() {
                     )}
                     {(displayStats?.leaderboard ?? []).map((row, index) => (
                       <div key={row.userId} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm">
-                        <Badge variant="outline">{index + 1}</Badge>
-                        <span className="min-w-0 truncate">{row.studentName}</span>
-                        <span className="font-medium">{formatHours(row.minutes)}</span>
+                        <Badge variant="outline">{String(index + 1).padStart(2, "0")}</Badge>
+                        <span className="min-w-0 truncate font-medium">{row.studentName}</span>
+                        <span className="font-mono font-semibold tabular-nums">{formatHours(row.minutes)}</span>
                       </div>
                     ))}
                   </div>
@@ -2338,8 +2878,8 @@ export function ShopAttendancePage() {
                   )}
                 </div>
               </section>
-              <section className="grid min-h-0 place-items-center gap-6">
-                <div className="group relative grid aspect-square w-full max-w-[min(72vh,42vw)] place-items-center rounded-md border bg-white p-6">
+              <section className="grid min-h-0 place-items-center gap-5">
+                <div className="group relative grid aspect-square w-full max-w-[min(64vh,38vw)] place-items-center rounded-[16px] border-2 border-white/15 bg-white p-6 shadow-pop">
                   <div className="absolute right-3 top-3 z-10 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                     <Button
                       type="button"
@@ -2372,14 +2912,16 @@ export function ShopAttendancePage() {
                     <QrCode className="size-32 text-muted-foreground" />
                   )}
                 </div>
-                <div className="w-full rounded-lg border bg-card p-6 text-center">
-                  <p className="font-mono text-6xl font-semibold tracking-normal sm:text-8xl">
+                <OledDisplay className="w-full p-6 text-center">
+                  <p className="font-mono text-6xl font-semibold tracking-[0.14em] text-white sm:text-8xl">
                     {activeDisplayCode || "------"}
                   </p>
-                </div>
+                </OledDisplay>
               </section>
             </div>
           </div>
+        ) : canManage ? (
+          managerView
         ) : (
         <Tabs
           key={`${searchParams.get("tab") ?? "default"}-${viewer === undefined ? "loading" : "ready"}`}
@@ -2415,24 +2957,6 @@ export function ShopAttendancePage() {
                 Code
               </TabsTrigger>
             )}
-            {canManage && (
-              <TabsTrigger value="live" className="shrink-0">
-                <Users className="size-4" />
-                Live
-              </TabsTrigger>
-            )}
-            {canManage && (
-              <span
-                className="mx-1 hidden h-5 w-px shrink-0 bg-border sm:block"
-                aria-hidden="true"
-              />
-            )}
-            {canManage && (
-              <TabsTrigger value="schedule" className="shrink-0">
-                <Clock className="size-4" />
-                Schedule
-              </TabsTrigger>
-            )}
             {canManageEvents && (
               <TabsTrigger value="events" className="shrink-0">
                 <CalendarDays className="size-4" />
@@ -2445,228 +2969,15 @@ export function ShopAttendancePage() {
                 Plans
               </TabsTrigger>
             )}
-            {canManage && (
-              <>
-                <span
-                  className="mx-1 hidden h-5 w-px shrink-0 bg-border sm:block"
-                  aria-hidden="true"
-                />
-                <TabsTrigger value="review" className="shrink-0">
-                  <ShieldCheck className="size-4" />
-                  Review queue
-                  {reviewRows.length > 0 && (
-                    <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[11px]">
-                      {reviewRows.length}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-              </>
-            )}
           </TabsList>
           )}
 
           {canDisplayRole && (
             <TabsContent value="display" className="space-y-5">
-              <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
-                <section className="space-y-5">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Shop session</CardTitle>
-                      <CardDescription>
-                        {current?.session
-                          ? `Opened ${formatDateTime(current.session.openedAt)}. Auto-closes ${formatDateTime(current.autoClosesAt)}.`
-                          : "No active shop session."}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {!current?.session ? (
-                        canManage ? (
-                          <form onSubmit={handleStartSession} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                            <div className="flex-1 space-y-2">
-                              <Label htmlFor="shopSessionTitle">Session title</Label>
-                              <Input
-                                id="shopSessionTitle"
-                                value={shopTitle}
-                                onChange={(event) => setShopTitle(event.target.value)}
-                                placeholder="Optional session title"
-                              />
-                            </div>
-                            <Button type="submit" variant="cta">
-                              <Clock className="size-4" />
-                              Start session
-                            </Button>
-                          </form>
-                        ) : (
-                          <div className="rounded-md border p-4 text-sm text-muted-foreground">
-                            Shop is closed. A mentor needs to start the session, or it opens
-                            automatically on the shop schedule.
-                          </div>
-                        )
-                      ) : current?.session && canManage ? (
-                        <div className="space-y-4">
-                          <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Signed in</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{displayCurrentCount}</p>
-                            </div>
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Needs review</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{current.needsReviewCount}</p>
-                            </div>
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Peak today</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{displayPeakToday}</p>
-                            </div>
-                          </div>
-                          <Textarea
-                            value={closingNote}
-                            onChange={(event) => setClosingNote(event.target.value)}
-                            placeholder="Closing note"
-                          />
-                          <Button type="button" variant="destructive" onClick={() => void handleEndSession()}>
-                            <Square className="size-4" />
-                            End session
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="rounded-md border p-4 text-sm text-muted-foreground">
-                          This kiosk can display the code, but only mentors and admins can close or review sessions.
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                </section>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Current code</CardTitle>
-                    <CardDescription>
-                      {current?.session
-                        ? `Rotates automatically. ${codeSecondsRemaining}s remaining.`
-                        : "Start a session to show a code."}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="grid place-items-center gap-5 text-center">
-                    <div className="group relative grid size-72 place-items-center rounded-md border bg-white p-4">
-                      <div className="absolute right-2 top-2 z-10 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                        <Button asChild size="icon" variant="secondary" className="shadow-md">
-                          <Link to="/shop/display" aria-label="Open full screen display" title="Open full screen display">
-                            <Maximize2 className="size-4" />
-                          </Link>
-                        </Button>
-                        {canUsePictureInPicture && (isPipActive || (current?.session && activeDisplayCode && activeQrDataUrl)) && (
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="secondary"
-                            className="shadow-md"
-                            onClick={() => void handlePictureInPicture()}
-                            aria-label={isPipActive ? "Close picture in picture code display" : "Open picture in picture code display"}
-                            title={isPipActive ? "Close picture in picture" : "Open picture in picture"}
-                          >
-                            <PictureInPicture className="size-4" />
-                          </Button>
-                        )}
-                      </div>
-                      {current?.session && activeQrDataUrl ? (
-                        <img src={activeQrDataUrl} alt="Current shop attendance QR code" className="size-60" />
-                      ) : (
-                        <QrCode className="size-24 text-muted-foreground" />
-                      )}
-                    </div>
-                    <div className="w-full rounded-md border bg-muted/40 p-5">
-                      <p className="font-mono text-5xl font-semibold tracking-normal">{activeDisplayCode || "------"}</p>
-                    </div>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void refreshCode()}
-                        disabled={!current?.session || isGeneratingCode || !current.canDisplay}
-                      >
-                        {isGeneratingCode ? <Loader2 className="size-4 animate-spin" /> : <TimerReset className="size-4" />}
-                        Refresh
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+              {codeView}
             </TabsContent>
           )}
 
-          {canManage && (
-            <TabsContent value="schedule">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Scheduled starts</CardTitle>
-                  <CardDescription>Automatically start shop sessions from a weekly schedule.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <label className="flex items-center gap-3 rounded-md border p-3 text-sm">
-                    <input
-                      type="checkbox"
-                      className="size-4"
-                      checked={scheduleEnabled}
-                      onChange={(event) => setScheduleEnabledDraft(event.target.checked)}
-                    />
-                    <span className="font-medium">Enable scheduled starts</span>
-                  </label>
-                  <div className="grid gap-2">
-                    {scheduleForm.map((entry) => (
-                      <div
-                        key={entry.dayOfWeek}
-                        className="grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_130px] sm:items-center"
-                      >
-                        <label className="flex items-center gap-3 text-sm">
-                          <input
-                            type="checkbox"
-                            className="size-4"
-                            checked={entry.isActive}
-                            onChange={(event) =>
-                              updateScheduleDay(entry.dayOfWeek, { isActive: event.target.checked })
-                            }
-                          />
-                          <span className="font-medium">{SHOP_DAYS[entry.dayOfWeek]}</span>
-                        </label>
-                        <Input
-                          type="time"
-                          value={minutesToTimeInput(entry.startMinutes)}
-                          disabled={!entry.isActive}
-                          onChange={(event) =>
-                            updateScheduleDay(entry.dayOfWeek, {
-                              startMinutes: timeInputToMinutes(event.target.value),
-                            })
-                          }
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      onClick={() => void handleSaveSchedule()}
-                      disabled={isSavingSchedule || !scheduleHasChanges}
-                    >
-                      {isSavingSchedule ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-                      Save schedule
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!scheduleHasChanges}
-                      onClick={() => {
-                        setScheduleDraft(null);
-                        setScheduleEnabledDraft(null);
-                      }}
-                    >
-                      Reset
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
 
           {canManageEvents && (
             <TabsContent value="plans">
@@ -2676,323 +2987,30 @@ export function ShopAttendancePage() {
 
           {canManageEvents && (
             <TabsContent value="events" className="space-y-5">
-              <div className="grid gap-5 lg:grid-cols-[420px_1fr]">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Create event</CardTitle>
-                      <CardDescription>Create a simple attendance event with a shareable code.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <form onSubmit={handleCreateAttendanceEvent} className="space-y-3">
-                        <div className="space-y-2">
-                          <Label htmlFor="eventTitle">Event name</Label>
-                          <Input
-                            id="eventTitle"
-                            value={eventTitle}
-                            onChange={(event) => setEventTitle(event.target.value)}
-                            placeholder="School demo"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="eventLocation">Location</Label>
-                          <Input
-                            id="eventLocation"
-                            value={eventLocation}
-                            onChange={(event) => setEventLocation(event.target.value)}
-                            placeholder="School or venue"
-                          />
-                        </div>
-                        <div className="grid gap-3">
-                          <EventDateTimeField
-                            id="eventStartsAt"
-                            label="Starts"
-                            value={eventStartsAt}
-                            onChange={setEventStartsAt}
-                          />
-                          <EventDateTimeField
-                            id="eventEndsAt"
-                            label="Ends"
-                            value={eventEndsAt}
-                            onChange={setEventEndsAt}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="eventCodeDraft">Code</Label>
-                          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                            <Input
-                              id="eventCodeDraft"
-                              value={eventCodeDraft}
-                              onChange={(event) => setEventCodeDraft(normalizeAttendanceCode(event.target.value))}
-                              className="font-mono"
-                            />
-                            <Button type="button" variant="outline" onClick={() => setEventCodeDraft(randomShopCode())}>
-                              Generate
-                            </Button>
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="eventDescription">Notes</Label>
-                          <Textarea
-                            id="eventDescription"
-                            value={eventDescription}
-                            onChange={(event) => setEventDescription(event.target.value)}
-                            placeholder="Optional event notes"
-                          />
-                        </div>
-                        <Button type="submit" disabled={isEventBusy}>
-                          {isEventBusy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                          Create event
-                        </Button>
-                      </form>
-                    </CardContent>
-                  </Card>
-
-                  <div className="space-y-5">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Events</CardTitle>
-                        <CardDescription>Pick an event to view attendees or regenerate its code.</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        {attendanceEvents === undefined && (
-                          <ListSkeleton label="Loading events" />
-                        )}
-                        {attendanceEvents && attendanceEventRows.length === 0 && (
-                          <div className="rounded-md border p-4 text-sm text-muted-foreground">No attendance events yet.</div>
-                        )}
-                        {attendanceEventRows.map((event) => (
-                          <button
-                            key={event._id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedEventId(event._id);
-                              setEventCheckInUserId("");
-                              setEventCheckInSearch("");
-                            }}
-                            className={cn(
-                              "grid w-full gap-2 rounded-md border p-4 text-left transition-colors hover:bg-accent hover:text-accent-foreground sm:grid-cols-[1fr_auto] sm:items-center",
-                              selectedEventId === event._id && "border-primary/30 bg-primary/10",
-                            )}
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">{event.title}</p>
-                              <p className="text-sm text-muted-foreground">
-                                {event.location || "No location"}
-                                {event.startsAt ? ` - ${formatDateTime(event.startsAt)}` : ""}
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                              <Badge variant={event.status === "active" ? "default" : "outline"}>{event.status}</Badge>
-                              <Badge variant="outline">{event.attendanceCount} attending</Badge>
-                            </div>
-                          </button>
-                        ))}
-                      </CardContent>
-                    </Card>
-
-                    {selectedAttendanceEvent && (
-                      <Card>
-                        <CardHeader>
-                          <CardTitle>{selectedAttendanceEvent.title}</CardTitle>
-                          <CardDescription>
-                            {selectedAttendanceEvent.location || "No location"}
-                            {selectedAttendanceEvent.startsAt ? ` - ${formatDateTime(selectedAttendanceEvent.startsAt)}` : ""}
-                          </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                          <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Attendees</p>
-                              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{selectedEventRecords.length}</p>
-                            </div>
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Status</p>
-                              <p className="mt-1 text-2xl font-semibold capitalize">{selectedAttendanceEvent.status}</p>
-                            </div>
-                            <div className="rounded-md border p-4">
-                              <p className="text-sm text-muted-foreground">Code</p>
-                              <p className="mt-1 font-mono text-2xl font-semibold">
-                                {selectedAttendanceEvent.code ?? (selectedAttendanceEvent.hasCode ? "Set" : "None")}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            <div className="grid min-w-64 flex-1 gap-2 sm:grid-cols-[1fr_auto]">
-                              <Input
-                                value={selectedEventCodeDraft}
-                                onChange={(event) => setSelectedEventCodeDraft(normalizeAttendanceCode(event.target.value))}
-                                placeholder={selectedAttendanceEvent.code ?? "Enter event code"}
-                                className="font-mono"
-                                aria-label="Set event code"
-                              />
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => void handleSetSelectedEventCode(selectedAttendanceEvent._id)}
-                                disabled={isEventBusy}
-                              >
-                                Save code
-                              </Button>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => void handleGenerateEventCode(selectedAttendanceEvent._id)}
-                              disabled={isEventBusy}
-                            >
-                              <TimerReset className="size-4" />
-                              Generate code
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() =>
-                                void handleEventStatus(
-                                  selectedAttendanceEvent,
-                                  selectedAttendanceEvent.status === "active" ? "closed" : "active",
-                                )
-                              }
-                              disabled={isEventBusy}
-                            >
-                              {selectedAttendanceEvent.status === "active" ? "Close event" : "Reopen event"}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() =>
-                                downloadCsv("event-attendance.csv", [
-                                  ["Event", "Student", "Checked in", "Group", "Program", "Graduation Year"],
-                                  ...selectedEventRecords.map((record) => [
-                                    record.eventTitle,
-                                    record.studentName,
-                                    formatDateTime(record.checkedInAt),
-                                    record.studentGroup ?? "",
-                                    record.primaryProgram ?? "",
-                                    record.graduationYear ? String(record.graduationYear) : "",
-                                  ]),
-                                ])
-                              }
-                            >
-                              <Download className="size-4" />
-                              Export CSV
-                            </Button>
-                          </div>
-                          <div className="grid gap-3 rounded-md border bg-muted/30 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                            <div className="relative space-y-2">
-                              <Label htmlFor="eventCheckInSearch">Check in without a code</Label>
-                              <Input
-                                id="eventCheckInSearch"
-                                value={eventCheckInSearch}
-                                onChange={(event) => {
-                                  setEventCheckInSearch(event.target.value);
-                                  setEventCheckInUserId("");
-                                  setIsEventCheckInSearchOpen(true);
-                                }}
-                                onFocus={() => setIsEventCheckInSearchOpen(true)}
-                                onBlur={() => window.setTimeout(() => setIsEventCheckInSearchOpen(false), 120)}
-                                placeholder="Search by name, team, or graduation year"
-                                autoComplete="off"
-                                disabled={selectedAttendanceEvent.status !== "active"}
-                              />
-                              {isEventCheckInSearchOpen && (
-                                <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg">
-                                  {eventCheckInResults.length === 0 ? (
-                                    <div className="px-3 py-2 text-sm text-muted-foreground">No people found.</div>
-                                  ) : (
-                                    eventCheckInResults.map((person) => (
-                                      <button
-                                        key={person.userId}
-                                        type="button"
-                                        className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-                                        onMouseDown={(event) => event.preventDefault()}
-                                        onClick={() => {
-                                          setEventCheckInUserId(person.userId);
-                                          setEventCheckInSearch(person.name);
-                                          setIsEventCheckInSearchOpen(false);
-                                        }}
-                                      >
-                                        <span className="min-w-0">
-                                          <span className="block truncate font-medium">{person.name}</span>
-                                          <span className="block truncate text-xs text-muted-foreground">
-                                            {person.studentGroup ?? person.role}
-                                            {person.graduationYear ? ` - ${person.graduationYear}` : ""}
-                                          </span>
-                                        </span>
-                                      </button>
-                                    ))
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                            <Button
-                              type="button"
-                              onClick={() => void handleEventCheckIn(selectedAttendanceEvent._id)}
-                              disabled={
-                                isEventCheckInBusy ||
-                                selectedAttendanceEvent.status !== "active" ||
-                                !eventCheckInUserId
-                              }
-                            >
-                              {isEventCheckInBusy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                              Check in
-                            </Button>
-                          </div>
-                          {eventCheckInSelected && (
-                            <p className="text-sm text-muted-foreground">
-                              Selected: <span className="font-medium text-foreground">{eventCheckInSelected.name}</span>
-                            </p>
-                          )}
-                          <div className="space-y-2">
-                            {selectedEventAttendance === undefined && (
-                              <ListSkeleton label="Loading attendees" />
-                            )}
-                            {selectedEventAttendance && selectedEventRecords.length === 0 && (
-                              <div className="rounded-md border p-4 text-sm text-muted-foreground">No students have checked in yet.</div>
-                            )}
-                            {selectedEventRecords.map((record) => (
-                              <div key={record._id} className="grid gap-2 rounded-md border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                                <div className="min-w-0">
-                                  <p className="truncate font-medium">{record.studentName}</p>
-                                  <p className="text-sm text-muted-foreground">{formatDateTime(record.checkedInAt)}</p>
-                                </div>
-                                <Badge variant="outline">{record.studentGroup ?? "Student"}</Badge>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => void handleDeleteEventRecord(record._id)}
-                                  disabled={isEventBusy}
-                                >
-                                  <Trash2 className="size-4" />
-                                  Remove
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-                  </div>
-              </div>
+              {eventsView}
             </TabsContent>
           )}
 
           {canUseStudentCheckIn && (
             <TabsContent value="checkin" className="space-y-5">
               {myAttendance && (
-                <Card className="border-primary/25 bg-primary/[0.04]">
-                  <CardContent className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Signed in to the shop</p>
-                      <p className="font-heading text-3xl font-semibold tracking-tight text-foreground tabular-nums">
+                <OledDisplay className="p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="flex items-center gap-2 font-mono text-xs tracking-[0.08em] text-[#34d399] uppercase">
+                        <StatusLamp state="green" size="xs" />
+                        Signed in to shop
+                      </p>
+                      <p className="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums sm:text-4xl">
                         {formatLiveDuration(myAttendance.signInAt, now || Date.now())}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        Since {formatTime(myAttendance.signInAt)} · no code needed to sign out
+                      <p className="font-mono text-xs text-white/55">
+                        SINCE {formatTime(myAttendance.signInAt)} · NO CODE NEEDED TO SIGN OUT
                       </p>
                     </div>
                     <Button
                       type="button"
+                      variant="cta"
                       size="lg"
                       onClick={() => void handleSignOutOfShop()}
                       disabled={isAttendanceBusy}
@@ -3000,8 +3018,8 @@ export function ShopAttendancePage() {
                       {isAttendanceBusy ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
                       Sign out
                     </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                </OledDisplay>
               )}
               <Card>
                 <CardHeader>
@@ -3067,250 +3085,8 @@ export function ShopAttendancePage() {
             </TabsContent>
           )}
 
-          {canManage && (
-            <TabsContent value="live">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Currently signed in</CardTitle>
-                  <CardDescription>{current?.session ? "Live shop roster." : "No active shop session."}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-3 rounded-md border bg-muted/30 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                    <div className="relative space-y-2">
-                      <Label htmlFor="liveSignInSearch">Add student without a code</Label>
-                      <Input
-                        id="liveSignInSearch"
-                        value={liveSignInSearch}
-                        onChange={(event) => {
-                          setLiveSignInSearch(event.target.value);
-                          setLiveSignInUserId("");
-                          setIsLiveSignInSearchOpen(true);
-                        }}
-                        onFocus={() => setIsLiveSignInSearchOpen(true)}
-                        onBlur={() => window.setTimeout(() => setIsLiveSignInSearchOpen(false), 120)}
-                        placeholder="Search by name, team, or graduation year"
-                        autoComplete="off"
-                        disabled={!current?.session}
-                      />
-                      {!current?.session && (
-                        <p className="text-xs text-muted-foreground">Start a shop session first.</p>
-                      )}
-                      {isLiveSignInSearchOpen && (
-                        <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg">
-                          {liveSignInResults.length === 0 ? (
-                            <div className="px-3 py-2 text-sm text-muted-foreground">No students found.</div>
-                          ) : (
-                            liveSignInResults.map((person) => (
-                              <button
-                                key={person.userId}
-                                type="button"
-                                className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={() => {
-                                  setLiveSignInUserId(person.userId);
-                                  setLiveSignInSearch(person.name);
-                                  setIsLiveSignInSearchOpen(false);
-                                }}
-                              >
-                                <span className="min-w-0">
-                                  <span className="block truncate font-medium">{person.name}</span>
-                                  <span className="block truncate text-xs text-muted-foreground">
-                                    {person.studentGroup ?? person.role}
-                                    {person.graduationYear ? ` - ${person.graduationYear}` : ""}
-                                  </span>
-                                </span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <Button
-                      type="button"
-                      onClick={() => void handleLiveSignIn()}
-                      disabled={isLiveSignInBusy || !current?.session || !liveSignInUserId}
-                    >
-                      {isLiveSignInBusy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-                      Sign in
-                    </Button>
-                  </div>
-                  {liveSignInSelected && (
-                    <p className="text-sm text-muted-foreground">
-                      Selected: <span className="font-medium text-foreground">{liveSignInSelected.name}</span>
-                    </p>
-                  )}
-                  {openRows.length === 0 && (
-                    <div className="rounded-md border p-4 text-sm text-muted-foreground">No students are currently signed in.</div>
-                  )}
-                  {openRows.map((row) => (
-                    <div key={row._id} className="grid gap-3 rounded-md border p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{row.studentName}</p>
-                        <p className="text-sm text-muted-foreground">{row.studentGroup ?? row.studentRole}</p>
-                      </div>
-                      <Badge variant={row.status === "needs_review" ? "secondary" : "outline"}>{row.status === "open" ? "Signed in" : "Needs review"}</Badge>
-                      <span className="text-sm text-muted-foreground">{formatTime(row.signInAt)}</span>
-                      {row.status === "open" && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => void handleLiveSignOut(row._id)}
-                          disabled={busyRecordId === row._id}
-                        >
-                          {busyRecordId === row._id ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : (
-                            <LogOut className="size-4" />
-                          )}
-                          Sign out
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
 
-          {canManage && (
-            <TabsContent value="review" className="space-y-5">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Review queue</CardTitle>
-                  <CardDescription>Approve corrected hours or void records that should not count.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {reviewRows.length === 0 && (
-                    <div className="rounded-md border p-4 text-sm text-muted-foreground">No attendance records need review.</div>
-                  )}
-                  {reviewRows.map((record) => (
-                    <ReviewRecord
-                      key={record._id}
-                      record={record}
-                      isBusy={busyRecordId === record._id}
-                      onReview={(args) => void handleReview(args)}
-                    />
-                  ))}
-                </CardContent>
-              </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Manual correction</CardTitle>
-                  <CardDescription>Add a reviewed attendance record for a missed punch.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={handleManualCorrection} className="grid gap-3 lg:grid-cols-[1fr_190px_190px_1fr_auto] lg:items-end">
-                    <div className="space-y-2">
-                      <Label>Person</Label>
-                      <Select value={manualUserId} onValueChange={setManualUserId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Choose person" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(people ?? []).map((person) => (
-                            <SelectItem key={person.userId} value={person.userId}>
-                              {person.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>In</Label>
-                      <Input type="datetime-local" value={manualIn} onChange={(event) => setManualIn(event.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Out</Label>
-                      <Input type="datetime-local" value={manualOut} onChange={(event) => setManualOut(event.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Note</Label>
-                      <Input value={manualNote} onChange={(event) => setManualNote(event.target.value)} placeholder="Reason" />
-                    </div>
-                    <Button type="submit">
-                      <Plus className="size-4" />
-                      Add
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
-
-          {canManage && (
-            <TabsContent value="reports" className="space-y-5">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Hours report</CardTitle>
-                  <CardDescription>Total reviewed and provisional shop time.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex flex-wrap items-end gap-3">
-                    <div className="space-y-2">
-                      <Label>From</Label>
-                      <Input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>To</Label>
-                      <Input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        downloadCsv("shop-hours.csv", [
-                          ["Student", "Status", "Source", "Sign in", "Sign out", "Minutes", "Hours"],
-                          ...reportRows.map((row) => {
-                            const minutes = minutesBetween(row.signInAt, row.signOutAt);
-
-                            return [
-                              row.studentName,
-                              row.status,
-                              row.source,
-                              formatDateTime(row.signInAt),
-                              formatDateTime(row.signOutAt),
-                              String(minutes),
-                              (minutes / 60).toFixed(2),
-                            ];
-                          }),
-                        ])
-                      }
-                    >
-                      <Download className="size-4" />
-                      Export CSV
-                    </Button>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">People</p>
-                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{reportTotals.length}</p>
-                    </div>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">Records</p>
-                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{reportRows.length}</p>
-                    </div>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">Total hours</p>
-                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums [font-stretch:87.5%]">{formatHours(totalReportMinutes)}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    {reportTotals.map((total) => (
-                      <div key={total.userId} className="grid gap-2 rounded-md border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                        <p className="font-medium">{total.studentName}</p>
-                        <Badge variant={total.needsReviewMinutes > 0 ? "secondary" : "outline"}>
-                          {total.sessionCount} record{total.sessionCount === 1 ? "" : "s"}
-                        </Badge>
-                        <p className="text-sm font-medium">{formatHours(total.minutes)}</p>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
 
         </Tabs>
         )}
