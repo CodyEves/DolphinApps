@@ -53,6 +53,20 @@ export type PitEventSummary = {
   location?: string;
 };
 
+/** A live video feed for the event, from TBA's webcast list. */
+export type PitWebcast = { type: string; channel: string; date?: string };
+
+type Box = { x: number; y: number; w: number; h: number };
+/** Nexus pit map, flattened for drawing. Boxes are top-left based. */
+export type PitMap = {
+  width: number;
+  height: number;
+  pits: (Box & { address: string; team?: string })[];
+  areas: (Box & { label: string })[];
+  labels: (Box & { label: string })[];
+  walls: Box[];
+};
+
 export type PitSourceState = "ok" | "missing_key" | "error" | "skipped";
 
 /** What we know about one team at this event, from every source combined. */
@@ -91,6 +105,8 @@ export type PitSnapshot = {
   epa?: number;
   /** Keyed by team number. */
   teams: Record<string, PitTeamInfo>;
+  webcasts: PitWebcast[];
+  pitMap?: PitMap | null;
   /** Which feed the schedule came from. */
   scheduleSource: "first" | "tba" | "nexus" | "demo" | null;
   sources: { first: PitSourceState; tba: PitSourceState; nexus: PitSourceState; statbotics: PitSourceState };
@@ -605,6 +621,111 @@ export function parseTbaTeams(raw: unknown) {
     }));
 }
 
+export function parseTbaWebcasts(raw: unknown): PitWebcast[] {
+  const list = asObject(raw)?.webcasts;
+  return (Array.isArray(list) ? list : [])
+    .map(asObject)
+    .map((row): PitWebcast | null => {
+      const type = asString(row?.type);
+      const channel = asString(row?.channel);
+      return type && channel ? { type, channel, date: asString(row?.date) } : null;
+    })
+    .filter((row): row is PitWebcast => row !== null);
+}
+
+/** Where a stream can be embedded. `parentHost` is required by Twitch. */
+export function webcastEmbedUrl(webcast: PitWebcast, parentHost: string) {
+  const channel = encodeURIComponent(webcast.channel);
+  if (webcast.type === "twitch") {
+    return `https://player.twitch.tv/?channel=${channel}&parent=${encodeURIComponent(parentHost)}&muted=true&autoplay=true`;
+  }
+  if (webcast.type === "youtube") {
+    return webcast.channel.startsWith("UC")
+      ? `https://www.youtube.com/embed/live_stream?channel=${channel}&autoplay=1&mute=1`
+      : `https://www.youtube.com/embed/${channel}?autoplay=1&mute=1`;
+  }
+  return null;
+}
+
+/** Reads a pasted YouTube or Twitch link into a webcast. */
+export function parseStreamLink(link: string): PitWebcast | null {
+  const text = link.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(text.startsWith("http") ? text : `https://${text}`);
+    const host = url.hostname.replace(/^www\.|^m\./, "");
+    if (host === "twitch.tv") {
+      const channel = url.pathname.split("/").filter(Boolean)[0];
+      return channel ? { type: "twitch", channel } : null;
+    }
+    if (host === "youtu.be") {
+      const id = url.pathname.slice(1);
+      return id ? { type: "youtube", channel: id } : null;
+    }
+    if (host === "youtube.com") {
+      const id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:live|embed|shorts)\/([\w-]+)/)?.[1] ?? url.pathname.match(/^\/channel\/(UC[\w-]+)/)?.[1];
+      return id ? { type: "youtube", channel: id } : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Today's webcast if TBA dated them, else the first one. */
+export function pickWebcast(webcasts: PitWebcast[], now = Date.now()) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const playable = webcasts.filter((row) => row.type === "twitch" || row.type === "youtube");
+  return playable.find((row) => row.date === today) ?? playable.find((row) => !row.date) ?? playable[0] ?? null;
+}
+
+function parseBox(raw: unknown): Box | null {
+  const row = asObject(raw);
+  const position = asObject(row?.position);
+  const size = asObject(row?.size);
+  const x = asNumber(position?.x);
+  const y = asNumber(position?.y);
+  const w = asNumber(size?.x);
+  const h = asNumber(size?.y);
+  if (x === undefined || y === undefined || w === undefined || h === undefined) return null;
+  // Nexus positions are box centers.
+  return { x: x - w / 2, y: y - h / 2, w, h };
+}
+
+export function parseNexusMap(raw: unknown): PitMap | null {
+  const data = asObject(raw);
+  const size = asObject(data?.size);
+  const width = asNumber(size?.x);
+  const height = asNumber(size?.y);
+  if (!data || !width || !height) return null;
+
+  const entries = (value: unknown) => Object.entries(asObject(value) ?? {});
+  const pits: PitMap["pits"] = [];
+  for (const [address, value] of entries(data.pits)) {
+    const box = parseBox(value);
+    if (box) pits.push({ ...box, address, team: asString(asObject(value)?.team) });
+  }
+  const labelled = (value: unknown) =>
+    entries(value)
+      .map(([, item]) => {
+        const box = parseBox(item);
+        const label = asString(asObject(item)?.label);
+        return box && label ? { ...box, label } : null;
+      })
+      .filter((row): row is Box & { label: string } => row !== null);
+
+  return {
+    width,
+    height,
+    pits,
+    areas: labelled(data.areas),
+    labels: labelled(data.labels),
+    walls: entries(data.walls)
+      .map(([, item]) => parseBox(item))
+      .filter((row): row is Box => row !== null),
+  };
+}
+
 export function parseNexusPits(raw: unknown) {
   const pits = new Map<string, string>();
   for (const [team, pit] of Object.entries(asObject(raw) ?? {})) {
@@ -879,6 +1000,22 @@ export function demoSnapshot(teamNumber: string, now = Date.now()): PitSnapshot 
     partsRequests: [{ id: "d3", team: "2337", parts: "10-32 x 1/2 in. button head bolts", postedAt: now - 8 * 60_000 }],
     epa: demoTeams[teamNumber]?.epa,
     teams: demoTeams,
+    webcasts: [{ type: "twitch", channel: "firstinspires" }],
+    pitMap: {
+      width: 900,
+      height: 600,
+      pits: teams.map((team, index) => ({
+        address: `${pitRows[index % 4]}${Math.floor(index / 4) + 1}`,
+        team,
+        x: 60 + Math.floor(index / 4) * 120,
+        y: 70 + (index % 4) * 105 + (index % 4 >= 2 ? 40 : 0),
+        w: 100,
+        h: 80,
+      })),
+      areas: [{ label: "Pit admin", x: 60, y: 525, w: 200, h: 55 }],
+      labels: [{ label: "To the field →", x: 640, y: 535, w: 200, h: 40 }],
+      walls: [],
+    },
     scheduleSource: "demo",
     sources: { first: "skipped", tba: "skipped", nexus: "skipped", statbotics: "skipped" },
     messages: ["Demo event: these matches are made up and loop every few hours."],

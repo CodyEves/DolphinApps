@@ -223,8 +223,10 @@ high 20 mΩ, charged ≥ 95%) live in `convex/lib/batteryDomain.ts`.
 - **Next match:** big countdown to queue (or to the field), our alliance and bumper color, every team's
   EPA, rank and pit, and one line on who's favored. "Field is running X min behind" compares the
   latest on-field estimate with the published schedule.
-- **Tap any team** (partner, opponent, anyone in the rankings or schedule) for their pit location,
-  record, EPA/OPR, upcoming matches and scores so far.
+- **Event stream** beside the match board: the event's webcast from TBA, or paste a YouTube/Twitch
+  link in Settings. Always on, only around our matches, or hidden.
+- **Tap any team** (partner, opponent, anyone in the rankings or schedule) for their record, EPA/OPR,
+  upcoming matches and scores so far. **Find their pit** opens the Nexus pit map with their pit and ours.
 - **Pit checklist** (red button, or press `C`) slides in from the right. It's per match, starts with a
   starter list you can edit, and logs which battery went in for that match straight into Batteries
   (same PIN or sign-in rules as `/batteries`).

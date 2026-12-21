@@ -9,6 +9,7 @@ import {
   ListChecks,
   ListOrdered,
   Maximize,
+  MapPin,
   Megaphone,
   NotebookPen,
   Pause,
@@ -18,18 +19,19 @@ import {
   Settings2,
   TimerReset,
   Trophy,
+  Tv,
   Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { PitChecklistFlyout } from "@/components/pit/pit-checklist-flyout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { PIT_TOOL_LABELS, usePitStore, type PitToolId } from "@/stores/pit-store";
+import { PIT_TOOL_LABELS, usePitStore, type PitStreamMode, type PitToolId } from "@/stores/pit-store";
 import { api } from "@convex/_generated/api";
 import { STATE_LABELS, formatPercent } from "@convex/lib/batteryDomain";
 import {
@@ -37,6 +39,9 @@ import {
   demoSnapshot,
   isPlayed,
   matchFieldTime,
+  parseStreamLink,
+  pickWebcast,
+  webcastEmbedUrl,
   scheduleDelayMinutes,
   type PitMatch,
   type PitSnapshot,
@@ -112,11 +117,12 @@ function readLastSnapshot(cacheKey: string): PitSnapshot | null {
  * and paint the last copy from this laptop instantly on reload.
  */
 function usePitSnapshot(teamNumber: string, eventKey: string, demo: boolean) {
-  const args = { teamNumber, eventKey: eventKey || undefined };
   const cacheKey = `${teamNumber}:${eventKey || "auto"}`;
-  const live = useQuery(api.pit.cached, demo ? "skip" : args);
+  const [liveState, setLive] = useState<{ cacheKey: string; snapshot: PitSnapshot | null } | null>(null);
+  const live = liveState?.cacheKey === cacheKey ? liveState.snapshot : null;
   const requestRefresh = useMutation(api.pit.requestRefresh);
   const [error, setError] = useState<string | null>(null);
+  const [feedError, setFeedError] = useState<string | null>(null);
   const [stored] = useState(() => ({ cacheKey, snapshot: readLastSnapshot(cacheKey) }));
 
   const nudge = useCallback(() => {
@@ -125,7 +131,11 @@ function usePitSnapshot(teamNumber: string, eventKey: string, demo: boolean) {
       () => setError(null),
       (caught: unknown) => {
         const message = caught instanceof Error ? caught.message : String(caught);
-        setError((message.match(/Uncaught Error:\s*([^\n]+)/)?.[1] ?? "Can't reach Dolphin Apps").slice(0, 160));
+        setError(
+          /Could not find public function/i.test(message)
+            ? "The pit data isn't on the server yet. Run bun run deploy:convex, or turn on the demo in Settings."
+            : (message.match(/Uncaught Error:\s*([^\n]+)/)?.[1] ?? "Can't reach Dolphin Apps").slice(0, 160),
+        );
       },
     );
   }, [demo, requestRefresh, teamNumber, eventKey]);
@@ -156,7 +166,46 @@ function usePitSnapshot(teamNumber: string, eventKey: string, demo: boolean) {
   const demoData = useMemo(() => (demo ? demoSnapshot(teamNumber, now) : null), [demo, teamNumber, now]);
 
   const snapshot = demoData ?? live ?? (stored.cacheKey === cacheKey ? stored.snapshot : null);
-  return { snapshot, error, reload: nudge };
+
+  // The live query sits in its own component behind an error boundary, so a
+  // backend problem shows a message instead of taking down the pit TV.
+  const feed = demo ? null : (
+    <FeedBoundary key={cacheKey} onError={setFeedError}>
+      <SnapshotFeed teamNumber={teamNumber} eventKey={eventKey} onData={(next) => setLive({ cacheKey, snapshot: next })} />
+    </FeedBoundary>
+  );
+
+  return { snapshot, error: feedError ?? error, reload: nudge, feed };
+}
+
+function SnapshotFeed({ teamNumber, eventKey, onData }: { teamNumber: string; eventKey: string; onData: (snapshot: PitSnapshot | null) => void }) {
+  const live = useQuery(api.pit.cached, { teamNumber, eventKey: eventKey || undefined });
+  useEffect(() => {
+    if (live !== undefined) onData(live);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onData is a fresh closure each render
+  }, [live]);
+  return null;
+}
+
+class FeedBoundary extends Component<{ children: ReactNode; onError: (message: string) => void }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    this.props.onError(
+      /Could not find public function/i.test(message)
+        ? "The pit data isn't on the server yet. Run bun run deploy:convex, or turn on the demo in Settings."
+        : "Lost the live event data. Reload to try again.",
+    );
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -164,9 +213,10 @@ function usePitSnapshot(teamNumber: string, eventKey: string, demo: boolean) {
 // ---------------------------------------------------------------------------
 
 export function PitDisplayPage() {
-  const { teamNumber, eventKey, demo, tools, checks, checklist } = usePitStore();
+  const { teamNumber, eventKey, demo, tools, checks, checklist, streamMode } = usePitStore();
+  const streamOn = streamMode !== "off";
   const toggleTool = usePitStore((state) => state.toggleTool);
-  const { snapshot, error, reload } = usePitSnapshot(teamNumber, eventKey, demo);
+  const { snapshot, error, reload, feed } = usePitSnapshot(teamNumber, eventKey, demo);
   const now = useNow();
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -205,6 +255,7 @@ export function PitDisplayPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#0a1a3d] text-white [background-image:radial-gradient(70rem_40rem_at_15%_-10%,rgb(43_143_214/0.28),transparent_60%),radial-gradient(50rem_30rem_at_110%_110%,rgb(212_42_54/0.16),transparent_60%)]">
+      {feed}
       {/* Top bar */}
       <header className="flex items-center gap-3 px-5 pt-4 pb-2 sm:px-8">
         <Link to="/" className="group flex items-center gap-3 rounded-full pr-2 outline-none focus-visible:ring-2 focus-visible:ring-white/50" aria-label="Back to Dolphin Apps">
@@ -244,7 +295,14 @@ export function PitDisplayPage() {
       {toolsMenuOpen && <ToolsMenu onClose={() => setToolsMenuOpen(false)} />}
 
       {/* Body */}
-      <main className={cn("grid flex-1 gap-5 px-5 pt-3 pb-6 sm:px-8", visibleTools.length > 0 && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
+      <main
+        className={cn(
+          "grid flex-1 gap-5 px-5 pt-3 pb-6 sm:px-8",
+          streamOn
+            ? "lg:grid-cols-[minmax(0,1fr)_minmax(380px,0.75fr)]"
+            : visibleTools.length > 0 && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]",
+        )}
+      >
         <div className="flex min-w-0 flex-col gap-5">
           <StatusStrip snapshot={snapshot} delay={delay} error={error} />
           {snapshot ? (
@@ -253,6 +311,14 @@ export function PitDisplayPage() {
             ) : (
               <EmptyHero snapshot={snapshot} lastPlayed={lastPlayed} />
             )
+          ) : error ? (
+            <section className="rounded-[28px] bg-white/[0.06] p-8 ring-1 ring-white/10">
+              <p className="font-display text-3xl font-semibold tracking-[-0.04em]">No event data yet</p>
+              <p className="mt-3 max-w-[55ch] text-lg text-white/65">{error}</p>
+              <Button variant="cta" className="mt-5" onClick={() => setSettingsOpen(true)}>
+                <Settings2 className="size-4" /> Open settings
+              </Button>
+            </section>
           ) : (
             <div className="h-[22rem] animate-pulse rounded-[28px] bg-white/[0.05]" />
           )}
@@ -260,8 +326,9 @@ export function PitDisplayPage() {
           {snapshot && <OurMatches matches={ours} now={now} teamNumber={teamNumber} nextKey={nextMatch?.key} onTeam={setOpenTeam} />}
         </div>
 
-        {visibleTools.length > 0 && (
+        {(visibleTools.length > 0 || streamOn) && (
           <div className="flex min-w-0 flex-col gap-4">
+            {snapshot && <StreamPanel snapshot={snapshot} nextMatch={nextMatch} lastPlayed={lastPlayed} now={now} />}
             {visibleTools.map((tool) => (
               <ToolCard key={tool} tool={tool} onHide={() => toggleTool(tool, false)}>
                 {tool === "batteries" && <BatteriesTool program={program} />}
@@ -378,7 +445,6 @@ function StatusStrip({
         </span>
       )}
       {error && snapshot && <span className="text-[#ffc83d]">Couldn't refresh: {error}</span>}
-      {error && !snapshot && <span className="text-[#ff8a94]">{error}</span>}
       {snapshot?.messages.map((message) => (
         <span key={message} className="text-white/55">
           {message}
@@ -667,6 +733,82 @@ function ResultChip({ match }: { match: PitMatch }) {
 }
 
 // ---------------------------------------------------------------------------
+// Event stream
+// ---------------------------------------------------------------------------
+
+function StreamPanel({
+  snapshot,
+  nextMatch,
+  lastPlayed,
+  now,
+}: {
+  snapshot: PitSnapshot;
+  nextMatch: PitMatch | null;
+  lastPlayed: PitMatch | null;
+  now: number;
+}) {
+  const streamMode = usePitStore((state) => state.streamMode);
+  const streamLink = usePitStore((state) => state.streamLink);
+  const setSettings = usePitStore((state) => state.setSettings);
+
+  if (streamMode === "off") return null;
+
+  const webcast = parseStreamLink(streamLink) ?? pickWebcast(snapshot.webcasts ?? [], now);
+  const src = webcast ? webcastEmbedUrl(webcast, window.location.hostname) : null;
+
+  // "Our matches" mode: from on deck until a few minutes after the match starts.
+  const field = nextMatch ? matchFieldTime(nextMatch) : undefined;
+  const ourMatchSoon =
+    (nextMatch?.nexusStatus === "On deck" || nextMatch?.nexusStatus === "On field") ||
+    (field !== undefined && field - now < 6 * 60_000 && field - now > -5 * 60_000) ||
+    (lastPlayed?.actualTime !== undefined && now - lastPlayed.actualTime < 4 * 60_000);
+  const showing = Boolean(src) && (streamMode === "always" || ourMatchSoon);
+
+  return (
+    <section className="overflow-hidden rounded-[22px] bg-black/40 ring-1 ring-white/10">
+      <div className="flex items-center gap-2 px-4 py-2.5 text-sm">
+        <span className={cn("size-2.5 rounded-full", showing ? "bg-[#e5394a]" : "bg-white/25")} />
+        <span className="font-semibold text-white/85">{showing ? "Live stream" : "Stream"}</span>
+        <span className="truncate text-white/45">
+          {!src
+            ? "No stream listed for this event. Paste a YouTube or Twitch link in Settings."
+            : showing
+              ? `${webcast!.type === "twitch" ? "Twitch" : "YouTube"} · ${webcast!.channel}`
+              : "Turns on when we're on deck"}
+        </span>
+        <div className="ml-auto flex shrink-0 gap-1">
+          {(["always", "ours"] as PitStreamMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setSettings({ streamMode: mode })}
+              className={cn("h-8 rounded-full px-3 text-xs font-semibold", streamMode === mode ? "bg-white text-[#0a1a3d]" : "text-white/60 hover:bg-white/10 hover:text-white")}
+            >
+              {mode === "always" ? "Always" : "Our matches"}
+            </button>
+          ))}
+          <button type="button" onClick={() => setSettings({ streamMode: "off" })} className="grid size-8 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white" aria-label="Hide stream">
+            <EyeOff className="size-4" />
+          </button>
+        </div>
+      </div>
+      {showing && src && (
+        <div className="aspect-video w-full bg-black">
+          <iframe
+            key={src}
+            src={src}
+            title="Event stream"
+            className="size-full"
+            allow="autoplay; fullscreen; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Pit tools: shown or hidden from the Tools menu
 // ---------------------------------------------------------------------------
 
@@ -682,11 +824,26 @@ const TOOL_ICONS: Record<PitToolId, LucideIcon> = {
 function ToolsMenu({ onClose }: { onClose: () => void }) {
   const tools = usePitStore((state) => state.tools);
   const toggleTool = usePitStore((state) => state.toggleTool);
+  const streamMode = usePitStore((state) => state.streamMode);
+  const setSettings = usePitStore((state) => state.setSettings);
 
   return (
     <div className="relative z-40 px-5 sm:px-8">
       <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-white/[0.07] p-2 ring-1 ring-white/10 animate-rise">
         <span className="px-3 text-sm text-white/60">Show on screen:</span>
+        <button
+          type="button"
+          aria-pressed={streamMode !== "off"}
+          onClick={() => setSettings({ streamMode: streamMode === "off" ? "always" : "off" })}
+          className={cn(
+            "flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.3,1.5,0.5,1)] active:scale-95",
+            streamMode !== "off" ? "bg-white text-[#0a1a3d]" : "bg-white/[0.06] text-white/75 hover:bg-white/15 hover:text-white",
+          )}
+        >
+          <Tv className="size-4" />
+          Stream
+          {streamMode !== "off" ? <Eye className="size-3.5 opacity-60" /> : <EyeOff className="size-3.5 opacity-50" />}
+        </button>
         {(Object.keys(PIT_TOOL_LABELS) as PitToolId[]).map((tool) => {
           const Icon = TOOL_ICONS[tool];
           const on = tools[tool];
@@ -982,6 +1139,7 @@ function TeamPanel({
 }) {
   const info = snapshot.teams[team] ?? { team };
   const us = snapshot.teamNumber;
+  const [showMap, setShowMap] = useState(false);
   const theirMatches = snapshot.matches.filter((match) => match.red.includes(team) || match.blue.includes(team));
   const played = theirMatches.filter(isPlayed);
   const upcoming = theirMatches.filter((match) => !isPlayed(match));
@@ -1012,10 +1170,17 @@ function TeamPanel({
             <p className="mt-2 truncate text-lg text-white/75">{info.name ?? "Team name not loaded yet"}</p>
             {info.location && <p className="text-sm text-white/50">{info.location}</p>}
           </div>
-          <div className="rounded-[20px] bg-[#ffc83d] px-5 py-3 text-center text-[#2a1d00]">
-            <p className="text-xs font-bold uppercase tracking-wide opacity-70">Pit</p>
-            <p className="font-display text-3xl leading-none font-semibold">{info.pit ?? "?"}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowMap(true)}
+            className="flex items-center gap-3 rounded-[20px] bg-[#ffc83d] px-4 py-3 text-left text-[#2a1d00] shadow-[0_10px_24px_-12px_rgb(255_200_61/0.8)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.5,0.5,1)] hover:-translate-y-0.5 active:scale-95"
+          >
+            <MapPin className="size-6" />
+            <span>
+              <span className="block text-xs font-bold uppercase tracking-wide opacity-70">Find their pit</span>
+              <span className="block font-display text-2xl leading-none font-semibold">{info.pit ?? "Map"}</span>
+            </span>
+          </button>
           <button type="button" onClick={onClose} className="grid size-10 place-items-center rounded-full text-white/60 hover:bg-white/10" aria-label="Close">
             <X className="size-5" />
           </button>
@@ -1039,15 +1204,101 @@ function TeamPanel({
           {avgScore !== undefined && <> · alliance averages {avgScore} pts</>}
         </p>
 
+        {showMap ? (
+          <PitMapView snapshot={snapshot} team={team} onBack={() => setShowMap(false)} />
+        ) : (
         <div className="mt-4 grid flex-1 gap-5 overflow-y-auto px-6 pb-6 sm:grid-cols-2">
           <TeamMatchList title="Coming up" matches={upcoming} team={team} us={us} relation={relation} onTeam={onTeam} right={(match) => matchTiming(match, now)} empty="No more matches scheduled." />
           <TeamMatchList title="Played" matches={[...played].reverse()} team={team} us={us} relation={relation} onTeam={onTeam} right={(match) => <TeamResult match={match} team={team} />} empty="No results yet." />
         </div>
+        )}
 
         <p className="border-t border-white/10 px-6 py-3 text-xs text-white/40">
-          EPA from Statbotics, OPR from The Blue Alliance, pit from FRC Nexus.
+          Results from FIRST, EPA from Statbotics, OPR from The Blue Alliance, pits from FRC Nexus.
         </p>
       </div>
+    </div>
+  );
+}
+
+function PitMapView({ snapshot, team, onBack }: { snapshot: PitSnapshot; team: string; onBack: () => void }) {
+  const map = snapshot.pitMap;
+  const us = snapshot.teamNumber;
+  const theirPit = snapshot.teams[team]?.pit;
+  const ourPit = snapshot.teams[us]?.pit;
+  const find = (address?: string) => (address ? map?.pits.find((pit) => pit.address === address) : undefined);
+  const theirs = find(theirPit);
+  const ours = team === us ? undefined : find(ourPit);
+  const center = (box: { x: number; y: number; w: number; h: number }) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+
+  return (
+    <div className="mt-4 flex min-h-0 flex-1 flex-col px-6 pb-6">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={onBack} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 hover:text-white">
+          <ArrowLeft className="size-4" /> Stats and matches
+        </button>
+        <p className="ml-auto text-[15px] text-white/75">
+          {theirPit ? (
+            <>
+              {team === us ? "Our pit" : `${team} is in`} <strong className="text-[#ffc83d]">{theirPit}</strong>
+              {ours && ourPit && <span className="text-white/55"> · we're in {ourPit}</span>}
+            </>
+          ) : (
+            "Nexus hasn't posted pit spots for this event yet."
+          )}
+        </p>
+      </div>
+      {map ? (
+        <svg viewBox={`0 0 ${map.width} ${map.height}`} className="mt-3 max-h-[60vh] w-full rounded-[18px] bg-white/[0.04]" role="img" aria-label={`Pit map with ${theirPit ?? "no pit"} highlighted`}>
+          {map.walls.map((wall, index) => (
+            <rect key={`w${index}`} x={wall.x} y={wall.y} width={wall.w} height={wall.h} fill="rgb(255 255 255 / 0.25)" />
+          ))}
+          {map.areas.map((area, index) => (
+            <g key={`a${index}`}>
+              <rect x={area.x} y={area.y} width={area.w} height={area.h} rx={8} fill="rgb(255 255 255 / 0.06)" stroke="rgb(255 255 255 / 0.15)" />
+              <text x={area.x + area.w / 2} y={area.y + area.h / 2} textAnchor="middle" dominantBaseline="middle" fill="rgb(255 255 255 / 0.55)" fontSize={Math.min(18, area.h / 2.5)}>
+                {area.label}
+              </text>
+            </g>
+          ))}
+          {map.labels.map((label, index) => (
+            <text key={`l${index}`} x={label.x + label.w / 2} y={label.y + label.h / 2} textAnchor="middle" dominantBaseline="middle" fill="rgb(255 255 255 / 0.45)" fontSize={Math.min(18, label.h / 1.8)}>
+              {label.label}
+            </text>
+          ))}
+          {ours && theirs && (
+            <line
+              x1={center(ours).x}
+              y1={center(ours).y}
+              x2={center(theirs).x}
+              y2={center(theirs).y}
+              stroke="#ffc83d"
+              strokeWidth={4}
+              strokeDasharray="10 8"
+              strokeLinecap="round"
+            />
+          )}
+          {map.pits.map((pit) => {
+            const isTheirs = pit === theirs;
+            const isOurs = pit === ours || (team === us && pit === theirs);
+            const fill = isTheirs ? "#ffc83d" : isOurs ? "#e5394a" : "rgb(255 255 255 / 0.08)";
+            const text = isTheirs ? "#2a1d00" : isOurs ? "#ffffff" : "rgb(255 255 255 / 0.6)";
+            const fontSize = Math.max(9, Math.min(pit.w, pit.h) / 3.2);
+            return (
+              <g key={pit.address}>
+                <rect x={pit.x + 2} y={pit.y + 2} width={pit.w - 4} height={pit.h - 4} rx={6} fill={fill} stroke={isTheirs ? "#fff3c4" : "rgb(255 255 255 / 0.14)"} strokeWidth={isTheirs ? 3 : 1} />
+                <text x={pit.x + pit.w / 2} y={pit.y + pit.h / 2} textAnchor="middle" dominantBaseline="middle" fill={text} fontSize={fontSize} fontWeight={isTheirs || isOurs ? 700 : 500}>
+                  {pit.team ?? pit.address}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      ) : (
+        <p className="mt-6 text-white/60">
+          {theirPit ? `Nexus has the pit number but no map for this event. Look for ${theirPit} on the pit signs.` : "No pit map for this event."}
+        </p>
+      )}
     </div>
   );
 }
@@ -1143,9 +1394,12 @@ function SettingsPanel({ snapshot, onClose, onSaved }: { snapshot: PitSnapshot |
   const [team, setTeam] = useState(store.teamNumber);
   const [eventKey, setEventKey] = useState(store.eventKey);
   const [demo, setDemo] = useState(store.demo);
+  const [streamMode, setStreamMode] = useState(store.streamMode);
+  const [streamLink, setStreamLink] = useState(store.streamLink);
+  const linkProblem = streamLink.trim() && !parseStreamLink(streamLink);
 
   function save() {
-    store.setSettings({ teamNumber: team.trim() || "5199", eventKey: eventKey.trim().toLowerCase(), demo });
+    store.setSettings({ teamNumber: team.trim() || "5199", eventKey: eventKey.trim().toLowerCase(), demo, streamMode, streamLink: streamLink.trim() });
     onClose();
     window.setTimeout(onSaved, 50);
   }
@@ -1192,6 +1446,27 @@ function SettingsPanel({ snapshot, onClose, onSaved }: { snapshot: PitSnapshot |
           {eventKey && !(snapshot?.events ?? []).some((event) => event.key === eventKey) && <option value={eventKey}>{eventKey}</option>}
         </select>
         <Input value={eventKey} onChange={(event) => setEventKey(event.target.value)} placeholder="or type an event key, like 2026mimil" className="mt-2 h-10 rounded-xl border-white/15 bg-white/[0.07] text-white placeholder:text-white/40" />
+
+        <p className="mt-5 text-sm font-semibold text-white/70">Event stream</p>
+        <div className="mt-2 flex gap-2">
+          {(["always", "ours", "off"] as PitStreamMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setStreamMode(mode)}
+              className={cn("h-10 flex-1 rounded-full text-sm font-semibold", streamMode === mode ? "bg-white text-[#0a1a3d]" : "bg-white/[0.07] hover:bg-white/15")}
+            >
+              {mode === "always" ? "Always" : mode === "ours" ? "Our matches" : "Off"}
+            </button>
+          ))}
+        </div>
+        <Input
+          value={streamLink}
+          onChange={(event) => setStreamLink(event.target.value)}
+          placeholder="Uses the event's stream from TBA, or paste a YouTube/Twitch link"
+          className="mt-2 h-10 rounded-xl border-white/15 bg-white/[0.07] text-white placeholder:text-white/40"
+        />
+        {linkProblem && <p className="mt-1 text-xs text-[#ffc83d]">That doesn't look like a YouTube or Twitch link.</p>}
 
         <label className="mt-5 flex items-center gap-3 text-[15px]">
           <input type="checkbox" checked={demo} onChange={(event) => setDemo(event.target.checked)} className="size-5 accent-[#d42a36]" />

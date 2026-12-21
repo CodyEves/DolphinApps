@@ -10,6 +10,7 @@ import {
   parseFirstRankings,
   parseFirstTeams,
   parseNexusEvent,
+  parseNexusMap,
   parseNexusPits,
   parseStatboticsTeamEvents,
   parseTbaEvents,
@@ -17,6 +18,7 @@ import {
   parseTbaOprs,
   parseTbaRankings,
   parseTbaTeams,
+  parseTbaWebcasts,
   pickCurrentEvent,
   sortMatches,
   type PitEventSummary,
@@ -203,6 +205,7 @@ function emptySnapshot(teamNumber: string, events: PitEventSummary[], messages: 
     announcements: [],
     partsRequests: [],
     teams: {},
+    webcasts: [],
     scheduleSource: null,
     sources: { first: "skipped", tba: "skipped", nexus: "skipped", statbotics: "skipped" },
     messages,
@@ -304,6 +307,8 @@ async function buildSnapshot(teamNumber: string, eventKeyArg: string | undefined
     statbotics,
     tbaOprs,
     tbaTeams,
+    tbaEvent,
+    nexusMap,
   ] = await Promise.allSettled([
     first ? first(`/${season}/schedule/${code}?tournamentLevel=Qualification`, 5 * 60_000) : skipped(),
     first ? first(`/${season}/schedule/${code}?tournamentLevel=Playoff`, 30_000) : skipped(),
@@ -316,6 +321,8 @@ async function buildSnapshot(teamNumber: string, eventKeyArg: string | undefined
     getJson(`${STATBOTICS_BASE}/team_events?event=${event.key}&limit=200`, {}, 3 * 60_000),
     tba ? tba(`/event/${event.key}/oprs`, 2 * 60_000) : skipped(),
     tba ? tba(`/event/${event.key}/teams/simple`, 30 * 60_000) : skipped(),
+    tba ? tba(`/event/${event.key}`, 15 * 60_000) : skipped(),
+    nexus ? nexus(`/event/${event.key}/map`, 30 * 60_000) : skipped(),
   ]);
 
   const value = (result: PromiseSettledResult<unknown>) => (result.status === "fulfilled" ? result.value : undefined);
@@ -377,13 +384,19 @@ async function buildSnapshot(teamNumber: string, eventKeyArg: string | undefined
   sources.statbotics = epas.size > 0 ? "ok" : "error";
   if (tbaOprs.status === "fulfilled") sources.tba = "ok";
 
+  const pitMap = parseNexusMap(value(nexusMap));
+  const pits = parseNexusPits(value(nexusPits));
+  for (const pit of pitMap?.pits ?? []) {
+    if (pit.team && !pits.has(pit.team)) pits.set(pit.team, pit.address);
+  }
+
   const teams = buildTeams({
     matches,
     rankings,
     names: [...parseTbaTeams(value(tbaTeams)), ...parseFirstTeams(value(firstTeams))],
     epas,
     oprs: parseTbaOprs(value(tbaOprs)),
-    pits: parseNexusPits(value(nexusPits)),
+    pits,
   });
 
   return {
@@ -401,6 +414,8 @@ async function buildSnapshot(teamNumber: string, eventKeyArg: string | undefined
     partsRequests,
     epa: teams[teamNumber]?.epa,
     teams,
+    webcasts: parseTbaWebcasts(value(tbaEvent)),
+    pitMap,
     scheduleSource,
     sources,
     messages,

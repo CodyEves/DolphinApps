@@ -29,7 +29,13 @@ export const PIT_TOOL_LABELS: Record<PitToolId, string> = {
   schedule: "Full schedule",
 };
 
+/** Off, always on, or only around our matches (like PitRadar's video modes). */
+export type PitStreamMode = "off" | "always" | "ours";
+
 type PitState = {
+  streamMode: PitStreamMode;
+  /** A pasted YouTube or Twitch link that overrides the event's webcast. */
+  streamLink: string;
   teamNumber: string;
   /** Blank means "pick the event happening now". */
   eventKey: string;
@@ -39,7 +45,7 @@ type PitState = {
   /** Checked item ids, per match key. */
   checks: Record<string, string[]>;
   notes: PitNote[];
-  setSettings: (settings: Partial<Pick<PitState, "teamNumber" | "eventKey" | "demo">>) => void;
+  setSettings: (settings: Partial<Pick<PitState, "teamNumber" | "eventKey" | "demo" | "streamMode" | "streamLink">>) => void;
   toggleTool: (tool: PitToolId, visible?: boolean) => void;
   toggleCheck: (matchKey: string, itemId: string, checked?: boolean) => void;
   clearChecks: (matchKey: string) => void;
@@ -60,6 +66,8 @@ export const usePitStore = create<PitState>()(
       teamNumber: "5199",
       eventKey: "",
       demo: false,
+      streamMode: "always",
+      streamLink: "",
       tools: { batteries: true, timer: false, notes: false, messages: true, rankings: false, schedule: false },
       checklist: DEFAULT_CHECKLIST,
       checks: {},
