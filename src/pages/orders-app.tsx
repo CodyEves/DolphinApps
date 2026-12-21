@@ -268,29 +268,29 @@ function OrdersBoard({ overview, active }: { overview: OverviewData; active: Rea
       <OledDisplay className="mb-5 p-4">
         <div className="grid grid-cols-3 gap-4 divide-x divide-white/10">
           <div>
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+            <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
               <StatusLamp state={pending.length > 0 ? "amber" : "off"} size="xs" />
               Pending Approval
             </p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+            <p className="mt-1 text-2xl font-semibold text-[#fbbf24] tabular-nums">
               {String(pending.length).padStart(2, "0")}
             </p>
           </div>
           <div className="pl-4">
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+            <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
               <StatusLamp state={approved.length > 0 ? "blue" : "off"} size="xs" />
               Ready in Carts
             </p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+            <p className="mt-1 text-2xl font-semibold text-[#60a5fa] tabular-nums">
               {String(approved.length).padStart(2, "0")}
             </p>
           </div>
           <div className="pl-4">
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+            <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
               <StatusLamp state={inTransit.length > 0 ? "green" : "off"} size="xs" />
               In Transit
             </p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+            <p className="mt-1 text-2xl font-semibold text-[#34d399] tabular-nums">
               {String(inTransit.length).padStart(2, "0")}
             </p>
           </div>

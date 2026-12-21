@@ -1,12 +1,16 @@
-import type { LucideIcon } from "lucide-react";
+import { Rocket, type LucideIcon } from "lucide-react";
+import type * as React from "react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Tiny recessed physical LED indicator — modeled after OP-XY & Braun Atelier
- * status lamps.
+/*
+ * Small shared pieces of the Dolphin Apps look. The component names date from
+ * the earlier "hardware console" design and are used on most pages, so the
+ * names stay; what they draw is the current look.
  */
+
+/** A status dot. Green, red, amber and blue mean something is live; "off" is idle. */
 export function StatusLamp({
   state = "off",
   size = "sm",
@@ -22,16 +26,11 @@ export function StatusLamp({
       className={cn(
         "inline-block shrink-0 rounded-full",
         size === "xs" ? "size-2" : "size-2.5",
-        state === "green" &&
-          "bg-[#22c55e] shadow-[0_0_8px_rgb(34_197_94/0.7),inset_0_1px_1px_rgb(255_255_255/0.75)] ring-1 ring-emerald-950/40",
-        state === "red" &&
-          "bg-[#e12d39] shadow-[0_0_8px_rgb(225_45_57/0.7),inset_0_1px_1px_rgb(255_255_255/0.65)] ring-1 ring-rose-950/40",
-        state === "amber" &&
-          "bg-[#f59e0b] shadow-[0_0_8px_rgb(245_158_11/0.65),inset_0_1px_1px_rgb(255_255_255/0.7)] ring-1 ring-amber-950/40",
-        state === "blue" &&
-          "bg-[#3b82f6] shadow-[0_0_8px_rgb(59_130_246/0.7),inset_0_1px_1px_rgb(255_255_255/0.65)] ring-1 ring-blue-950/40",
-        state === "off" &&
-          "bg-[#7c808a]/35 shadow-[inset_0_1px_1.5px_rgb(0_0_0/0.45)] ring-1 ring-black/15 dark:bg-white/12 dark:ring-black/60",
+        state === "green" && "bg-[#22c55e] text-[#22c55e] motion-safe:animate-[ping-soft_2.4s_ease-out_infinite]",
+        state === "red" && "bg-[#e23945] text-[#e23945]",
+        state === "amber" && "bg-[#f5a524] text-[#f5a524]",
+        state === "blue" && "bg-[#3b82f6] text-[#3b82f6]",
+        state === "off" && "bg-foreground/15",
         className,
       )}
     />
@@ -39,50 +38,46 @@ export function StatusLamp({
 }
 
 /**
- * Braun / Dieter Rams perforated acoustic grille block.
- */
-export function BraunGrille({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("braun-grille select-none", className)} />;
-}
-
-/**
- * Recessed dark-glass OLED telemetry display housing (OP-XY / Field aesthetic).
+ * The blue panel that holds a page's headline numbers. White text on Dolphin
+ * Blue with a few stars, like looking out of the rocket.
  */
 export function OledDisplay({
   children,
   className,
+  ...props
 }: {
   children: ReactNode;
   className?: string;
-}) {
+} & Omit<React.ComponentProps<"div">, "children" | "className">) {
   return (
-    <div className={cn("oled-screen relative overflow-hidden rounded-[12px]", className)}>
-      {/* Subtle diagonal glass reflection */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(124deg,rgb(255_255_255/0.065)_0%,rgb(255_255_255/0.02)_33%,transparent_33.5%)]"
-      />
+    <div className={cn("oled-screen relative overflow-hidden rounded-[20px]", className)} {...props}>
+      <div aria-hidden="true" className="starfield pointer-events-none absolute inset-0 opacity-40" />
       <div className="relative z-10">{children}</div>
     </div>
   );
 }
 
 /**
- * Physical Teenage Engineering / Braun linear fader progress rail with a
- * machined thumb cap riding inside a milled slot.
+ * Progress as a flight: the bar fills behind a little rocket. Use for "how far
+ * along am I" (a learning path, a badge set), not for loading.
  */
 export function HardwareFader({
   percent,
   label,
   tone = "blue",
+  surface = "default",
   className,
 }: {
   percent: number;
   label: string;
   tone?: "blue" | "red" | "green";
+  /** "brand" is for a bar sitting on a Dolphin Blue panel. */
+  surface?: "default" | "brand";
   className?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
+  const done = clamped >= 100;
+  const onBrand = surface === "brand";
 
   return (
     <div
@@ -91,46 +86,48 @@ export function HardwareFader({
       aria-valuemax={100}
       aria-valuenow={clamped}
       aria-label={label}
-      className={cn("relative flex h-6 items-center", className)}
+      className={cn("relative flex h-7 items-center", className)}
     >
-      <div className="milled-recess relative h-2 w-full overflow-hidden rounded-full">
+      <div className={cn("relative h-2.5 w-full overflow-hidden rounded-full", onBrand ? "bg-white/20" : "bg-foreground/10")}>
         <div
           className={cn(
-            "h-full rounded-full transition-[width] duration-500",
-            tone === "red"
-              ? "bg-[#e03440]"
-              : tone === "green"
-                ? "bg-[#22c55e]"
-                : "bg-[#2563eb] dark:bg-[#3b82f6]",
+            "h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.2,0.9,0.25,1)]",
+            done
+              ? "bg-brand-star"
+              : onBrand
+                ? "bg-white"
+                : tone === "red"
+                  ? "bg-cta"
+                  : tone === "green"
+                    ? "bg-[#22c55e]"
+                    : "bg-[#2f6fd0] dark:bg-[#5c9bf2]",
           )}
           style={{ width: `${clamped}%` }}
         />
       </div>
 
-      {/* Physical machined thumb cap */}
       <span
         aria-hidden="true"
-        className="te-key pointer-events-none absolute top-1/2 flex h-5 w-3.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[3px]"
-        style={{ left: `clamp(7px, ${clamped}%, calc(100% - 7px))` }}
+        className={cn(
+          "pointer-events-none absolute top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 shadow-[0_4px_10px_-3px_rgb(15_45_100/0.5)] transition-[left] duration-700 ease-[cubic-bezier(0.2,0.9,0.25,1)]",
+          onBrand ? "border-[#16478e]" : "border-white dark:border-[#0d2145]",
+          done
+            ? "bg-brand-star text-[#5a3d00]"
+            : onBrand
+              ? "bg-white text-[#16478e]"
+              : tone === "red"
+                ? "bg-cta text-white"
+                : "bg-[#16478e] text-white",
+        )}
+        style={{ left: `clamp(14px, ${clamped}%, calc(100% - 14px))` }}
       >
-        <span
-          className={cn(
-            "h-2.5 w-[2px] rounded-full",
-            tone === "red"
-              ? "bg-[#e03440]"
-              : tone === "green"
-                ? "bg-[#22c55e]"
-                : "bg-[#16478e] dark:bg-[#60a5fa]",
-          )}
-        />
+        <Rocket className="size-3.5 rotate-45" strokeWidth={2.4} />
       </span>
     </div>
   );
 }
 
-/**
- * OP-XY step-sequencer LED pip row for clean hardware progress readouts.
- */
+/** A row of step dots under a progress bar: filled, the one in flight, and to go. */
 export function StepLedStrip({
   percent,
   steps = 10,
@@ -144,16 +141,18 @@ export function StepLedStrip({
   const litCount = Math.round((clamped / 100) * steps);
 
   return (
-    <div aria-hidden="true" className={cn("flex items-center justify-between gap-1.5", className)}>
+    <div aria-hidden="true" className={cn("flex items-center gap-1", className)}>
       {Array.from({ length: steps }).map((_, index) => {
         const isHead = litCount > 0 && litCount < steps && index === litCount - 1;
         const isLit = index < litCount;
 
         return (
-          <StatusLamp
+          <span
             key={index}
-            size="xs"
-            state={isHead ? "red" : isLit ? "blue" : "off"}
+            className={cn(
+              "h-1.5 flex-1 rounded-full",
+              isHead ? "bg-cta" : isLit ? "bg-[#2f6fd0] dark:bg-[#5c9bf2]" : "bg-foreground/10",
+            )}
           />
         );
       })}
@@ -161,10 +160,7 @@ export function StepLedStrip({
   );
 }
 
-/**
- * Crisp backlit/machined icon graphic lens mounted on each main App keycap.
- * Tactile, physical, high-contrast — zero wireframe clutter.
- */
+/** A soft tinted icon chip for an app or a section. */
 export function ModuleIconLens({
   icon: Icon,
   accent = "neutral",
@@ -180,57 +176,52 @@ export function ModuleIconLens({
     <span
       aria-hidden="true"
       className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden rounded-[10px] border transition-all duration-150",
-        size === "sm" ? "size-9 rounded-[8px]" : "size-11 rounded-[10px]",
-        accent === "blue" &&
-          "border-[#235cb0] bg-gradient-to-b from-[#1d54a4] to-[#133b77] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_6px_rgb(22_71_142/0.35)]",
-        accent === "red" &&
-          "border-[#b81f2a] bg-gradient-to-b from-[#df3642] to-[#b51d28] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_2px_6px_rgb(212_42_54/0.35)]",
-        accent === "green" &&
-          "border-[#167339] bg-gradient-to-b from-[#1f964a] to-[#136631] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_2px_6px_rgb(22_128_60/0.35)]",
-        accent === "amber" &&
-          "border-[#b45309] bg-gradient-to-b from-[#d97706] to-[#a14d08] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_2px_6px_rgb(217_119_6/0.32)]",
-        accent === "neutral" &&
-          "border-black/15 bg-gradient-to-b from-[#343844] to-[#22252e] text-[#f1f2f5] shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_2px_5px_rgb(0_0_0/0.28)] dark:border-white/12 dark:from-[#2d323e] dark:to-[#1f232c]",
+        "relative grid shrink-0 place-items-center transition-transform duration-200",
+        size === "sm" ? "size-9 rounded-[11px]" : "size-11 rounded-[14px]",
+        accent === "blue" && "bg-[#dfeafb] text-[#16478e] dark:bg-[#5c9bf2]/18 dark:text-[#9cc4ff]",
+        accent === "red" && "bg-[#fde3e5] text-[#c1222e] dark:bg-[#e23945]/18 dark:text-[#ff8f97]",
+        accent === "green" && "bg-[#daf4e5] text-[#0f7743] dark:bg-[#3fd68f]/16 dark:text-[#6fe3ac]",
+        accent === "amber" && "bg-[#ffefc7] text-[#8f5400] dark:bg-[#ffb238]/16 dark:text-[#ffc970]",
+        accent === "neutral" && "bg-[#e6edf8] text-[#2b426d] dark:bg-white/10 dark:text-[#cfdcf3]",
         className,
       )}
     >
-      <Icon
-        className={cn(size === "sm" ? "size-4" : "size-5", "drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]")}
-        strokeWidth={1.9}
-      />
+      <Icon className={size === "sm" ? "size-[18px]" : "size-[22px]"} strokeWidth={2.1} />
     </span>
   );
 }
 
 /**
- * Machined anodized metal encoder disc / token for Badges.
- * Earned badges feature a gleaming brushed aluminum collar + anodized cap +
- * 12-o'clock encoder pip; unearned badges sit as recessed milled empty wells.
+ * A badge medal. Earned badges get a gold rim and a coloured face; badges you
+ * haven't earned yet are an empty dashed ring.
  */
 export function EncoderBadgeToken({
   icon: Icon,
   earned,
   accent = "blue",
+  size = "md",
   className,
 }: {
   icon: LucideIcon;
   earned: boolean;
   accent?: "blue" | "red" | "green" | "amber";
+  size?: "md" | "lg";
   className?: string;
 }) {
+  const box = size === "lg" ? "size-24" : "size-16";
+  const glyph = size === "lg" ? "size-9" : "size-6";
+
   if (!earned) {
     return (
       <div
         aria-hidden="true"
         className={cn(
-          "milled-recess relative grid size-16 shrink-0 place-items-center rounded-full text-muted-foreground/50",
+          "relative grid shrink-0 place-items-center rounded-full border-2 border-dashed border-foreground/15 text-muted-foreground/55",
+          box,
           className,
         )}
       >
-        <div className="grid size-11 place-items-center rounded-full border border-dashed border-foreground/15">
-          <Icon className="size-5" strokeWidth={1.6} />
-        </div>
+        <Icon className={glyph} strokeWidth={1.7} />
       </div>
     );
   }
@@ -239,24 +230,25 @@ export function EncoderBadgeToken({
     <div
       aria-hidden="true"
       className={cn(
-        "anodized-disc relative grid size-16 shrink-0 place-items-center rounded-full p-[5px]",
+        "anodized-disc relative grid shrink-0 place-items-center rounded-full",
+        size === "lg" ? "p-[7px]" : "p-[5px]",
+        box,
         className,
       )}
     >
       <div
         className={cn(
-          "relative grid size-full place-items-center rounded-full text-white shadow-[inset_0_2px_4px_rgb(255_255_255/0.25),inset_0_-2px_5px_rgb(0_0_0/0.5)]",
+          "relative grid size-full place-items-center rounded-full text-white shadow-[inset_0_-3px_0_rgb(0_0_0/0.16)]",
           accent === "red"
-            ? "bg-gradient-to-b from-[#df3642] to-[#b51d28]"
+            ? "bg-[#d42a36]"
             : accent === "green"
-              ? "bg-gradient-to-b from-[#1f964a] to-[#136931]"
+              ? "bg-[#15914f]"
               : accent === "amber"
-                ? "bg-gradient-to-b from-[#d97706] to-[#a85507]"
-                : "bg-gradient-to-b from-[#1d54a4] to-[#113770]",
+                ? "bg-[#e08a00]"
+                : "bg-[#16478e]",
         )}
       >
-        <Icon className="size-5 drop-shadow-[0_1px_1px_rgb(0_0_0/0.45)]" strokeWidth={2} />
-        <span className="absolute top-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-white/85" />
+        <Icon className={glyph} strokeWidth={2.1} />
       </div>
     </div>
   );

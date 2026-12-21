@@ -1,28 +1,10 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import {
-  ArrowRight,
-  BatteryCharging,
-  BookOpenCheck,
-  CalendarDays,
-  Clock,
-  GraduationCap,
-  LogIn,
-  Package,
-  Settings,
-  Wrench,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, BatteryCharging, Bell, LogIn } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 
-import {
-  BraunGrille,
-  HardwareFader,
-  ModuleIconLens,
-  OledDisplay,
-  StatusLamp,
-  StepLedStrip,
-} from "@/components/hardware-ui";
+import { HardwareFader } from "@/components/hardware-ui";
 import { TeamPlate, TeamSwitcher } from "@/components/team-plate";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,13 +16,12 @@ import { useEffectiveRole } from "@/providers/role-preview-provider";
 import { api } from "@convex/_generated/api";
 
 type AppTile = {
-  code: string;
   title: string;
   href: string;
-  icon: LucideIcon;
-  accent: "neutral" | "blue" | "red" | "green" | "amber";
-  ledState: "off" | "green" | "red" | "amber" | "blue";
-  description: string;
+  /** Sticker art in /public/art. */
+  art: string;
+  /** A live marker, shown only when there is something to say. */
+  note?: { text: string; tone: "live" | "alert" };
 };
 
 function greeting(now = new Date()) {
@@ -59,15 +40,22 @@ function firstName(profile: { firstName?: string; displayName?: string } | null 
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
 
-const cellStyles = {
-  ready: "bg-[#22c55e]",
-  in_robot: "bg-[#3b82f6]",
-  needs_charge: "bg-[#f59e0b]",
-  unknown: "bg-white/20",
-  retired: "bg-white/15",
-} as const;
+/** A four-point sparkle. Purely decorative. */
+function Sparkle({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={cn("absolute motion-safe:animate-twinkle", className)} style={style}>
+      <path
+        fill="currentColor"
+        d="M12 0c.9 6.300 5.100 10.800 12 12-6.900 1.200-11.100 5.700-12 12-.9-6.300-5.100-10.800-12-12 6.900-1.200 11.100-5.700 12-12Z"
+      />
+    </svg>
+  );
+}
+
+/** A small link in the hero's status line. */
+const heroLink =
+  "inline-flex items-center gap-1.5 rounded-full underline-offset-4 outline-none transition-colors hover:text-white hover:underline focus-visible:ring-[3px] focus-visible:ring-white/60";
 
 export function HomePage() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -111,105 +99,101 @@ export function HomePage() {
   const skillsDone = focusPath?.skills.filter((skill) => skill.status === "completed").length ?? 0;
   const skillsTotal = focusPath?.skills.length ?? 0;
   const skillsPercent = skillsTotal ? Math.round((skillsDone / skillsTotal) * 100) : 0;
+  const pathComplete = skillsTotal > 0 && !nextSkill;
 
   const canCheckIn = effectiveRole !== "kiosk" && isActive;
   const shopAction = !canCheckIn
     ? { label: "Open attendance", href: "/shop" }
     : !isShopOpen
-      ? { label: "See hours", href: "/shop?tab=checkin" }
+      ? { label: "See shop hours", href: "/shop?tab=checkin" }
       : isSignedInShop
-        ? { label: "Sign out", href: "/shop?tab=checkin" }
+        ? { label: "Sign out of shop", href: "/shop?tab=checkin" }
         : { label: "Sign in to shop", href: "/shop?tab=checkin" };
+
+  /** One plain sentence about what is happening right now. */
+  const headline = signedOut
+    ? "Learning, shop hours, tools, parts and batteries for teams 5199 and 9271, all in one place."
+    : shop === undefined
+      ? "Checking on the shop."
+      : !isShopOpen
+        ? nextSkill
+          ? "The shop is closed right now. A good time to knock out your next skill."
+          : "The shop is closed right now."
+        : isSignedInShop && myAttendance
+          ? `You've been in the shop since ${timeFormat.format(myAttendance.signInAt)}.`
+          : shop.openCount === 1
+            ? "The shop is open and one person is in."
+            : `The shop is open and ${shop.openCount} people are in.`;
 
   const apps: AppTile[] = [
     {
-      code: "01",
       title: activeProgramMeta.trainingTitle,
       href: "/dashboard",
-      icon: GraduationCap,
-      accent: "blue",
-      ledState: nextSkill ? "blue" : "off",
-      description: "Skills, interactive labs, and badges",
+      art: "/art/app-learning.webp",
     },
     {
-      code: "02",
       title: "Shop Attendance",
       href: "/shop",
-      icon: Clock,
-      accent: "neutral",
-      ledState: isShopOpen ? "green" : "off",
-      description: "Check in, live roster, and hours",
+      art: "/art/app-shop.webp",
+      note: isShopOpen ? { text: "Open now", tone: "live" } : undefined,
     },
     {
-      code: "03",
       title: "Shop Tools",
       href: "/tools",
-      icon: Wrench,
-      accent: "red",
-      ledState: "red",
-      description: "Machine SOPs and badge interlocks",
+      art: "/art/app-tools.webp",
     },
     {
-      code: "04",
       title: activeProgramMeta.partsTitle,
       href: "/parts",
-      icon: Package,
-      accent: "neutral",
-      ledState: "off",
-      description: "BOMs, shop queue, and orders",
+      art: "/art/app-parts.webp",
     },
     {
-      code: "05",
       title: "Batteries",
       href: "/batteries",
-      icon: BatteryCharging,
-      accent: "green",
-      ledState: readyBatteries > 0 ? "green" : "off",
-      description: "12V Beak health and match cycles",
+      art: "/art/app-batteries.webp",
     },
     {
-      code: "06",
       title: "SOP Book",
       href: "/SOP",
-      icon: BookOpenCheck,
-      accent: "neutral",
-      ledState: "off",
-      description: "Operating handbook by subteam",
+      art: "/art/app-sop.webp",
     },
     ...(hasManagementAccess
       ? [
           {
-            code: "07",
             title: "Interviews",
             href: "/interviews",
-            icon: CalendarDays,
-            accent: "amber" as const,
-            ledState: "amber" as const,
-            description: "Tryout board and mentor slots",
+            art: "/art/app-interviews.webp",
           },
           {
-            code: "08",
             title: "Management",
             href: "/management",
-            icon: Settings,
-            accent: "neutral" as const,
-            ledState: unreadCount > 0 ? ("red" as const) : ("off" as const),
-            description: "People, reviews, and badge admin",
+            art: "/art/app-management.webp",
+            note: unreadCount > 0 ? { text: `${unreadCount} waiting`, tone: "alert" as const } : undefined,
           },
         ]
       : []),
   ];
 
   return (
-    <div className="mx-auto max-w-[75rem] px-4 py-6 sm:px-6 sm:py-9">
-      {/* Main OP-XY Obsidian / Braun Atelier Hardware Console */}
-      <div className="chassis-panel overflow-hidden rounded-[20px]">
-        {/* Top Machined Bezel Strip */}
-        <div className="chassis-seam flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-7">
-          <div className="flex flex-wrap items-center gap-3">
+    <div>
+      {/* Hero: the same blue as the app bar above it, so the two read as one sky. */}
+      <section className="relative isolate overflow-hidden bg-app-bar text-white">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-[radial-gradient(70%_120%_at_82%_30%,rgb(96_165_255/0.38)_0%,transparent_60%)]" />
+          <div className="starfield absolute inset-0 opacity-70" />
+          <Sparkle className="top-[18%] left-[46%] size-4 text-brand-star" />
+          <Sparkle className="top-[62%] left-[58%] size-3 text-white" style={{ animationDelay: "1.2s" }} />
+          <Sparkle className="top-[12%] right-[7%] size-5 text-white" style={{ animationDelay: "0.6s" }} />
+          <Sparkle className="top-[70%] right-[4%] size-3.5 text-brand-star" style={{ animationDelay: "2.1s" }} />
+          <Sparkle className="top-[30%] left-[4%] hidden size-3 text-white sm:block" style={{ animationDelay: "1.7s" }} />
+        </div>
+
+        <div className="mx-auto grid max-w-[75rem] items-center gap-6 px-5 pt-7 pb-24 sm:px-7 sm:pt-9 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0 space-y-5">
             {canSwitchPrograms && availablePrograms.length > 1 ? (
               <TeamSwitcher
                 size="md"
+                tone="onBrand"
                 options={availablePrograms.map((program) => ({
                   value: program,
                   teamNumber: programMeta[program].teamNumber,
@@ -218,339 +202,218 @@ export function HomePage() {
                 onChange={selectProgram}
               />
             ) : signedOut ? (
-              <div className="flex items-center gap-1.5" aria-hidden>
-                <TeamPlate number="5199" size="md" />
-                <TeamPlate number="9271" size="md" muted />
+              <div className="flex items-center gap-1.5">
+                <TeamPlate number="5199" size="md" tone="onBrand" />
+                <TeamPlate number="9271" size="md" tone="onBrand" />
               </div>
             ) : (
-              <TeamPlate number={teamNumber} size="md" />
+              <TeamPlate number={teamNumber} size="md" tone="onBrand" />
             )}
 
-            <div className="flex items-center gap-2 font-mono text-xs tracking-[0.06em] text-muted-foreground uppercase">
-              <span className="font-semibold text-foreground">Dolphin Apps</span>
-              <span aria-hidden>/</span>
-              <span>OPS CONSOLE</span>
+            <div className="space-y-3 pr-24 sm:pr-0">
+              <h1 className="text-[1.75rem] leading-[1.1] text-white sm:text-[2.75rem]">
+                {signedOut ? "Robot Dolphins team apps" : name ? `${greeting()}, ${name}` : greeting()}
+              </h1>
+              <p className="max-w-[46ch] text-base leading-relaxed text-white/85 sm:text-lg">{headline}</p>
             </div>
-          </div>
 
-          <div className="flex items-center gap-4">
-            <BraunGrille className="hidden h-6 w-28 rounded-[4px] md:block" />
-            <div className="milled-recess flex items-center gap-2 rounded-full px-3 py-1">
-              <StatusLamp state={isShopOpen ? "green" : "off"} size="xs" />
-              <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-foreground/85 uppercase">
-                {signedOut ? `FRC ${teamNumber}` : isShopOpen ? "Shop Open" : "Shop Standby"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Console Instrument Deck */}
-        <div className="space-y-6 p-5 sm:p-7">
-          <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
-            {/* Left: Recessed Obsidian Glass OLED Telemetry Screen */}
-            <OledDisplay className="p-5 sm:p-6">
-              <div className="flex flex-col justify-between gap-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="font-mono text-[11px] tracking-[0.08em] text-white/45 uppercase">
-                      {signedOut ? "FRC 5199 · 9271 OPERATIONS" : dateFormat.format(new Date())}
-                    </p>
-                    <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[1.875rem]">
-                      {signedOut
-                        ? "Robot Dolphins team apps"
-                        : name
-                          ? `${greeting()}, ${name}`
-                          : greeting()}
-                    </h1>
-                  </div>
-                  <span className="rounded-[5px] border border-white/12 bg-white/6 px-2 py-1 font-mono text-[11px] font-medium text-[#60a5fa] tabular-nums">
-                    TEAM {teamNumber}
-                  </span>
-                </div>
-
-                {/* 3 Live Telemetry Counters Inside the OLED Glass */}
-                <div
-                  className={cn(
-                    "grid gap-4 border-t border-white/10 pt-4",
-                    signedOut ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-3",
-                  )}
-                >
-                  {!signedOut && (
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
-                        <StatusLamp state={isShopOpen ? "green" : "off"} size="xs" />
-                        <span>Shop</span>
-                      </div>
-                      {shop === undefined ? (
-                        <Skeleton className="h-7 w-14 bg-white/10" />
-                      ) : (
-                        <>
-                          <p className="font-mono text-2xl font-semibold text-white tabular-nums">
-                            {isShopOpen ? String(shop.openCount).padStart(2, "0") : "00"}
-                          </p>
-                          <p className="truncate text-xs text-white/55">
-                            {!isShopOpen
-                              ? "Closed"
-                              : isSignedInShop && myAttendance
-                                ? `In ${timeFormat.format(myAttendance.signInAt)}`
-                                : "On floor"}
-                          </p>
-                          <Link
-                            to={shopAction.href}
-                            className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#60a5fa] hover:underline"
-                          >
-                            {shopAction.label}
-                            <ArrowRight className="size-3" aria-hidden />
-                          </Link>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <div className="font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
-                      12V Fleet
-                    </div>
-                    {batteries === undefined ? (
-                      <Skeleton className="h-7 w-16 bg-white/10" />
-                    ) : activeBatteries.length === 0 ? (
-                      <>
-                        <p className="font-mono text-2xl font-semibold text-white/75 tabular-nums">--</p>
-                        <Link
-                          to="/batteries"
-                          className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#60a5fa] hover:underline"
-                        >
-                          Set up fleet
-                          <ArrowRight className="size-3" aria-hidden />
-                        </Link>
-                      </>
-                    ) : (
-                      <>
-                        <p className="font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
-                          {readyBatteries}
-                          <span className="text-sm text-white/40">/{activeBatteries.length}</span>
-                        </p>
-                        <ul className="flex h-4 items-end gap-[3px] pt-0.5" aria-label="Battery charge states">
-                          {activeBatteries.slice(0, 16).map((battery, index) => (
-                            <li
-                              key={battery._id}
-                              title={`${battery.displayName}: ${battery.state.replace("_", " ")}`}
-                              className="relative h-3.5 w-1.5 overflow-hidden rounded-[1px] bg-white/12"
-                            >
-                              <span
-                                className={cn("absolute inset-0 origin-bottom animate-cell", cellStyles[battery.state])}
-                                style={{ animationDelay: `${index * 28}ms` }}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                        <Link
-                          to="/batteries"
-                          className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#60a5fa] hover:underline"
-                        >
-                          Batteries
-                          <ArrowRight className="size-3" aria-hidden />
-                        </Link>
-                      </>
-                    )}
-                  </div>
-
-                  {!signedOut ? (
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
-                        <StatusLamp state={unreadCount > 0 ? "red" : "green"} size="xs" />
-                        <span>Queue</span>
-                      </div>
-                      {feed === undefined ? (
-                        <Skeleton className="h-7 w-14 bg-white/10" />
-                      ) : (
-                        <>
-                          <p
-                            className={cn(
-                              "font-mono text-2xl font-semibold tabular-nums",
-                              unreadCount > 0 ? "text-[#f87171]" : "text-white",
-                            )}
-                          >
-                            {unreadCount > 99 ? "99+" : String(unreadCount).padStart(2, "0")}
-                          </p>
-                          <p className="truncate text-xs text-white/55">
-                            {unreadCount === 0 ? "All clear" : feed.notifications[0]?.title ?? "Waiting"}
-                          </p>
-                          {feed.canReview && unreadCount > 0 && (
-                            <Link
-                              to="/management/reviews"
-                              className="inline-flex items-center gap-1 pt-0.5 font-mono text-[11px] text-[#f87171] hover:underline"
-                            >
-                              Reviews
-                              <ArrowRight className="size-3" aria-hidden />
-                            </Link>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex flex-col justify-between gap-2">
-                      <div className="font-mono text-[10.5px] tracking-[0.07em] text-white/45 uppercase">
-                        Team Access
-                      </div>
-                      <p className="text-xs leading-relaxed text-white/65">
-                        Sign in to check shop hours, skill sign-offs, and tool locks.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </OledDisplay>
-
-            {/* Right: Recessed Active Track / Sign-In Tactile Unit */}
-            <div className="milled-recess flex flex-col justify-between gap-4 rounded-[12px] p-5">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {signedOut ? (
-                <>
-                  <div className="flex items-center gap-4">
-                    <img
-                      src="/robot-dolphins-error.png"
-                      alt="Robot Dolphins from Outer Space logo"
-                      width={60}
-                      height={60}
-                      className="size-15 shrink-0 rounded-[12px] border border-white/15 shadow-md"
-                    />
-                    <div className="min-w-0 space-y-1">
-                      <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
-                        Operator Access
-                      </p>
-                      <h2 className="text-lg font-semibold leading-snug">
-                        Sign in with Slack or team ID
-                      </h2>
-                    </div>
-                  </div>
-
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    Training paths, shop attendance, badge-reader tool interlocks, robot BOMs, and 12V battery tracking for 5199 &amp; 9271.
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <Button asChild size="lg" className="te-key-red border-0">
-                      <Link to="/auth">
-                        <LogIn />
-                        Sign in
-                      </Link>
-                    </Button>
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      TEAMS 5199 · 9271
-                    </span>
-                  </div>
-                </>
-              ) : learning === undefined ? (
-                <div className="space-y-3" aria-busy>
-                  <Skeleton className="h-4 w-36" />
-                  <Skeleton className="h-7 w-4/5" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
+                <Button asChild size="lg" variant="cta">
+                  <Link to="/auth">
+                    <LogIn />
+                    Sign in
+                  </Link>
+                </Button>
               ) : (
                 <>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <p className="font-mono text-[11px] tracking-[0.07em] text-muted-foreground uppercase">
-                        {nextSkill ? "Active Track" : "Learning"}
-                        {focusPath ? ` · ${focusPath.title}` : ""}
-                      </p>
-                      <h2 className="text-lg font-semibold leading-snug">
-                        {nextSkill
-                          ? nextSkill.title
-                          : skillsTotal === 0
-                            ? "No skills published yet"
-                            : "Path complete"}
-                      </h2>
-                      {nextSkill?.stage && (
-                        <p className="text-xs text-muted-foreground">{nextSkill.stage}</p>
-                      )}
-                    </div>
-                    <Button asChild size="sm" className="te-key-red shrink-0 border-0">
-                      <Link to={nextSkill ? `/training/skills/${nextSkill._id}` : "/training"}>
-                        {nextSkill ? "Open" : "Paths"}
-                        <ArrowRight className="size-3.5" />
-                      </Link>
-                    </Button>
-                  </div>
-
-                  {skillsTotal > 0 && (
-                    <div className="space-y-2.5 pt-1">
-                      <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
-                        <span>PATH PROGRESS</span>
-                        <span>
-                          {skillsDone}/{skillsTotal} · {skillsPercent}%
-                        </span>
-                      </div>
-                      <HardwareFader
-                        percent={skillsPercent}
-                        label={`${skillsDone} of ${skillsTotal} skills done`}
-                      />
-                      <StepLedStrip percent={skillsPercent} steps={10} className="pt-0.5" />
-                    </div>
-                  )}
+                  <Button asChild size="lg" variant="cta">
+                    <Link to={shopAction.href}>{shopAction.label}</Link>
+                  </Button>
                 </>
               )}
             </div>
-          </div>
 
-          {/* Main 6 (or 8) Tactile Module Keycaps — each with a crisp icon graphic */}
-          <section aria-labelledby="apps-heading" className="space-y-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <h2
-                id="apps-heading"
-                className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-              >
-                Operations Modules
-              </h2>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {String(apps.length).padStart(2, "0")} KEYS
-              </span>
-            </div>
-
-            <ul
-              className={cn(
-                "grid grid-cols-2 gap-3 sm:grid-cols-3",
-                apps.length > 6 ? "lg:grid-cols-4" : "lg:grid-cols-3",
-              )}
-            >
-              {apps.map((app) => (
-                <li key={app.href}>
-                  <Link
-                    to={app.href}
-                    className="te-key group flex h-full flex-col justify-between gap-4 rounded-[12px] p-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <ModuleIconLens
-                        icon={app.icon}
-                        accent={app.accent}
-                        className="transition-transform duration-150 group-hover:scale-[1.04]"
-                      />
-                      <div className="flex flex-col items-end gap-1.5">
-                        <span className="font-mono text-[11px] font-medium text-muted-foreground">
-                          {app.code}
-                        </span>
-                        <StatusLamp state={app.ledState} size="xs" />
-                      </div>
-                    </div>
-
-                    <div className="min-w-0 space-y-0.5">
-                      <span className="flex items-center justify-between gap-1.5 font-heading text-[15px] leading-5 font-semibold text-foreground">
-                        <span className="truncate">{app.title}</span>
-                        <ArrowRight
-                          className="size-3.5 shrink-0 text-muted-foreground opacity-50 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
-                          aria-hidden
-                        />
-                      </span>
-                      <span className="block text-xs leading-4.5 text-muted-foreground">
-                        {app.description}
-                      </span>
-                    </div>
+            {/* Quiet status line: the small stuff that used to be its own cards. */}
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-sm text-white/80">
+              {!signedOut && shop !== undefined && isShopOpen && (
+                <li>
+                  <Link to={shopAction.href} className={heroLink}>
+                    <span aria-hidden className="size-2 rounded-full bg-[#4ade80]" />
+                    {shop.openCount} in the shop
                   </Link>
                 </li>
-              ))}
+              )}
+              {batteries !== undefined && activeBatteries.length > 0 && (
+                <li>
+                  <Link to="/batteries" className={heroLink}>
+                    <BatteryCharging className="size-4" aria-hidden />
+                    {readyBatteries} of {activeBatteries.length} batteries ready
+                  </Link>
+                </li>
+              )}
+              {!signedOut && feed !== undefined && unreadCount > 0 && (
+                <li>
+                  <Link to={feed.canReview ? "/management/reviews" : "/dashboard"} className={heroLink}>
+                    <Bell className="size-4" aria-hidden />
+                    {unreadCount} waiting on you
+                  </Link>
+                </li>
+              )}
             </ul>
-          </section>
+          </div>
+
+          {/* The logo mascot, exactly as drawn, flies in once and then hovers. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-4 right-2 w-[5.5rem] sm:top-6 sm:right-8 sm:w-32 lg:static lg:-my-4 lg:mr-14 lg:w-[12.5rem]"
+          >
+            <div className="motion-safe:animate-fly-in">
+              <img
+                src="/art/dolphin-rocket.svg"
+                alt=""
+                width={248}
+                height={423}
+                className="h-auto w-full rotate-[22deg] drop-shadow-[0_18px_22px_rgb(4_18_48/0.45)] motion-safe:animate-bob"
+              />
+            </div>
+          </div>
         </div>
+
+        {/* Water line: the page below is the sea the rocket just left. */}
+        <svg
+          aria-hidden
+          viewBox="0 0 1440 90"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 bottom-[-1px] h-10 w-full text-background sm:h-14"
+        >
+          <path
+            fill="currentColor"
+            fillOpacity="0.35"
+            d="M0 38c120-26 240-26 360 0s240 26 360 0 240-26 360 0 240 26 360 0v52H0Z"
+          />
+          <path
+            fill="currentColor"
+            d="M0 58c120 22 240 22 360 0s240-22 360 0 240 22 360 0 240-22 360 0v32H0Z"
+          />
+        </svg>
+      </section>
+
+      <div className="mx-auto max-w-[75rem] space-y-10 px-4 pb-14 sm:space-y-12 sm:px-6">
+        {/* The one thing to do next. Sits up over the water line. */}
+        <section aria-label="Pick up where you left off" className="relative z-10 -mt-12 sm:-mt-14">
+          {signedOut ? (
+            <div className="chassis-panel flex items-center gap-4 rounded-[26px] p-5 sm:gap-5 sm:p-6">
+              <img
+                src="/robot-dolphins-error.png"
+                alt="Robot Dolphins From Outer Space logo"
+                width={72}
+                height={72}
+                className="size-18 shrink-0 rounded-[18px]"
+              />
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-lg leading-snug">Sign in with Slack or your team ID</h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Then you can check in to the shop, work through your skills, and see which tools you're signed off
+                  on.
+                </p>
+              </div>
+            </div>
+          ) : learning === undefined ? (
+            <div className="chassis-panel space-y-3 rounded-[26px] p-6" aria-busy>
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-6 w-3/5" />
+            </div>
+          ) : (
+            <Link
+              to={nextSkill ? `/training/skills/${nextSkill._id}` : "/training"}
+              className="te-key group grid items-center gap-x-8 gap-y-4 rounded-[26px] p-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {nextSkill ? "Up next" : "Learning"}
+                  {focusPath ? ` in ${focusPath.title}` : ""}
+                </p>
+                <h2 className="text-xl leading-snug">
+                  {nextSkill
+                    ? nextSkill.title
+                    : skillsTotal === 0
+                      ? "No skills published yet"
+                      : "Path complete. Nice flying."}
+                </h2>
+              </div>
+
+              {skillsTotal > 0 && (
+                <div className="min-w-0">
+                  <HardwareFader percent={skillsPercent} label={`${skillsDone} of ${skillsTotal} skills done`} />
+                  <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
+                    {skillsDone} of {skillsTotal} skills done
+                  </p>
+                </div>
+              )}
+
+              <span className="inline-flex h-11 items-center justify-center gap-2 justify-self-start rounded-full bg-[#16478e] px-5 text-sm font-semibold text-white shadow-[0_8px_18px_-9px_rgb(22_71_142/0.75)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:translate-x-1 md:justify-self-end dark:bg-[#2460b8]">
+                {pathComplete || skillsTotal === 0 ? "See all paths" : "Open skill"}
+                <ArrowRight className="size-4" aria-hidden />
+              </span>
+            </Link>
+          )}
+        </section>
+
+        {/* Apps as icons on the page itself, like a phone's home screen: no boxes. */}
+        <section aria-labelledby="apps-heading" className="space-y-5">
+          <h2 id="apps-heading" className="text-xl">
+            {signedOut ? "What's inside" : "Your apps"}
+          </h2>
+
+          <ul
+            className={cn(
+              "grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4",
+              apps.length > 6 ? "lg:grid-cols-8" : "lg:grid-cols-6",
+            )}
+          >
+            {apps.map((app) => (
+              <li key={app.href}>
+                <Link
+                  to={app.href}
+                  className="group flex flex-col items-center gap-2.5 rounded-[24px] px-1 py-2 text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <span className="relative grid size-[5.25rem] place-items-center transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:-translate-y-1.5 group-active:translate-y-0 group-active:scale-95 sm:size-28">
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 rounded-[38%_62%_55%_45%/55%_45%_55%_45%] bg-card shadow-card transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:rotate-12 group-hover:scale-105 dark:bg-white/8"
+                    />
+                    <img
+                      src={app.art}
+                      alt=""
+                      width={88}
+                      height={88}
+                      loading="lazy"
+                      className="relative size-16 drop-shadow-[0_5px_6px_rgb(15_45_100/0.25)] group-hover:animate-wiggle sm:size-[5.5rem]"
+                    />
+                    {app.note?.tone === "live" && (
+                      <span
+                        aria-hidden
+                        className="absolute top-1.5 right-1.5 size-3.5 rounded-full border-[3px] border-background bg-[#22c55e] text-[#22c55e] motion-safe:animate-[ping-soft_2.4s_ease-out_infinite]"
+                      />
+                    )}
+                    {app.note?.tone === "alert" && (
+                      <span className="absolute top-0 right-0 grid h-6 min-w-6 place-items-center rounded-full border-[3px] border-background bg-cta px-1 text-[11px] font-bold text-white tabular-nums">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block">
+                    <span className="block text-[15px] leading-5 font-bold text-foreground">{app.title}</span>
+                    {app.note?.tone === "live" && (
+                      <span className="mt-0.5 block text-xs font-semibold text-success">{app.note.text}</span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

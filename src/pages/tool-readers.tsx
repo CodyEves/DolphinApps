@@ -244,7 +244,7 @@ function CardEnrollmentPanel() {
         <div className="mt-2 flex flex-wrap gap-2">
           <Input
             id="manual-uid"
-            className="max-w-xs font-mono"
+            className="max-w-xs tabular-nums"
             placeholder="04A3B2C1"
             value={manualUid}
             onChange={(event) => setManualUid(event.target.value)}
@@ -483,7 +483,7 @@ export function ToolReadersPage() {
                       </td>
                       <td className="px-4 py-2">{event.equipmentName ?? "-"}</td>
                       <td className="px-4 py-2">{event.studentName ?? "Unknown"}</td>
-                      <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                      <td className="px-4 py-2 text-xs text-muted-foreground tabular-nums">
                         {event.cardUid || "-"}
                       </td>
                       <td className="px-4 py-2">

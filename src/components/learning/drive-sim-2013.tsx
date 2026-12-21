@@ -762,7 +762,7 @@ function CompareModules({ motor, selectedId, onSelect, units }: { motor: MotorKe
     <div role="radiogroup" aria-label="Compare swerve modules" className="space-y-3 pt-1">
       {VENDORS.map((vendor) => (
         <div key={vendor}>
-          <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{VENDOR_NAME[vendor]}</p>
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">{VENDOR_NAME[vendor]}</p>
           {speeds
             .filter((item) => item.option.vendor === vendor)
             .map(({ option, free }) => {

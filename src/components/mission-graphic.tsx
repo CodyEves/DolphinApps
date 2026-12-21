@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 
 import {
-  BraunGrille,
   ModuleIconLens,
   OledDisplay,
   StatusLamp,
@@ -76,17 +75,16 @@ export function MissionGraphic({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <StatusLamp state={config.ledState} size="xs" />
-          <span className="font-mono text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          <span className="text-xs font-medium text-muted-foreground">
             {config.badge}
           </span>
         </div>
-        <BraunGrille className="h-4 w-16 rounded-[3px]" />
       </div>
 
       <OledDisplay className="flex items-center gap-3.5 p-3.5">
         <ModuleIconLens icon={config.icon} accent={config.accent} size="sm" />
         <div className="min-w-0">
-          <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
+          <p className="text-xs text-white/45 font-medium">
             STATUS
           </p>
           <p className="truncate text-sm font-semibold text-white">{config.subtitle}</p>

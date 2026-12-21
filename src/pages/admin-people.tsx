@@ -829,11 +829,11 @@ export function AdminPeoplePage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-medium">{details.displayName}</p>
                           {details.accountNumber && (
-                            <Badge variant="secondary" className="font-mono">
+                            <Badge variant="secondary" className="tabular-nums">
                               {details.accountNumber}
                             </Badge>
                           )}
-                          <Badge variant="outline" className="font-mono">
+                          <Badge variant="outline" className="tabular-nums">
                             {details.username}
                           </Badge>
                         </div>
@@ -1264,7 +1264,7 @@ export function AdminPeoplePage() {
                               <div className="grid gap-3 rounded-md border p-4 text-sm">
                                 <div className="flex items-center justify-between gap-3">
                                   <span className="text-muted-foreground">Account ID</span>
-                                  <span className="font-mono font-medium">
+                                  <span className="font-medium tabular-nums">
                                     {selectedAccount.accountNumber ?? "Unassigned"}
                                   </span>
                                 </div>
@@ -1595,7 +1595,7 @@ export function AdminPeoplePage() {
                     <Textarea
                       value={csv}
                       onChange={(event) => setCsv(event.target.value)}
-                      className="min-h-52 font-mono text-sm"
+                      className="min-h-52 text-sm tabular-nums"
                     />
                     <Button type="button" variant="outline" onClick={() => void handleBulkCreate()}>
                       <Upload className="size-4" />

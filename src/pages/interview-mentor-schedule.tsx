@@ -82,7 +82,7 @@ export function InterviewMentorSchedulePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 space-y-3">
-        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Mentor view · read only</p>
+        <p className="text-xs font-semibold text-muted-foreground">Mentor view · read only</p>
         <h1 className="font-heading text-[1.625rem] leading-tight font-semibold sm:text-[1.875rem]">{board.round.title}</h1>
         {board.round.location && (
           <p className="flex items-center gap-2 text-base font-medium">

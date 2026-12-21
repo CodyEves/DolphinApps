@@ -2,7 +2,7 @@ import { useQuery } from "convex/react";
 import { CalendarClock, MapPin, Search } from "lucide-react";
 import { useState } from "react";
 
-import { BraunGrille, ModuleIconLens, OledDisplay, StatusLamp } from "@/components/hardware-ui";
+import { ModuleIconLens, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -30,11 +30,10 @@ export function InterviewSchedulePage() {
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
             <div className="flex items-center gap-2.5">
               <ModuleIconLens icon={CalendarClock} accent="amber" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+              <span className="text-xs text-muted-foreground font-medium">
                 Posted Schedule
               </span>
             </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <p className="font-heading text-lg font-semibold">The interview schedule isn't posted yet</p>
@@ -60,11 +59,10 @@ export function InterviewSchedulePage() {
         <div className="chassis-seam flex items-center justify-between border-b px-5 py-3.5 sm:px-6">
           <div className="flex items-center gap-2">
             <StatusLamp state="green" size="xs" />
-            <span className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+            <span className="text-xs text-muted-foreground font-medium">
               Published Schedule
             </span>
           </div>
-          <BraunGrille className="hidden h-5 w-20 rounded-[3px] sm:block" />
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
@@ -74,7 +72,7 @@ export function InterviewSchedulePage() {
                 {title}
               </h1>
               {published.location && (
-                <p className="flex items-center gap-2 font-mono text-sm text-[#60a5fa]">
+                <p className="flex items-center gap-2 text-sm text-[#60a5fa] tabular-nums">
                   <MapPin className="size-4 shrink-0" /> {published.location}
                 </p>
               )}
@@ -83,7 +81,7 @@ export function InterviewSchedulePage() {
                   {published.message}
                 </p>
               )}
-              <p className="font-mono text-[11px] text-white/45 uppercase">
+              <p className="text-xs text-white/45 font-medium">
                 Posted {new Date(published.at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
               </p>
             </div>
@@ -113,7 +111,7 @@ export function InterviewSchedulePage() {
               {matches.map((slot) => (
                 <li key={`${slot.date}-${slot.startMinutes}-${slot.room}`}>
                   <p className="font-heading text-lg font-semibold text-white">{slot.name}</p>
-                  <p className="font-mono text-sm text-[#34d399]">
+                  <p className="text-sm text-[#34d399] tabular-nums">
                     {formatDay(slot.date, "long")} · {formatTimeRange(slot.startMinutes, slot.durationMinutes)}
                     {showRoom && ` · ${slot.room}`}
                     {slot.note && <span className="text-white/55"> · {slot.note}</span>}
@@ -132,7 +130,7 @@ export function InterviewSchedulePage() {
             <section key={date} className={cn("chassis-panel overflow-hidden rounded-[16px]", date < today && "opacity-60")}>
               <h2 className="chassis-seam flex items-baseline justify-between gap-2 border-b px-5 py-3 font-heading text-base font-semibold">
                 {formatDay(date, "long")}
-                <span className="font-mono text-xs font-normal text-muted-foreground uppercase">
+                <span className="text-xs font-normal text-muted-foreground">
                   {date < today ? "Done" : `${daySlots.length} slot${daySlots.length === 1 ? "" : "s"}`}
                 </span>
               </h2>
@@ -147,7 +145,7 @@ export function InterviewSchedulePage() {
                         hit && "-mx-3 rounded-[8px] bg-primary/15 px-3",
                       )}
                     >
-                      <span className="font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground tabular-nums">
+                      <span className="text-xs leading-5 whitespace-nowrap text-muted-foreground tabular-nums">
                         <span className="sm:hidden">{formatTime(slot.startMinutes)}</span>
                         <span className="hidden sm:inline">{formatTimeRange(slot.startMinutes, slot.durationMinutes)}</span>
                       </span>
@@ -156,7 +154,7 @@ export function InterviewSchedulePage() {
                         {slot.note && <span className="text-muted-foreground"> · {slot.note}</span>}
                       </span>
                       {showRoom && (
-                        <span className="col-start-2 font-mono text-xs text-muted-foreground sm:col-start-auto">
+                        <span className="col-start-2 text-xs text-muted-foreground sm:col-start-auto tabular-nums">
                           {slot.room}
                         </span>
                       )}

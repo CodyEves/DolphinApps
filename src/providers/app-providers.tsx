@@ -40,7 +40,7 @@ function MissingBackendConfig() {
             setup before signing in.
           </p>
           {convexConfigError && (
-            <p className="rounded-md border bg-muted/40 p-3 font-mono text-xs text-foreground">
+            <p className="rounded-md border bg-muted/40 p-3 text-xs text-foreground tabular-nums">
               {convexConfigError}
               {configuredHost ? ` Current host: ${configuredHost}` : ""}
             </p>

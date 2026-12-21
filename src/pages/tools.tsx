@@ -1,35 +1,14 @@
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { Authenticated, Unauthenticated, useMutation, useQuery } from "convex/react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CreditCard,
-  Lock,
-  MapPin,
-  Plus,
-  Search,
-  Wrench,
-} from "lucide-react";
+import { CheckCircle2, ChevronRight, Lock, Plus, Search, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import {
-  BraunGrille,
-  HardwareFader,
-  ModuleIconLens,
-  OledDisplay,
-  StatusLamp,
-} from "@/components/hardware-ui";
+import { ModuleIconLens } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ListSkeleton, PageSkeleton } from "@/components/ui/skeleton";
 import { isAdminRole } from "@/lib/role-access";
@@ -102,17 +81,35 @@ export function ToolsPage() {
     ).length ?? 0;
   const lockedCount = visibleEquipment?.filter((item) => item.isLockedOut).length ?? 0;
   const totalCount = visibleEquipment?.length ?? 0;
-  const readyPercent = totalCount > 0 ? Math.round((readyCount / totalCount) * 100) : 0;
 
   if (isLoading) {
     return <PageSkeleton />;
   }
 
+  const summaryParts =
+    visibleEquipment === undefined || search.trim() !== "" || totalCount === 0
+      ? []
+      : [
+          readyCount === totalCount
+            ? `Your badge works on all ${totalCount} tools.`
+            : `Your badge works on ${readyCount} of ${totalCount} tools.`,
+          needsAckCount > 0
+            ? `${needsAckCount} ${needsAckCount === 1 ? "SOP" : "SOPs"} left to read.`
+            : "",
+          lockedCount > 0
+            ? `${lockedCount} ${lockedCount === 1 ? "tool is" : "tools are"} locked out right now.`
+            : "",
+        ].filter(Boolean);
+  const summary =
+    summaryParts.length > 0
+      ? summaryParts.join(" ")
+      : "Read the SOP, pass the safety test, then get a hands-on check. After that your badge powers the tool.";
+
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-3xl">
       <PageHeading
-        title="Shop tools & interlocks"
-        description="Read the SOP, pass the safety test, then get your hands-on sign-off. Your badge only powers a tool once you are signed off."
+        title="Shop tools"
+        description={summary}
         actions={
           <Authenticated>
             {isAdmin && (
@@ -126,246 +123,136 @@ export function ToolsPage() {
       />
 
       <Unauthenticated>
-        <Card className="overflow-hidden rounded-[18px] p-0">
-          <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
-            <div className="flex items-center gap-2.5">
-              <ModuleIconLens icon={Wrench} accent="red" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
-                Tool Interlock System
-              </span>
-            </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
-          </div>
-          <CardHeader className="justify-items-center px-6 py-7 text-center">
-            <CardTitle>Sign in to load shop tools</CardTitle>
-            <CardDescription>
-              Sign in to read SOPs, pass safety tests, and see which tools your badge can power.
-            </CardDescription>
-            <div className="pt-2">
-              <Button asChild variant="cta">
-                <Link to="/auth">Sign in</Link>
-              </Button>
-            </div>
-          </CardHeader>
-        </Card>
+        <div className="flex flex-col items-center py-10 text-center">
+          <ModuleIconLens icon={Wrench} accent="red" />
+          <h2 className="mt-5 text-xl font-semibold">Sign in to see the shop tools</h2>
+          <p className="mt-1.5 max-w-[44ch] text-[15px] leading-6 text-muted-foreground">
+            Read SOPs, pass safety tests, and see which tools your badge can power.
+          </p>
+          <Button asChild variant="cta" className="mt-5">
+            <Link to="/auth">Sign in</Link>
+          </Button>
+        </div>
       </Unauthenticated>
 
       <Authenticated>
-        <div className="space-y-6">
-          {/* OLED Tool Readiness Console */}
-          {visibleEquipment !== undefined && (
-            <section className="chassis-panel overflow-hidden rounded-[18px] p-5 sm:p-6">
-              <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-                <OledDisplay className="p-4 sm:p-5">
-                  <div className="grid grid-cols-3 gap-3 divide-x divide-white/10">
-                    <div className="space-y-1 pr-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
-                        <StatusLamp state={readyCount > 0 ? "green" : "off"} size="xs" />
-                        <span>Badge Ready</span>
-                      </div>
-                      <p className="font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
-                        {readyCount}
-                        <span className="text-sm text-white/40">/{totalCount}</span>
-                      </p>
-                    </div>
-                    <div className="space-y-1 pl-3 pr-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
-                        <StatusLamp state={needsAckCount > 0 ? "amber" : "green"} size="xs" />
-                        <span>SOPs Unread</span>
-                      </div>
-                      <p className="font-mono text-2xl font-semibold text-white tabular-nums">
-                        {String(needsAckCount).padStart(2, "0")}
-                      </p>
-                    </div>
-                    <div className="space-y-1 pl-3">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
-                        <StatusLamp state={lockedCount > 0 ? "red" : "off"} size="xs" />
-                        <span>Locked Out</span>
-                      </div>
-                      <p
-                        className={cn(
-                          "font-mono text-2xl font-semibold tabular-nums",
-                          lockedCount > 0 ? "text-[#f87171]" : "text-white/75",
-                        )}
-                      >
-                        {String(lockedCount).padStart(2, "0")}
-                      </p>
-                    </div>
-                  </div>
-                </OledDisplay>
+        <div className="space-y-5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="h-12 rounded-full pl-11"
+              placeholder="Find a tool"
+              aria-label="Find a tool by name, category or location"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
 
-                <div className="space-y-3">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      className="pl-10"
-                      placeholder="Search tools, category, or location..."
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                  </div>
-                  {totalCount > 0 && (
-                    <div className="space-y-1">
-                      <div className="flex justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
-                        <span>SHOP FLOOR CLEARANCE</span>
-                        <span>{readyPercent}%</span>
-                      </div>
-                      <HardwareFader
-                        percent={readyPercent}
-                        tone={readyPercent === 100 ? "green" : "blue"}
-                        label={`${readyCount} of ${totalCount} tools signed off`}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
+          {visibleEquipment === undefined && <ListSkeleton label="Loading tools" />}
+
+          {visibleEquipment?.length === 0 && (
+            <div className="py-10 text-center">
+              <h2 className="text-xl font-semibold">No tools found</h2>
+              <p className="mt-1.5 text-[15px] text-muted-foreground">
+                {search
+                  ? `Nothing matches “${search}”.`
+                  : isAdmin
+                    ? "Add the first tool from the top of this page."
+                    : "A mentor will add the shop tools soon."}
+              </p>
+            </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {visibleEquipment === undefined && (
-              <ListSkeleton className="md:col-span-2 xl:col-span-3" label="Loading tools" />
-            )}
+          {visibleEquipment !== undefined && visibleEquipment.length > 0 && (
+            <ul className="chassis-panel divide-y divide-border/60 overflow-hidden rounded-[20px]">
+              {visibleEquipment.map((item) => {
+                const mySignOff = item.signOffs.find(
+                  (signOff) => signOff.userId === viewer?.user._id,
+                );
+                const hasPassedSafetyTest = item.latestQuizAttempt?.status === "passed";
+                const hasCompletedVideo = item.videoProgress?.status === "completed";
+                const isSignedOff = mySignOff?.isCurrent ?? false;
+                const isExpired = mySignOff?.isExpired ?? false;
 
-            {visibleEquipment?.length === 0 && (
-              <Card className="md:col-span-2 xl:col-span-3">
-                <CardHeader>
-                  <CardTitle>No tools found</CardTitle>
-                  <CardDescription>
-                    {search
-                      ? `No tool matches “${search}”.`
-                      : "Admins can add the first tool from the top of this page."}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            )}
+                const nextStep = [
+                  {
+                    show: item.sopStatus.isPublished,
+                    done: item.sopStatus.hasAcknowledged,
+                    label: "Read the SOP",
+                  },
+                  { show: !!item.videoUrl, done: hasCompletedVideo, label: "Watch the training video" },
+                  { show: !!item.quiz, done: hasPassedSafetyTest, label: "Pass the safety test" },
+                  {
+                    show: item.instructorApprovalRequired,
+                    done: isSignedOff,
+                    label: "Ask a mentor for a hands-on check",
+                  },
+                ].find((step) => step.show && !step.done);
 
-            {visibleEquipment?.map((item) => {
-              const mySignOff = item.signOffs.find(
-                (signOff) => signOff.userId === viewer?.user._id,
-              );
-              const hasPassedSafetyTest = item.latestQuizAttempt?.status === "passed";
-              const hasCompletedVideo = item.videoProgress?.status === "completed";
-              const isSignedOff = mySignOff?.isCurrent ?? false;
-              const isExpired = mySignOff?.isExpired ?? false;
+                const status: { text: string; tone: "locked" | "ready" | "warn" | "next" } =
+                  item.isLockedOut
+                    ? { text: "Locked out", tone: "locked" }
+                    : isSignedOff
+                      ? {
+                          text: mySignOff?.expiresAt
+                            ? `Badge works until ${formatDate(mySignOff.expiresAt)}`
+                            : "Badge works",
+                          tone: "ready",
+                        }
+                      : isExpired
+                        ? { text: "Sign-off expired, see a mentor", tone: "warn" }
+                        : {
+                            text: nextStep
+                              ? `Next: ${nextStep.label.charAt(0).toLowerCase()}${nextStep.label.slice(1)}`
+                              : item.sopStatus.isPublished
+                                ? "Not signed off yet"
+                                : "SOP not written yet",
+                            tone: "next",
+                          };
 
-              const lampState = item.isLockedOut
-                ? "red"
-                : isSignedOff
-                  ? "green"
-                  : isExpired
-                    ? "amber"
-                    : "off";
-
-              return (
-                <Link
-                  key={item._id}
-                  to={`/tools/${item._id}`}
-                  className="te-key group flex h-full flex-col overflow-hidden rounded-[16px] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  {/* Top Interlock Status Strip */}
-                  <div className="chassis-seam flex items-center justify-between gap-2 border-b px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <StatusLamp state={lampState} size="xs" />
-                      <span className="font-mono text-[10.5px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
-                        {item.isLockedOut
-                          ? "LOCKED OUT"
-                          : isSignedOff
-                            ? "BADGE ACTIVE"
-                            : isExpired
-                              ? "EXPIRED"
-                              : item.category || "SHOP TOOL"}
-                      </span>
-                    </div>
-                    {item.isLockedOut ? (
-                      <Badge variant="destructive">
-                        <Lock className="size-3" />
-                        Locked
-                      </Badge>
-                    ) : isSignedOff ? (
-                      <Badge variant="success">
-                        <CreditCard className="size-3" />
-                        Badge works
-                      </Badge>
-                    ) : isExpired ? (
-                      <Badge variant="warning">
-                        <AlertTriangle className="size-3" />
-                        Expired
-                      </Badge>
-                    ) : null}
-                  </div>
-
-                  {/* Tool Body */}
-                  <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
-                    <div className="flex items-start gap-3">
+                return (
+                  <li key={item._id}>
+                    <Link
+                      to={`/tools/${item._id}`}
+                      className="group flex items-center gap-4 px-4 py-4 outline-none transition-colors hover:bg-primary/[0.04] focus-visible:bg-primary/[0.06] sm:px-5"
+                    >
                       <ModuleIconLens
-                        icon={Wrench}
+                        icon={item.isLockedOut ? Lock : isSignedOff ? CheckCircle2 : Wrench}
                         accent={item.isLockedOut ? "red" : isSignedOff ? "green" : "neutral"}
                         size="sm"
                       />
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <h2 className="font-heading text-base leading-snug font-semibold text-foreground">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="flex flex-wrap items-center gap-2 text-base leading-snug font-semibold text-foreground">
                           {item.name}
+                          {!item.isActive && <Badge variant="secondary">Inactive</Badge>}
                         </h2>
-                        <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
-                          {item.description || item.category}
+                        <p
+                          className={cn(
+                            "mt-0.5 text-sm",
+                            status.tone === "locked"
+                              ? "font-medium text-destructive"
+                              : status.tone === "ready"
+                                ? "font-medium text-success"
+                                : status.tone === "warn"
+                                  ? "font-medium text-warning"
+                                  : "text-muted-foreground",
+                          )}
+                        >
+                          {status.text}
                         </p>
                       </div>
-                    </div>
-
-                    {item.location && (
-                      <p className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                        <MapPin className="size-3.5 shrink-0" />
-                        {item.location}
-                      </p>
-                    )}
-
-                    <ul className="milled-recess grid gap-1.5 rounded-[10px] p-3 text-xs">
-                      {[
-                        {
-                          show: true,
-                          done: item.sopStatus.hasAcknowledged,
-                          label: !item.sopStatus.isPublished ? "SOP not written yet" : "Read the SOP",
-                        },
-                        { show: !!item.videoUrl, done: hasCompletedVideo, label: "Watch the training video" },
-                        { show: !!item.quiz, done: hasPassedSafetyTest, label: "Pass the safety test" },
-                        { show: item.instructorApprovalRequired, done: isSignedOff, label: "Hands-on check with a mentor" },
-                      ]
-                        .filter((step) => step.show)
-                        .map((step) => (
-                          <li
-                            key={step.label}
-                            className={cn(
-                              "flex items-center gap-2",
-                              step.done ? "text-muted-foreground" : "text-foreground",
-                            )}
-                          >
-                            {step.done ? (
-                              <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-label="Done" />
-                            ) : (
-                              <StatusLamp state="off" size="xs" />
-                            )}
-                            <span>{step.label}</span>
-                          </li>
-                        ))}
-                    </ul>
-
-                    {!item.isActive && <Badge variant="secondary">Inactive</Badge>}
-
-                    <p className="mt-auto border-t border-border/70 pt-3 font-mono text-[11px] text-muted-foreground">
-                      {isSignedOff
-                        ? mySignOff?.expiresAt
-                          ? `SIGNED OFF · EXP ${formatDate(mySignOff.expiresAt)}`
-                          : `SIGNED OFF · ${formatDate(mySignOff?.approvedAt)}`
-                        : isExpired
-                          ? "SIGN-OFF EXPIRED · SEE MENTOR"
-                          : "NOT SIGNED OFF YET"}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                      {item.location && (
+                        <span className="hidden shrink-0 text-sm text-muted-foreground sm:block">
+                          {item.location}
+                        </span>
+                      )}
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </Authenticated>
     </div>

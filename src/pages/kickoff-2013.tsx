@@ -133,7 +133,7 @@ function Rule({ refs }: { refs: string }) {
         const ref = raw.trim();
         const page = pageFor(ref);
         const className =
-          "inline-flex min-h-6 items-center gap-0.5 rounded-md border px-1.5 py-0.5 font-mono text-xs font-semibold whitespace-nowrap no-underline sm:min-h-0 sm:py-px";
+          "inline-flex min-h-6 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap no-underline sm:min-h-0 sm:py-px tabular-nums";
 
         if (!page) {
           return (

@@ -16,7 +16,7 @@ import { useConvexAuth } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { Link, useLocation } from "react-router";
 
-import { ModuleIconLens, StatusLamp } from "@/components/hardware-ui";
+import { ModuleIconLens } from "@/components/hardware-ui";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,8 +37,9 @@ type AppLauncherProps = {
 };
 
 type LauncherApp = {
-  code: string;
   href: string;
+  /** Sticker art in /public/art. The "All apps" entry uses its icon instead. */
+  art?: string;
   titleKey?: "trainingTitle" | "partsTitle";
   title?: string;
   description: string;
@@ -49,64 +50,63 @@ type LauncherApp = {
 
 const apps: LauncherApp[] = [
   {
-    code: "00",
     href: "/",
     title: "All apps",
-    description: "Console & modules",
+    description: "Home",
     icon: Home,
     accent: "neutral",
   },
   {
-    code: "01",
     href: "/dashboard",
+    art: "/art/app-learning.webp",
     titleKey: "trainingTitle",
     description: "Skills, labs, badges",
     icon: GraduationCap,
     accent: "blue",
   },
   {
-    code: "02",
     href: "/shop",
+    art: "/art/app-shop.webp",
     title: "Shop Attendance",
     description: "Sign-ins & hours",
     icon: Clock,
     accent: "neutral",
   },
   {
-    code: "03",
     href: "/tools",
+    art: "/art/app-tools.webp",
     title: "Shop Tools",
-    description: "SOPs & badge locks",
+    description: "Machine how-tos",
     icon: Wrench,
     accent: "red",
   },
   {
-    code: "04",
     href: "/parts",
+    art: "/art/app-parts.webp",
     titleKey: "partsTitle",
     description: "Parts, BOMs, orders",
     icon: Package,
     accent: "neutral",
   },
   {
-    code: "05",
     href: "/batteries",
+    art: "/art/app-batteries.webp",
     title: "Batteries",
-    description: "12V Beak & cycles",
+    description: "Charge and health",
     icon: BatteryCharging,
     accent: "green",
   },
   {
-    code: "06",
     href: "/SOP",
+    art: "/art/app-sop.webp",
     title: "SOP Book",
     description: "Team manual",
     icon: BookOpenCheck,
     accent: "neutral",
   },
   {
-    code: "07",
     href: "/interviews",
+    art: "/art/app-interviews.webp",
     title: "Interviews",
     description: "Tryout schedule",
     icon: CalendarDays,
@@ -114,8 +114,8 @@ const apps: LauncherApp[] = [
     managementOnly: true,
   },
   {
-    code: "08",
     href: "/management",
+    art: "/art/app-management.webp",
     titleKey: "trainingTitle",
     title: "Management",
     description: "Reviews & admin",
@@ -198,7 +198,7 @@ export function AppLauncher({ collapsed = false, labelled = false, onSelect }: A
         {labelled ? (
           <button
             type="button"
-            className="group flex h-10 min-w-0 items-center gap-1.5 rounded-[8px] px-2.5 text-[15px] font-semibold text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/15"
+            className="group flex h-10 min-w-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/15"
             aria-label={`Current app: ${activeAppName}. Switch app`}
           >
             <span className="truncate">{activeAppName}</span>
@@ -233,13 +233,9 @@ export function AppLauncher({ collapsed = false, labelled = false, onSelect }: A
       <DropdownMenuContent
         align="start"
         sideOffset={8}
-        className="chassis-panel w-[calc(100vw-1.5rem)] max-w-[27rem] rounded-xl p-2.5 shadow-pop"
+        className="w-[calc(100vw-1.5rem)] max-w-[27rem] rounded-[22px] p-2.5 shadow-pop"
       >
-        <div className="mb-2 flex items-center justify-between border-b border-border/80 px-2 pb-2 font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground uppercase">
-          <span>Module Selector</span>
-          <span>Team {activeProgramMeta.teamNumber}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-1">
           {visibleApps.map((app) => {
             const isActive = isActiveApp(location.pathname, app.href);
             const title = app.title ?? activeProgramMeta[app.titleKey ?? "trainingTitle"];
@@ -251,21 +247,24 @@ export function AppLauncher({ collapsed = false, labelled = false, onSelect }: A
                 onClick={onSelect}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "te-key group flex items-center gap-2.5 rounded-[10px] p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                  isActive && "ring-1 ring-primary/50",
+                  "group flex items-center gap-2.5 rounded-[16px] p-2 text-left outline-none transition-[background-color,transform] duration-200 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97]",
+                  isActive && "bg-secondary",
                 )}
               >
-                <ModuleIconLens icon={app.icon} accent={app.accent} size="sm" />
+                {app.art ? (
+                  <img
+                    src={app.art}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="size-10 shrink-0 group-hover:animate-wiggle"
+                  />
+                ) : (
+                  <ModuleIconLens icon={app.icon} accent={app.accent} size="sm" className="mx-0.5" />
+                )}
                 <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="flex items-center justify-between gap-1">
-                    <span className="truncate text-[13.5px] font-semibold leading-4.5">
-                      {title}
-                    </span>
-                    <StatusLamp state={isActive ? "red" : "off"} size="xs" />
-                  </span>
-                  <span className="truncate text-[11.5px] leading-4 text-muted-foreground">
-                    {app.description}
-                  </span>
+                  <span className="truncate text-sm leading-5 font-semibold">{title}</span>
+                  <span className="truncate text-xs leading-4 text-muted-foreground">{app.description}</span>
                 </span>
               </Link>
             );

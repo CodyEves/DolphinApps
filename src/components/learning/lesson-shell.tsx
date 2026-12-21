@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
-import { BraunGrille, HardwareFader, OledDisplay, StatusLamp } from "@/components/hardware-ui";
+import { HardwareFader, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { checkTypeMeta } from "@/components/learning/learning-ui";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,7 +51,7 @@ export function LessonShell({ title, chapters }: { title: string; chapters: Less
             Back to Learning
           </Link>
           <div className="chassis-seam mb-4 space-y-2 border-b pb-3.5">
-            <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+            <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
               <span>EST. {totalMinutes} MIN</span>
               <span className="font-semibold text-foreground">
                 CH {String(index + 1).padStart(2, "0")}/{String(chapters.length).padStart(2, "0")}
@@ -84,7 +84,7 @@ export function LessonShell({ title, chapters }: { title: string; chapters: Less
                         size="xs"
                         state={isCurrent ? "red" : isDone ? "green" : "off"}
                       />
-                      <span className="font-mono text-[10.5px] font-medium tabular-nums">
+                      <span className="text-xs font-medium tabular-nums">
                         {String(itemIndex + 1).padStart(2, "0")}
                       </span>
                     </span>
@@ -102,7 +102,7 @@ export function LessonShell({ title, chapters }: { title: string; chapters: Less
           <OledDisplay className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-white/55 uppercase">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-white/55 font-medium">
                   <span className="text-[#60a5fa]">
                     CH {String(index + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}
                   </span>
@@ -115,7 +115,6 @@ export function LessonShell({ title, chapters }: { title: string; chapters: Less
                   {chapter.title}
                 </h1>
               </div>
-              <BraunGrille className="hidden h-6 w-20 shrink-0 rounded-[3px] opacity-60 sm:block" />
             </div>
           </OledDisplay>
         </header>

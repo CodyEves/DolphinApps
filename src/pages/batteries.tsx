@@ -19,7 +19,6 @@ import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
 import {
-  BraunGrille,
   OledDisplay,
   StatusLamp,
 } from "@/components/hardware-ui";
@@ -1069,11 +1068,10 @@ export function BatteriesPage() {
               onChange={setProgram}
             />
             <div>
-              <h1 className="text-lg leading-tight font-semibold sm:text-xl">12V Pit Telemetry</h1>
+              <h1 className="text-lg leading-tight font-semibold sm:text-xl">Battery fleet</h1>
               <LoggerLine writer={actions.writer} />
             </div>
           </div>
-          <BraunGrille className="hidden h-6 w-24 rounded-[3px] sm:block" />
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
@@ -1081,38 +1079,38 @@ export function BatteriesPage() {
             <OledDisplay className="p-4 sm:p-5">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:divide-x sm:divide-white/10">
                 <div className="space-y-1 sm:pr-3">
-                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                  <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                     <StatusLamp state={counts.inRobot > 0 ? "blue" : "off"} size="xs" />
                     <span>In Robot</span>
                   </div>
-                  <p className="font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+                  <p className="text-2xl font-semibold text-[#60a5fa] tabular-nums">
                     {String(counts.inRobot).padStart(2, "0")}
                   </p>
                 </div>
                 <div className="space-y-1 sm:px-3">
-                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                  <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                     <StatusLamp state={counts.ready > 0 ? "green" : "off"} size="xs" />
                     <span>Charged</span>
                   </div>
-                  <p className="font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                  <p className="text-2xl font-semibold text-[#34d399] tabular-nums">
                     {String(counts.ready).padStart(2, "0")}
                   </p>
                 </div>
                 <div className="space-y-1 sm:px-3">
-                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                  <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                     <StatusLamp state={counts.charge > 0 ? "amber" : "off"} size="xs" />
                     <span>Need Charge</span>
                   </div>
-                  <p className="font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+                  <p className="text-2xl font-semibold text-[#fbbf24] tabular-nums">
                     {String(counts.charge).padStart(2, "0")}
                   </p>
                 </div>
                 <div className="space-y-1 sm:pl-3">
-                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                  <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                     <StatusLamp state={counts.flagged > 0 ? "red" : "off"} size="xs" />
                     <span>Flagged IR</span>
                   </div>
-                  <p className="font-mono text-2xl font-semibold text-[#f87171] tabular-nums">
+                  <p className="text-2xl font-semibold text-[#f87171] tabular-nums">
                     {String(counts.flagged).padStart(2, "0")}
                   </p>
                 </div>
@@ -1151,10 +1149,10 @@ export function BatteriesPage() {
           group.items.length > 0 && (
             <section key={group.label} className="grid gap-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                <h2 className="text-xs font-semibold text-muted-foreground">
                   {group.label} Pool
                 </h2>
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {String(group.items.length).padStart(2, "0")} PACKS
                 </span>
               </div>
@@ -1316,7 +1314,7 @@ export function BatteryDetailPage() {
       <div className="chassis-panel grid gap-4 rounded-[18px] p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-xs text-muted-foreground uppercase">
+            <p className="text-xs text-muted-foreground font-medium">
               TEAM {battery.program === "frc_5199" ? "5199" : "9271"} · {battery.pool === "competition" ? "Competition" : "Practice"}
             </p>
             <h1 className="text-[1.625rem] leading-tight font-semibold">{battery.name}</h1>
@@ -1327,38 +1325,38 @@ export function BatteryDetailPage() {
         <OledDisplay className="p-4">
           <div className="grid grid-cols-4 gap-3 border-b border-white/10 pb-3.5">
             <div>
-              <p className="font-mono text-[10px] text-white/45 uppercase">Cycles</p>
-              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.cycleCount}</p>
+              <p className="text-xs text-white/45 font-medium">Cycles</p>
+              <p className="mt-0.5 text-xl font-semibold text-white tabular-nums">{battery.cycleCount}</p>
             </div>
             <div>
-              <p className="font-mono text-[10px] text-white/45 uppercase">Matches</p>
-              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.matchCount}</p>
+              <p className="text-xs text-white/45 font-medium">Matches</p>
+              <p className="mt-0.5 text-xl font-semibold text-white tabular-nums">{battery.matchCount}</p>
             </div>
             <div>
-              <p className="font-mono text-[10px] text-white/45 uppercase">Practice</p>
-              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.practiceCount}</p>
+              <p className="text-xs text-white/45 font-medium">Practice</p>
+              <p className="mt-0.5 text-xl font-semibold text-white tabular-nums">{battery.practiceCount}</p>
             </div>
             <div>
-              <p className="font-mono text-[10px] text-white/45 uppercase">Analyzer</p>
-              <p className="mt-0.5 font-mono text-xl font-semibold text-white tabular-nums">{battery.analyzerCount}</p>
+              <p className="text-xs text-white/45 font-medium">Analyzer</p>
+              <p className="mt-0.5 text-xl font-semibold text-white tabular-nums">{battery.analyzerCount}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 pt-3.5">
             <div>
-              <p className="font-mono text-[10px] text-white/45 uppercase">Last Charge</p>
-              <p className="mt-0.5 font-mono text-xl font-semibold text-[#34d399] tabular-nums">
+              <p className="text-xs text-white/45 font-medium">Last Charge</p>
+              <p className="mt-0.5 text-xl font-semibold text-[#34d399] tabular-nums">
                 {formatPercent(battery.lastChargePercent)}
               </p>
             </div>
             <div>
-              <p className="font-mono text-[10px] text-white/45 uppercase">
+              <p className="text-xs text-white/45 font-medium">
                 Last IR · {HEALTH_LABELS[battery.health]}
               </p>
-              <p className={cn("mt-0.5 font-mono text-xl font-semibold tabular-nums", HEALTH_STYLES[battery.health])}>
+              <p className={cn("mt-0.5 text-xl font-semibold tabular-nums", HEALTH_STYLES[battery.health])}>
                 {formatResistance(battery.lastResistanceOhms)}
               </p>
             </div>
-            <p className="col-span-2 font-mono text-[11px] text-white/45">
+            <p className="col-span-2 text-xs text-white/45 tabular-nums">
               LAST READING · {formatWhen(battery.lastReadingAt)}
             </p>
           </div>

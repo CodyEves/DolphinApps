@@ -439,7 +439,7 @@ export function ProfilePage() {
                             id="current-username"
                             value={currentProvisionedUsername}
                             readOnly
-                            className="font-mono"
+                            className="tabular-nums"
                           />
                         </div>
                         <div className="space-y-2">
@@ -451,7 +451,7 @@ export function ProfilePage() {
                               setSecurityUsername(normalizeUsername(event.target.value))
                             }
                             autoComplete="username"
-                            className="font-mono"
+                            className="tabular-nums"
                             aria-invalid={!!usernameIssue}
                             required
                           />
