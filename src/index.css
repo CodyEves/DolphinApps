@@ -4,19 +4,21 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Dolphin Apps — Braun / Teenage Engineering Industrial Design System
+ * Dolphin Apps: "Robot Dolphins From Outer Space"
  *
- * Philosophy: "Less, but better." Real physical materials, disciplined
- * Swiss typography, machined chassis seams, recessed OLED telemetry windows,
- * tactile keycap switches, and perforated speaker grilles.
+ * The look comes from the team logo: a blue sky that is also deep water, a
+ * silver dolphin rocket, a red flame, wide heavy numerals. Surfaces are bright
+ * and rounded, colour does the talking, and things move a little when you
+ * touch them.
  *
- * Brand Anchors (Team 5199 Robot Dolphins From Outer Space):
- *   Dolphin Blue   #16478e  primary actuator & team plate
- *   Signal Red     #d42a36  primary action keycap & live status LED
- *   Warm Chassis   #f4f3ef  matte powder-coated aluminum / Braun ABS
- *   Desk Surface   #e7e6e0  matte stone-gray architectural ground
- *   Deep Ink       #181c26  crisp silk-screened primary text
- *   Anodized Dark  #14161b  dark-mode bead-blasted aluminum chassis
+ * Brand anchors (unchanged):
+ *   Dolphin Blue  #16478e  app bar, hero, primary buttons
+ *   Flame Red     #d42a36  the one main action on a page, live status
+ *   Fin Silver    #b1b3b3  the mascot's grey; quiet borders lean toward it
+ * Supporting:
+ *   Splash        #eef4fc  page ground (blue-tinted, never grey)
+ *   Deep Space    #0c2350  ink, dark mode ground
+ *   Star Yellow   #ffc83d  rewards only: badges, stars, finished paths
  */
 
 @theme inline {
@@ -48,111 +50,126 @@
   --color-brand-aqua: var(--brand-aqua);
   --color-brand-orange: var(--brand-orange);
   --color-brand-red: var(--brand-red);
+  --color-brand-star: var(--brand-star);
   --color-app-bar: var(--app-bar);
   --color-app-bar-foreground: var(--app-bar-foreground);
   --color-plate: var(--plate);
   --color-plate-foreground: var(--plate-foreground);
+  --color-well: var(--well);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-heading);
+  --font-display: var(--font-display);
   --font-mono: var(--font-mono);
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --shadow-card:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 1px 1px rgb(18 20 26 / 0.06),
-    0 6px 18px -10px rgb(18 20 26 / 0.14);
-  --shadow-pop:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 2px 4px rgb(18 20 26 / 0.08),
-    0 16px 36px -14px rgb(18 20 26 / 0.22);
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --animate-pop: pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
   --animate-shake: shake 360ms ease-in-out;
   --animate-rise: rise 220ms ease-out;
   --animate-cell: cell 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-bob: bob 5.5s ease-in-out infinite;
+  --animate-twinkle: twinkle 3.6s ease-in-out infinite;
+  --animate-fly-in: fly-in 900ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  --animate-wiggle: wiggle 520ms ease-in-out;
 }
 
 :root {
-  --radius: 12px;
+  --radius: 14px;
   --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-heading: "Poppins", "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  /* Wide and heavy, like the numerals on the team logo. Titles and big numbers only. */
+  --font-display: "Unbounded", "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --brand-navy: #171c28;
+  --brand-navy: #0c2350;
   --brand-blue: #16478e;
-  --brand-aqua: #1f7fb0;
+  --brand-aqua: #2b8fd6;
   --brand-red: #d42a36;
   --brand-orange: #d42a36;
+  --brand-star: #ffc83d;
 
-  /* Braun / Teenage Engineering matte warm off-white & stone-gray palette */
-  --background: #e9e8e3;
-  --foreground: #171a21;
-  --card: #f6f5f1;
-  --card-foreground: #171a21;
-  --popover: #f8f7f4;
-  --popover-foreground: #171a21;
+  --background: #eef4fc;
+  --foreground: #0f2143;
+  --card: #ffffff;
+  --card-foreground: #0f2143;
+  --popover: #ffffff;
+  --popover-foreground: #0f2143;
   --primary: #16478e;
   --primary-foreground: #ffffff;
-  --secondary: #e3e2dc;
-  --secondary-foreground: #171a21;
-  --muted: #e5e4de;
-  --muted-foreground: #5c606b;
-  --accent: #ecebe6;
-  --accent-foreground: #171a21;
+  --secondary: #e2ecfa;
+  --secondary-foreground: #123a75;
+  --muted: #e8eff9;
+  --muted-foreground: #54627d;
+  --accent: #e4eefc;
+  --accent-foreground: #0f2143;
   --cta: #d42a36;
-  --cta-hover: #bc222d;
+  --cta-hover: #c1222e;
   --cta-foreground: #ffffff;
-  --success: #16803c;
-  --warning: #c2650a;
-  --destructive: #b92218;
-  --border: #d2d0c8;
-  --input: #c4c2b9;
-  --ring: #16478e;
+  --success: #12804a;
+  --warning: #b85c00;
+  --destructive: #c0231b;
+  --border: #d6e0ef;
+  --input: #bfcce1;
+  --ring: #2f6fd0;
+  --well: #e9f0fa;
 
   --app-bar: #16478e;
   --app-bar-foreground: #ffffff;
   --plate: #16478e;
   --plate-foreground: #ffffff;
+
+  --shadow-card: 0 1px 2px rgb(15 45 100 / 0.05), 0 8px 24px -12px rgb(15 45 100 / 0.18);
+  --shadow-pop: 0 2px 6px rgb(15 45 100 / 0.08), 0 22px 48px -18px rgb(15 45 100 / 0.32);
+  --shadow-lift: 0 2px 4px rgb(15 45 100 / 0.06), 0 18px 34px -16px rgb(15 45 100 / 0.34);
 }
 
 .dark {
-  --brand-navy: #0a0b0e;
-  --brand-blue: #60a5fa;
-  --brand-aqua: #38bdf8;
-  --brand-red: #e53b47;
-  --brand-orange: #e53b47;
+  --brand-navy: #050f24;
+  --brand-blue: #7db2ff;
+  --brand-aqua: #5cc0f5;
+  --brand-red: #f0505b;
+  --brand-orange: #f0505b;
+  --brand-star: #ffd257;
 
-  /* OP-XY / Braun Atelier Matte Anodized Obsidian Aluminum */
-  --background: #0a0b0f;
-  --foreground: #f1f2f5;
-  --card: #16181f;
-  --card-foreground: #f1f2f5;
-  --popover: #1b1e26;
-  --popover-foreground: #f1f2f5;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: #21252e;
-  --secondary-foreground: #e5e7ec;
-  --muted: #1e212a;
-  --muted-foreground: #9096a6;
-  --accent: #232733;
-  --accent-foreground: #f1f2f5;
-  --cta: #e03440;
-  --cta-hover: #ee4551;
+  /* Night side: the same blue, a long way from the sun. */
+  --background: #061329;
+  --foreground: #eef3fb;
+  --card: #0d2145;
+  --card-foreground: #eef3fb;
+  --popover: #11284f;
+  --popover-foreground: #eef3fb;
+  --primary: #5c9bf2;
+  --primary-foreground: #06132a;
+  --secondary: #17315f;
+  --secondary-foreground: #e3ecfa;
+  --muted: #122a54;
+  --muted-foreground: #9db0d0;
+  --accent: #183465;
+  --accent-foreground: #eef3fb;
+  --cta: #e23945;
+  --cta-hover: #ef4a56;
   --cta-foreground: #ffffff;
-  --success: #34d399;
-  --warning: #f59e0b;
-  --destructive: #f87171;
-  --border: rgb(255 255 255 / 10%);
-  --input: rgb(255 255 255 / 15%);
-  --ring: #3b82f6;
+  --success: #3fd68f;
+  --warning: #ffb238;
+  --destructive: #ff7b72;
+  --border: rgb(160 195 255 / 14%);
+  --input: rgb(160 195 255 / 22%);
+  --ring: #6fa8f7;
+  --well: #091a38;
 
-  --app-bar: #12141a;
-  --app-bar-foreground: #f3f4f7;
-  --plate: #16478e;
+  --app-bar: #0b1e42;
+  --app-bar-foreground: #f1f5fc;
+  --plate: #1b54a6;
   --plate-foreground: #ffffff;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.35), 0 24px 52px -18px rgb(0 0 0 / 0.75);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 20px 36px -16px rgb(0 0 0 / 0.7);
 }
 
 @keyframes pop {
@@ -203,6 +220,68 @@
   }
 }
 
+/* The mascot hovering on its engine. */
+@keyframes bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(4px, -12px, 0) rotate(1.5deg);
+  }
+}
+
+/* The mascot arriving, once, when the home page opens. */
+@keyframes fly-in {
+  from {
+    transform: translate3d(-46%, 78%, 0) rotate(-14deg) scale(0.7);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, 0, 0) rotate(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  65% {
+    transform: rotate(7deg) scale(1.08);
+  }
+}
+
+/* A live status dot breathing. */
+@keyframes ping-soft {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -225,10 +304,18 @@
   h4 {
     font-family: var(--font-heading);
     color: var(--foreground);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.18;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
     text-wrap: balance;
+  }
+
+  /* Page titles get the wide logo face; it is too wide for anything smaller. */
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
   }
 
   p {
@@ -268,230 +355,159 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Machined physical housing panel — matte powder-coated aluminum / Braun ABS */
+  /*
+   * Surfaces. The class names are from the earlier hardware look and are used
+   * all over the app, so they keep their names and change what they draw.
+   */
+
+  /* A card: white, soft, a little lift. */
   .chassis-panel {
-    background: linear-gradient(180deg, #faf9f6 0%, #f3f2ed 100%);
-    border: 1px solid #d1cfc7;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.95),
-      inset 0 -1px 0 rgb(0 0 0 / 0.04),
-      0 1px 2px rgb(16 18 24 / 0.06),
-      0 10px 26px -14px rgb(16 18 24 / 0.16);
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
   }
 
-  .dark .chassis-panel {
-    background: linear-gradient(180deg, #1d2027 0%, #16191f 100%);
-    border: 1px solid rgb(255 255 255 / 0.09);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.07),
-      inset 0 -1px 0 rgb(0 0 0 / 0.45),
-      0 1px 2px rgb(0 0 0 / 0.35),
-      0 14px 32px -14px rgb(0 0 0 / 0.65);
-  }
-
-  /* Physical recessed groove / housing seam between deck sections */
+  /* A divider between two parts of one card. */
   .chassis-seam {
-    border-color: #d6d4cc;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.75);
+    border-color: var(--border);
   }
 
-  .dark .chassis-seam {
-    border-color: rgb(0 0 0 / 0.5);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05);
-  }
-
-  /* Recessed obsidian glass OLED display window (OP-1 / Field / Braun digital readout) */
+  /* A blue "porthole" panel for the headline numbers on a page. */
   .oled-screen {
-    background: linear-gradient(165deg, #141820 0%, #0b0d12 58%, #0e1118 100%);
-    border: 1px solid #090b0f;
-    box-shadow:
-      inset 0 2px 8px rgb(0 0 0 / 0.85),
-      inset 0 0 0 1px rgb(255 255 255 / 0.05),
-      0 1px 0 rgb(255 255 255 / 0.85);
-    color: #eef1f7;
+    color: #ffffff;
+    border: 0;
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgb(92 160 255 / 0.32) 0%, transparent 55%),
+      radial-gradient(90% 120% at 0% 100%, rgb(8 28 70 / 0.55) 0%, transparent 60%),
+      #16478e;
+    box-shadow: 0 14px 30px -18px rgb(22 71 142 / 0.75);
   }
 
   .dark .oled-screen {
-    border: 1px solid rgb(0 0 0 / 0.85);
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgb(92 160 255 / 0.26) 0%, transparent 55%),
+      radial-gradient(90% 120% at 0% 100%, rgb(3 12 32 / 0.6) 0%, transparent 60%),
+      #123c7a;
     box-shadow:
-      inset 0 2px 10px rgb(0 0 0 / 0.92),
-      inset 0 0 0 1px rgb(255 255 255 / 0.06),
-      0 1px 0 rgb(255 255 255 / 0.06);
+      inset 0 0 0 1px rgb(160 195 255 / 0.14),
+      0 14px 30px -18px rgb(0 0 0 / 0.8);
   }
 
-  /* Recessed milled track / slot (for faders, inputs, and badge housings) */
+  /* A soft tinted well: grouped controls, inputs, quiet side panels. */
   .milled-recess {
-    background: #e2e1da;
-    box-shadow:
-      inset 0 1.5px 3px rgb(16 18 24 / 0.14),
-      inset 0 0 0 1px rgb(16 18 24 / 0.06),
-      0 1px 0 rgb(255 255 255 / 0.85);
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
   }
 
-  .dark .milled-recess {
-    background: #0e1014;
-    box-shadow:
-      inset 0 2px 4px rgb(0 0 0 / 0.72),
-      inset 0 0 0 1px rgb(0 0 0 / 0.55),
-      0 1px 0 rgb(255 255 255 / 0.06);
-  }
-
-  /* Authentic Dieter Rams / Braun perforated acoustic dot grille */
-  .braun-grille {
-    background-image: radial-gradient(
-      circle,
-      rgb(24 27 34 / 0.34) 0,
-      rgb(24 27 34 / 0.24) 1.3px,
-      rgb(255 255 255 / 0.7) 1.6px,
-      transparent 2.1px
-    );
-    background-size: 7px 7px;
-  }
-
-  .dark .braun-grille {
-    background-image: radial-gradient(
-      circle,
-      rgb(0 0 0 / 0.85) 0,
-      rgb(0 0 0 / 0.65) 1.35px,
-      rgb(255 255 255 / 0.09) 1.7px,
-      transparent 2.2px
-    );
-    background-size: 7px 7px;
-  }
-
-  /* Tactile physical keycap button — Braun ET66 / Teenage Engineering OP-1 feel */
+  /* A tile or key you can press: lifts on hover, squishes on press. */
   .te-key {
-    background: linear-gradient(180deg, #fcfbf9 0%, #eae9e3 100%);
-    border: 1px solid #c9c7be;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.95),
-      0 2px 0 #c5c3ba,
-      0 4px 8px -2px rgb(18 20 26 / 0.16);
-    transition: transform 110ms ease, box-shadow 110ms ease, border-color 140ms ease;
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    transition:
+      transform 220ms var(--ease-spring),
+      box-shadow 200ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease;
   }
 
-  .te-key:hover {
-    border-color: #b4b2a8;
+  a.te-key:hover,
+  button.te-key:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+    box-shadow: var(--shadow-lift);
   }
 
-  .te-key:active {
-    transform: translateY(1.5px);
-    box-shadow:
-      inset 0 1px 1px rgb(0 0 0 / 0.08),
-      0 0.5px 0 #c5c3ba,
-      0 1px 2px rgb(18 20 26 / 0.14);
+  a.te-key:active,
+  button.te-key:active {
+    transform: translateY(0) scale(0.975);
+    box-shadow: var(--shadow-card);
+    transition-duration: 80ms;
   }
 
-  .dark .te-key {
-    background: linear-gradient(180deg, #2a2e38 0%, #20232b 100%);
-    border: 1px solid rgb(255 255 255 / 0.11);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.1),
-      0 2px 0 #0c0e12,
-      0 4px 10px -2px rgb(0 0 0 / 0.55);
-  }
-
-  .dark .te-key:hover {
-    border-color: rgb(255 255 255 / 0.18);
-  }
-
-  .dark .te-key:active {
-    transform: translateY(1.5px);
-    box-shadow:
-      inset 0 1px 2px rgb(0 0 0 / 0.45),
-      0 0.5px 0 #0c0e12;
+  .te-key-red,
+  .te-key-blue,
+  .te-key-dark {
+    border: 0;
+    color: #ffffff;
+    transition:
+      transform 200ms var(--ease-spring),
+      box-shadow 180ms ease,
+      background-color 160ms ease;
   }
 
   .te-key-red {
-    background: linear-gradient(180deg, #e03743 0%, #c62430 100%);
-    border: 1px solid #a91c27;
-    color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      0 2px 0 #8d151e,
-      0 5px 12px -3px rgb(212 42 54 / 0.42);
-    transition: transform 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+    background: var(--cta);
+    box-shadow: 0 8px 18px -8px rgb(212 42 54 / 0.7);
   }
 
   .te-key-red:hover {
-    filter: brightness(1.04);
-  }
-
-  .te-key-red:active {
-    transform: translateY(1.5px);
-    box-shadow:
-      inset 0 1px 2px rgb(0 0 0 / 0.25),
-      0 0.5px 0 #8d151e;
+    background: var(--cta-hover);
+    transform: translateY(-1.5px);
+    box-shadow: 0 12px 22px -8px rgb(212 42 54 / 0.75);
   }
 
   .te-key-blue {
-    background: linear-gradient(180deg, #1d55a7 0%, #143f7f 100%);
-    border: 1px solid #0f3266;
-    color: #ffffff;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.24),
-      0 2px 0 #0c2752,
-      0 5px 12px -3px rgb(22 71 142 / 0.4);
-    transition: transform 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+    background: #16478e;
+    box-shadow: 0 8px 18px -8px rgb(22 71 142 / 0.7);
   }
 
   .te-key-blue:hover {
-    filter: brightness(1.06);
-  }
-
-  .te-key-blue:active {
-    transform: translateY(1.5px);
-    box-shadow:
-      inset 0 1px 2px rgb(0 0 0 / 0.25),
-      0 0.5px 0 #0c2752;
+    background: #1b54a6;
+    transform: translateY(-1.5px);
+    box-shadow: 0 12px 22px -8px rgb(22 71 142 / 0.75);
   }
 
   .te-key-dark {
-    background: linear-gradient(180deg, #343844 0%, #23262f 100%);
-    border: 1px solid #171920;
-    color: #f3f4f6;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 2px 0 #111318,
-      0 4px 10px -2px rgb(16 18 24 / 0.35);
-    transition: transform 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+    background: #0f2143;
+    box-shadow: 0 8px 18px -8px rgb(15 33 67 / 0.6);
   }
 
-  /* Machined brushed aluminum circular token (Braun / TE rotary encoder cap) */
+  .dark .te-key-dark {
+    background: #1b3a70;
+  }
+
+  .te-key-red:active,
+  .te-key-blue:active,
+  .te-key-dark:active {
+    transform: translateY(0) scale(0.96);
+    transition-duration: 80ms;
+  }
+
+  /* The gold rim of an earned badge. */
   .anodized-disc {
-    background:
-      conic-gradient(
-        from 215deg,
-        #ecebe6 0deg,
-        #d6d5ce 55deg,
-        #f7f6f2 120deg,
-        #c8c6be 210deg,
-        #f0efe9 295deg,
-        #ecebe6 360deg
-      );
+    background: conic-gradient(
+      from 210deg,
+      #ffd866 0deg,
+      #ffb81f 70deg,
+      #fff0b8 140deg,
+      #f4a70c 230deg,
+      #ffe07a 310deg,
+      #ffd866 360deg
+    );
     box-shadow:
-      inset 0 1px 1px rgb(255 255 255 / 0.9),
-      inset 0 -1px 2px rgb(0 0 0 / 0.18),
-      0 2px 0 #b8b6ad,
-      0 6px 14px -4px rgb(16 18 24 / 0.26);
+      0 1px 0 rgb(255 255 255 / 0.6) inset,
+      0 10px 18px -8px rgb(214 140 0 / 0.55);
   }
 
-  .dark .anodized-disc {
-    background:
-      conic-gradient(
-        from 215deg,
-        #323742 0deg,
-        #22252e 65deg,
-        #3e4452 130deg,
-        #1b1e25 220deg,
-        #343945 305deg,
-        #323742 360deg
-      );
-    box-shadow:
-      inset 0 1px 1px rgb(255 255 255 / 0.18),
-      inset 0 -1px 2px rgb(0 0 0 / 0.65),
-      0 2px 0 #090a0d,
-      0 8px 16px -4px rgb(0 0 0 / 0.7);
+  /* Stars for blue surfaces. Two tiles of different sizes so the pattern never lines up. */
+  .starfield {
+    --star: rgb(255 255 255 / 0.9);
+    --star-dim: rgb(255 255 255 / 0.5);
+    --star-warm: rgb(255 226 140 / 0.95);
+    background-image:
+      radial-gradient(circle at 8% 14%, var(--star) 0 1.2px, transparent 1.7px),
+      radial-gradient(circle at 31% 62%, var(--star-dim) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 57% 27%, var(--star-warm) 0 1.4px, transparent 1.9px),
+      radial-gradient(circle at 74% 81%, var(--star) 0 0.9px, transparent 1.4px),
+      radial-gradient(circle at 92% 43%, var(--star-dim) 0 1.3px, transparent 1.8px),
+      radial-gradient(circle at 19% 88%, var(--star-dim) 0 0.9px, transparent 1.4px),
+      radial-gradient(circle at 44% 9%, var(--star) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 66% 55%, var(--star-dim) 0 1.2px, transparent 1.7px),
+      radial-gradient(circle at 85% 12%, var(--star-warm) 0 1px, transparent 1.5px);
+    background-size:
+      420px 310px, 420px 310px, 420px 310px, 420px 310px, 420px 310px,
+      530px 390px, 530px 390px, 530px 390px, 530px 390px;
   }
 
   .scrollbar-none {
@@ -508,7 +524,7 @@
   *::before,
   *::after {
     animation-duration: 1ms !important;
-    animation-iteration-count: 1ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

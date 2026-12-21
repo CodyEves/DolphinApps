@@ -255,9 +255,9 @@ function TabLink({ item }: { item: NavItem }) {
       end={exactMatchHrefs.has(item.href)}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "relative flex h-12 shrink-0 items-center gap-2 rounded-t-md px-3 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:bg-accent",
-        "after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-transparent after:transition-colors",
-        isActive && "font-semibold text-primary after:bg-primary hover:text-primary dark:text-foreground",
+        "group relative my-1.5 flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-muted-foreground outline-none transition-[color,background-color,transform] duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/45 active:scale-[0.97]",
+        isActive &&
+          "bg-[#16478e] font-semibold text-white shadow-[0_6px_14px_-8px_rgb(22_71_142/0.9)] hover:bg-[#16478e] hover:text-white dark:bg-[#2460b8] dark:hover:bg-[#2460b8]",
       )}
     >
       <item.icon className="size-4 shrink-0" aria-hidden />
@@ -283,8 +283,8 @@ export function PageTabs() {
   }
 
   return (
-    <nav aria-label="Pages in this app" className="border-b bg-card/95 shadow-[0_1px_2px_rgb(28_36_75/0.04)] backdrop-blur-md supports-[backdrop-filter]:bg-card/85">
-      <div className="scrollbar-none mx-auto flex max-w-[75rem] items-stretch overflow-x-auto px-1 sm:px-3">
+    <nav aria-label="Pages in this app" className="border-b bg-card/95 backdrop-blur-md supports-[backdrop-filter]:bg-card/85">
+      <div className="scrollbar-none mx-auto flex max-w-[75rem] items-center gap-1 overflow-x-auto px-3 sm:px-5">
         {(mentorFirst ? staff : everyday).map((item) => (
           <TabLink key={`${item.href}-${item.label}`} item={item} />
         ))}

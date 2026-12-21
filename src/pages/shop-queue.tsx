@@ -188,29 +188,29 @@ function ShopQueue({ team }: { team: string }) {
       <OledDisplay className="mb-5 p-4">
         <div className="grid grid-cols-3 gap-4 divide-x divide-white/10">
           <div>
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+            <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
               <StatusLamp state={mine.length > 0 ? "blue" : "off"} size="xs" />
               Your steps
             </p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+            <p className="mt-1 text-2xl font-semibold text-white tabular-nums">
               {String(mine.length).padStart(2, "0")}
             </p>
           </div>
           <div className="pl-4">
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+            <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
               <StatusLamp state={others.length > 0 ? "green" : "off"} size="xs" />
               Open queue
             </p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+            <p className="mt-1 text-2xl font-semibold text-[#34d399] tabular-nums">
               {String(others.length).padStart(2, "0")}
             </p>
           </div>
           <div className="pl-4">
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+            <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
               <StatusLamp state={data.needsProcess.length > 0 ? "amber" : "off"} size="xs" />
               Needs process
             </p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+            <p className="mt-1 text-2xl font-semibold text-[#fbbf24] tabular-nums">
               {String(data.needsProcess.length).padStart(2, "0")}
             </p>
           </div>

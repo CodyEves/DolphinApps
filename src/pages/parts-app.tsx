@@ -19,7 +19,6 @@ import { toast } from "sonner";
 import { api } from "@convex/_generated/api";
 import type { Doc, Id } from "@convex/_generated/dataModel";
 import {
-  BraunGrille,
   ModuleIconLens,
   OledDisplay,
   StatusLamp,
@@ -146,7 +145,7 @@ function StatusPill({ status }: { status: PartStatus | OrderStatus }) {
     : orderStatusLabel(status as OrderStatus);
 
   return (
-    <span className="inline-flex h-6 items-center rounded-[6px] border border-border bg-muted/80 px-2 font-mono text-[11px] font-medium">
+    <span className="inline-flex h-6 items-center rounded-[6px] border border-border bg-muted/80 px-2 text-xs font-medium tabular-nums">
       {label}
     </span>
   );
@@ -261,11 +260,10 @@ export function RequireSeason({
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
             <div className="flex items-center gap-2.5">
               <ModuleIconLens icon={PackageIcon} accent="neutral" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+              <span className="text-xs text-muted-foreground font-medium">
                 Parts &amp; Manufacturing
               </span>
             </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <div className="space-y-2 p-6 text-center">
             <p className="font-heading text-lg font-semibold">Sign in to Dolphin Apps</p>
@@ -372,7 +370,7 @@ function PartCard({
         </div>
         <StatusPill status={part.status} />
       </div>
-      <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-muted-foreground sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4 tabular-nums">
         <span>{subsystemName(subsystems, part.subsystemId)}</span>
         <span>{part.kind}</span>
         <span>{catalogLabel(catalog, part.materialOptionId)}</span>
@@ -410,11 +408,11 @@ export function DashboardRoute() {
                   ["Transmissions", overview.transmissions.length, "green"],
                 ] as Array<[string, number, "blue" | "amber" | "red" | "green"]>).map(([label, value, led], idx) => (
                   <div key={label} className={idx > 0 ? "sm:pl-4" : undefined}>
-                    <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                    <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                       <StatusLamp state={value > 0 ? led : "off"} size="xs" />
                       {label}
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+                    <p className="mt-1 text-2xl font-semibold text-white tabular-nums">
                       {String(value).padStart(2, "0")}
                     </p>
                   </div>
@@ -446,7 +444,7 @@ export function DashboardRoute() {
                     return (
                       <div key={subsystem._id} className="milled-recess flex items-center justify-between rounded-[8px] px-3 py-2.5 text-sm">
                         <span><span className="mr-1.5 font-mono text-xs text-primary">{subsystem.letter}</span> {subsystem.name}</span>
-                        <span className="font-mono text-xs text-muted-foreground tabular-nums">{count} parts</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{count} parts</span>
                       </div>
                     );
                   })}

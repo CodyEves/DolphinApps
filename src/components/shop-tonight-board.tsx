@@ -141,7 +141,7 @@ export function ShopTonightBoard() {
                           </Badge>
                         )
                       )}
-                      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {board.hadSession ? `${here}/${group.people.length}` : group.people.length}
                       </span>
                     </div>
@@ -154,7 +154,7 @@ export function ShopTonightBoard() {
                         <li key={person.userId} className="flex items-center gap-2.5 text-sm">
                           <span
                             className={cn(
-                              "inline-flex h-6 w-16 shrink-0 items-center justify-center gap-1 rounded-[6px] font-mono text-xs tabular-nums",
+                              "inline-flex h-6 w-16 shrink-0 items-center justify-center gap-1 rounded-[6px] text-xs tabular-nums",
                               STATUS_STYLE[status],
                             )}
                           >

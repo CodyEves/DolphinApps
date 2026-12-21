@@ -6,7 +6,6 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 
 import {
-  BraunGrille,
   EncoderBadgeToken,
   HardwareFader,
   StatusLamp,
@@ -51,7 +50,7 @@ function badgeTokenMeta(
     text.includes("onboard") ||
     text.includes("shop")
   ) {
-    return { code: "SAFE", icon: ShieldCheck, accent: "green" };
+    return { code: "Safety", icon: ShieldCheck, accent: "green" };
   }
 
   if (
@@ -67,7 +66,7 @@ function badgeTokenMeta(
     text.includes("fab") ||
     text.includes("motor")
   ) {
-    return { code: "MECH", icon: Wrench, accent: "red" };
+    return { code: "Mechanical", icon: Wrench, accent: "red" };
   }
 
   if (
@@ -81,10 +80,10 @@ function badgeTokenMeta(
     text.includes("battery") ||
     text.includes("can")
   ) {
-    return { code: "ELEC", icon: Cpu, accent: "amber" };
+    return { code: "Electrical", icon: Cpu, accent: "amber" };
   }
 
-  return { code: "OPS", icon: Award, accent: "blue" };
+  return { code: "Team", icon: Award, accent: "blue" };
 }
 
 export function BadgesPage() {
@@ -124,7 +123,7 @@ export function BadgesPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeading
         title="Your badges"
-        description="Machined qualification tokens awarded automatically when you finish training and tool sign-offs."
+        description="You earn these automatically as you finish training and tool sign-offs."
         actions={
           <Authenticated>
             {canManageBadgeRecords && (
@@ -150,10 +149,9 @@ export function BadgesPage() {
       <Unauthenticated>
         <Card className="chassis-panel overflow-hidden rounded-[18px] p-0">
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
-            <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+            <span className="text-xs text-muted-foreground font-medium">
               Anodized Qualification Tokens
             </span>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <div className="milled-recess mx-6 mt-6 flex flex-wrap items-center justify-center gap-6 rounded-[14px] px-6 py-7">
             <EncoderBadgeToken icon={ShieldCheck} accent="green" earned />
@@ -183,16 +181,16 @@ export function BadgesPage() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <StatusLamp state={earnedBadgeCount > 0 ? "green" : "off"} size="xs" />
-                    <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-                      Qualification Rack
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Your collection
                     </span>
                   </div>
                   <p className="font-heading text-2xl font-semibold tabular-nums">
-                    {earnedBadgeCount} of {activeBadgeCount} tokens earned
+                    {earnedBadgeCount} of {activeBadgeCount} badges earned
                   </p>
                 </div>
                 <div className="w-full space-y-2 sm:max-w-xs">
-                  <div className="flex justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+                  <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
                     <span>PROGRESS</span>
                     <span>{earnedPercent}%</span>
                   </div>
@@ -241,18 +239,18 @@ export function BadgesPage() {
                   <div className="chassis-seam flex items-center justify-between border-b px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <StatusLamp state={isEarned ? "green" : "off"} size="xs" />
-                      <span className="font-mono text-[10.5px] font-medium tracking-[0.07em] text-muted-foreground uppercase">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {token.code}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       {award ? (
-                        <span className="font-mono text-[10.5px] font-semibold tracking-[0.05em] text-success uppercase">
-                          EARNED · {formatDate(award.earnedAt)}
+                        <span className="text-xs font-semibold text-success">
+                          Earned {formatDate(award.earnedAt)}
                         </span>
                       ) : (
-                        <span className="font-mono text-[10.5px] tracking-[0.05em] text-muted-foreground uppercase">
-                          OPEN
+                        <span className="text-xs text-muted-foreground font-medium">
+                          Not yet
                         </span>
                       )}
                       {canManageBadgeRecords && (

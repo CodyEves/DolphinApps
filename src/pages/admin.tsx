@@ -15,7 +15,6 @@ import {
 import { Link } from "react-router";
 
 import {
-  BraunGrille,
   ModuleIconLens,
   OledDisplay,
   StatusLamp,
@@ -74,7 +73,7 @@ function WaitingCount({
       to={href}
       className="group flex flex-col gap-1.5 p-4 outline-none transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] sm:p-5"
     >
-      <span className="flex items-center gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-white/45 uppercase">
+      <span className="flex items-center gap-1.5 text-xs font-medium text-white/45">
         <StatusLamp state={count === undefined ? "off" : hasWaiting ? "red" : "green"} size="xs" />
         {label}
       </span>
@@ -90,7 +89,7 @@ function WaitingCount({
           {String(count).padStart(2, "0")}
         </span>
       )}
-      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#60a5fa] group-hover:underline">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#60a5fa] group-hover:underline tabular-nums">
         {count === 0 ? "All clear" : action}
         {count !== 0 && <ArrowRight className="size-3.5" aria-hidden />}
       </span>
@@ -201,11 +200,10 @@ export function AdminPage() {
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
             <div className="flex items-center gap-2.5">
               <ModuleIconLens icon={Settings} accent="neutral" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
-                Mentor &amp; Admin Console
+              <span className="text-xs text-muted-foreground font-medium">
+                Mentors and admins
               </span>
             </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <CardHeader className="justify-items-center px-6 py-7 text-center">
             <CardTitle>Sign in required</CardTitle>
@@ -236,10 +234,9 @@ export function AdminPage() {
             {canReview && (
               <section aria-labelledby="waiting-heading" className="chassis-panel overflow-hidden rounded-[18px] p-5 sm:p-6">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 id="waiting-heading" className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                  <h2 id="waiting-heading" className="text-xs font-semibold text-muted-foreground">
                     Waiting on you
                   </h2>
-                  <BraunGrille className="hidden h-5 w-20 rounded-[3px] sm:block" />
                 </div>
                 <OledDisplay>
                   <div className="grid divide-y divide-white/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -273,7 +270,7 @@ export function AdminPage() {
             <div className="grid gap-6 lg:grid-cols-3">
               {groups.map(({ group, items }, groupIndex) => (
                 <section key={group} aria-labelledby={`group-${group}`} className="space-y-3">
-                  <h2 id={`group-${group}`} className="flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                  <h2 id={`group-${group}`} className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                     <span>0{groupIndex + 1}</span>
                     <span>{groupLabels[group]}</span>
                   </h2>

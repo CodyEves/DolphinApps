@@ -1260,7 +1260,7 @@ function CandidateRow({
                   key={date}
                   title={`${formatDay(date)}${isFree ? " · picked" : " · not picked"}${isSlot ? " · interview" : ""}`}
                   className={cn(
-                    "flex h-5 min-w-6 items-center justify-center rounded-sm px-1 font-mono text-[10px] tabular-nums",
+                    "flex h-5 min-w-6 items-center justify-center rounded-sm px-1 text-xs tabular-nums",
                     isFree ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground/50",
                     isSlot && (isFree ? "bg-primary text-primary-foreground" : "bg-warning text-white"),
                   )}
@@ -1770,7 +1770,7 @@ function PublishForm({
       <div className="space-y-2 text-sm">
         <Label className="text-xs">Link for students</Label>
         <div className="flex gap-2">
-          <Input readOnly value={publicUrl} onFocus={(event) => event.target.select()} className="font-mono text-xs" />
+          <Input readOnly value={publicUrl} onFocus={(event) => event.target.select()} className="text-xs tabular-nums" />
           <Button
             variant="outline"
             onClick={() => {

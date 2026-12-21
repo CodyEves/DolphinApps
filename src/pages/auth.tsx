@@ -1,11 +1,10 @@
 import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { Copy, Hash, KeyRound, Loader2, LogIn, LogOut } from "lucide-react";
+import { Clock, Copy, GraduationCap, Hash, KeyRound, Loader2, LogIn, LogOut, Package } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
-import { BraunGrille, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
 import { TeamPlate } from "@/components/team-plate";
 import { Button } from "@/components/ui/button";
@@ -208,93 +207,40 @@ export function AuthPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl items-center gap-8 lg:min-h-[calc(100vh-11rem)] lg:grid-cols-[minmax(0,1.1fr)_26rem] lg:gap-12">
-      {/* OP-XY Obsidian / Braun Atelier Hardware Access Faceplate */}
-      <div className="chassis-panel hidden overflow-hidden rounded-[20px] lg:flex lg:flex-col">
-        <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <StatusLamp state="green" size="xs" />
-            <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-              Access Terminal // Dolphin Apps
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
+      {/* Welcome panel: the same blue sky as the home page, with the mascot waving. */}
+      <div className="oled-screen relative hidden overflow-hidden rounded-[28px] lg:block">
+        <div aria-hidden className="starfield pointer-events-none absolute inset-0 opacity-70" />
+        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 p-9 pb-0">
+          <div className="space-y-5 pb-9">
             <div className="flex items-center gap-1.5">
-              <TeamPlate number="5199" size="sm" />
-              <TeamPlate number="9271" size="sm" muted />
+              <TeamPlate number="5199" size="sm" tone="onBrand" />
+              <TeamPlate number="9271" size="sm" tone="onBrand" />
             </div>
+            <h2 className="font-display text-[2rem] leading-[1.12] font-semibold tracking-[-0.035em] text-white">
+              Welcome back to the pod
+            </h2>
+            <ul className="space-y-2.5 text-[15px] leading-relaxed text-white/85">
+              <li className="flex gap-2.5">
+                <GraduationCap className="mt-0.5 size-5 shrink-0 text-brand-star" aria-hidden />
+                Work through skills, earn badges, and get signed off on shop tools.
+              </li>
+              <li className="flex gap-2.5">
+                <Clock className="mt-0.5 size-5 shrink-0 text-brand-star" aria-hidden />
+                Check in to the shop and keep track of your hours.
+              </li>
+              <li className="flex gap-2.5">
+                <Package className="mt-0.5 size-5 shrink-0 text-brand-star" aria-hidden />
+                Follow robot parts, orders, and battery health.
+              </li>
+            </ul>
           </div>
-        </div>
-
-        <div className="space-y-6 p-7">
-          <div className="flex items-center gap-5">
-            <img
-              src="/robot-dolphins-error.png"
-              alt="Robot Dolphins from Outer Space logo"
-              width={88}
-              height={88}
-              className="size-22 shrink-0 rounded-[16px] border border-white/15 shadow-pop"
-            />
-            <div className="min-w-0 space-y-1">
-              <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
-                FRC Teams 5199 &amp; 9271
-              </p>
-              <h2 className="text-[1.75rem] leading-[1.15] font-semibold">
-                The Robot Dolphins team apps
-              </h2>
-            </div>
-          </div>
-
-          <OledDisplay className="p-4">
-            <div className="grid grid-cols-3 gap-3 divide-x divide-white/10">
-              <div className="pr-2">
-                <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
-                  Status
-                </p>
-                <p className="mt-1 flex items-center gap-1.5 font-mono text-sm font-semibold text-[#34d399]">
-                  <StatusLamp state="green" size="xs" />
-                  READY
-                </p>
-              </div>
-              <div className="px-3">
-                <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
-                  Teams
-                </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-white tabular-nums">
-                  5199 / 9271
-                </p>
-              </div>
-              <div className="pl-3">
-                <p className="font-mono text-[10px] tracking-[0.08em] text-white/45 uppercase">
-                  Auth
-                </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#60a5fa]">
-                  SLACK · ID
-                </p>
-              </div>
-            </div>
-          </OledDisplay>
-
-          <ol className="divide-y border-t text-sm">
-            <li className="flex items-baseline gap-3.5 py-3">
-              <span className="font-mono text-xs font-semibold text-primary">01</span>
-              <span className="text-muted-foreground">
-                Work through engineering skills, earn anodized badges, and get signed off on shop tools.
-              </span>
-            </li>
-            <li className="flex items-baseline gap-3.5 py-3">
-              <span className="font-mono text-xs font-semibold text-primary">02</span>
-              <span className="text-muted-foreground">
-                Sign in to the shop, log event attendance, and track season hours.
-              </span>
-            </li>
-            <li className="flex items-baseline gap-3.5 pt-3">
-              <span className="font-mono text-xs font-semibold text-primary">03</span>
-              <span className="text-muted-foreground">
-                Manage robot parts, Onshape releases, vendor carts, and 12V battery health.
-              </span>
-            </li>
-          </ol>
+          <img
+            src="/art/dolphin-wave.webp"
+            alt=""
+            width={220}
+            height={220}
+            className="-mb-2 w-52 drop-shadow-[0_18px_22px_rgb(4_18_48/0.45)] motion-safe:animate-bob"
+          />
         </div>
       </div>
 
@@ -309,7 +255,7 @@ export function AuthPage() {
           className="size-12 shrink-0 rounded-[10px] border border-white/15 shadow-xs"
         />
         <div className="min-w-0">
-          <p className="font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground uppercase">
+          <p className="text-xs text-muted-foreground font-medium">
             FRC 5199 · 9271
           </p>
           <p className="truncate font-heading text-base font-semibold">
@@ -416,7 +362,7 @@ export function AuthPage() {
                               id="generatedUsername"
                               value={preview.username}
                               readOnly
-                              className="font-mono text-base font-semibold"
+                              className="text-base font-semibold tabular-nums"
                             />
                             <Button
                               type="button"

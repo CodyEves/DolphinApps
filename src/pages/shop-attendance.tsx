@@ -33,7 +33,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
-import { BraunGrille, ModuleIconLens, OledDisplay, StatusLamp } from "@/components/hardware-ui";
+import { ModuleIconLens, OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { PageHeading } from "@/components/page-heading";
 import {
   ShopCommsSettingsCard,
@@ -1508,26 +1508,26 @@ export function ShopAttendancePage() {
                   <OledDisplay className="p-4">
                     <div className="grid gap-3 sm:grid-cols-3 sm:divide-x sm:divide-white/10">
                       <div className="sm:pr-3">
-                        <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                        <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                           <StatusLamp state="green" size="xs" />
                           Signed in
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                        <p className="mt-1 text-2xl font-semibold text-[#34d399] tabular-nums">
                           {displayCurrentCount}
                         </p>
                       </div>
                       <div className="sm:px-3">
-                        <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                        <p className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                           <StatusLamp state={current.needsReviewCount > 0 ? "amber" : "off"} size="xs" />
                           Needs review
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+                        <p className="mt-1 text-2xl font-semibold text-white tabular-nums">
                           {current.needsReviewCount}
                         </p>
                       </div>
                       <div className="sm:pl-3">
-                        <p className="font-mono text-[10.5px] text-white/45 uppercase">Peak today</p>
-                        <p className="mt-1 font-mono text-2xl font-semibold text-[#60a5fa] tabular-nums">
+                        <p className="text-xs text-white/45 font-medium">Peak today</p>
+                        <p className="mt-1 text-2xl font-semibold text-[#60a5fa] tabular-nums">
                           {displayPeakToday}
                         </p>
                       </div>
@@ -2153,11 +2153,10 @@ export function ShopAttendancePage() {
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
             <div className="flex items-center gap-2.5">
               <ModuleIconLens icon={Clock} accent="neutral" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+              <span className="text-xs text-muted-foreground font-medium">
                 Shop Attendance
               </span>
             </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <CardHeader className="justify-items-center px-6 py-7 text-center">
             <CardTitle>Sign in required</CardTitle>
@@ -2788,17 +2787,16 @@ export function ShopAttendancePage() {
                 <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
                   <div className="flex items-center gap-2.5">
                     <StatusLamp state={current?.session ? "green" : "off"} />
-                    <span className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                      {current?.session ? "Shop Session Active" : "Shop Standby"}
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      {current?.session ? "Shop is open" : "Shop is closed"}
                     </span>
                   </div>
-                  <BraunGrille className="hidden h-6 w-28 rounded-[3px] sm:block" />
                 </div>
                 <div>
                   <h1 className="text-4xl font-bold sm:text-5xl">
                     {current?.session ? "Scan or enter the shop code" : "No active shop session"}
                   </h1>
-                  <p className="mt-3 max-w-2xl font-mono text-base text-muted-foreground sm:text-lg">
+                  <p className="mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg tabular-nums">
                     {current?.session
                       ? `ROTATES AUTOMATICALLY · ${codeSecondsRemaining}S REMAINING`
                       : "A mentor needs to start a shop session before students can sign in."}
@@ -2815,14 +2813,14 @@ export function ShopAttendancePage() {
                 <OledDisplay className="p-5">
                   <div className="grid grid-cols-2 gap-4 divide-x divide-white/10">
                     <div>
-                      <p className="font-mono text-xs text-white/45 uppercase">Signed in now</p>
-                      <p className="mt-1 font-mono text-5xl font-semibold text-[#34d399] tabular-nums">
+                      <p className="text-xs text-white/45 font-medium">Signed in now</p>
+                      <p className="mt-1 text-5xl font-semibold text-[#34d399] tabular-nums">
                         {displayCurrentCount}
                       </p>
                     </div>
                     <div className="pl-4">
-                      <p className="font-mono text-xs text-white/45 uppercase">Peak today</p>
-                      <p className="mt-1 font-mono text-5xl font-semibold text-white tabular-nums">
+                      <p className="text-xs text-white/45 font-medium">Peak today</p>
+                      <p className="mt-1 text-5xl font-semibold text-white tabular-nums">
                         {displayPeakToday}
                       </p>
                     </div>
@@ -2830,7 +2828,7 @@ export function ShopAttendancePage() {
                 </OledDisplay>
                 <div className="milled-recess rounded-[14px] p-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <p className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       Top hours this week
                     </p>
                   </div>
@@ -2842,7 +2840,7 @@ export function ShopAttendancePage() {
                       <div key={row.userId} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm">
                         <Badge variant="outline">{String(index + 1).padStart(2, "0")}</Badge>
                         <span className="min-w-0 truncate font-medium">{row.studentName}</span>
-                        <span className="font-mono font-semibold tabular-nums">{formatHours(row.minutes)}</span>
+                        <span className="font-semibold tabular-nums">{formatHours(row.minutes)}</span>
                       </div>
                     ))}
                   </div>
@@ -2997,11 +2995,11 @@ export function ShopAttendancePage() {
                 <OledDisplay className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <p className="flex items-center gap-2 font-mono text-xs tracking-[0.08em] text-[#34d399] uppercase">
+                      <p className="flex items-center gap-2 text-xs text-[#34d399] font-medium">
                         <StatusLamp state="green" size="xs" />
                         Signed in to shop
                       </p>
-                      <p className="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums sm:text-4xl">
+                      <p className="text-3xl font-semibold tracking-tight text-white tabular-nums sm:text-4xl">
                         {formatLiveDuration(myAttendance.signInAt, now || Date.now())}
                       </p>
                       <p className="font-mono text-xs text-white/55">
@@ -3047,7 +3045,7 @@ export function ShopAttendancePage() {
                       placeholder="ABC123"
                       autoComplete="off"
                       autoCapitalize="characters"
-                      className="h-16 rounded-lg text-center font-mono text-3xl font-semibold tracking-[0.35em] sm:h-20 sm:text-4xl"
+                      className="h-16 rounded-lg text-center text-3xl font-semibold tracking-[0.35em] sm:h-20 sm:text-4xl tabular-nums"
                     />
                     <div className="grid grid-cols-2 gap-3">
                       <Button

@@ -35,11 +35,17 @@ export function RootLayout() {
     <div className="flex min-h-screen flex-col bg-background">
       <ProgramOnboarding />
       <header className="sticky top-0 z-40">
-        <div className="border-b border-white/10 bg-app-bar text-app-bar-foreground shadow-[0_1px_0_rgb(0_0_0/0.35),0_6px_20px_-10px_rgb(0_0_0/0.6)]">
+        <div
+          className={
+            isSuiteLanding
+              ? "bg-app-bar text-app-bar-foreground"
+              : "bg-app-bar text-app-bar-foreground shadow-[0_8px_24px_-14px_rgb(8_30_75/0.7)]"
+          }
+        >
           <div className={`mx-auto flex h-16 max-w-[75rem] items-center gap-1 px-3 sm:gap-2 sm:px-5 ${onBarButtons}`}>
             <Link
               to="/"
-              className="group flex shrink-0 items-center gap-2.5 rounded-[10px] p-1 pr-2.5 outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/50"
+              className="group flex shrink-0 items-center gap-2.5 rounded-full p-1 pr-3.5 outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/50"
               aria-label="Dolphin Apps home"
             >
               <img
@@ -47,9 +53,9 @@ export function RootLayout() {
                 alt=""
                 width={36}
                 height={36}
-                className="size-9 rounded-[8px] shadow-[0_0_0_1px_rgb(255_255_255/0.22),0_2px_6px_rgb(0_0_0/0.4)] transition-transform duration-150 group-hover:scale-[1.03]"
+                className="size-9 rounded-full shadow-[0_0_0_2px_rgb(255_255_255/0.85)] transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] group-hover:-rotate-6 group-hover:scale-110"
               />
-              <span className={isChromeless ? "font-heading text-[15px] font-semibold tracking-[-0.015em]" : "hidden font-heading text-[15px] font-semibold tracking-[-0.015em] md:inline"}>
+              <span className={isChromeless ? "font-display text-[14px] font-semibold tracking-[-0.03em]" : "hidden font-display text-[14px] font-semibold tracking-[-0.03em] md:inline"}>
                 Dolphin Apps
               </span>
             </Link>

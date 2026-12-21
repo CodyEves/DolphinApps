@@ -6,7 +6,6 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 
 import {
-  BraunGrille,
   HardwareFader,
   ModuleIconLens,
   OledDisplay,
@@ -110,11 +109,10 @@ export function LearningHomePage() {
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
             <div className="flex items-center gap-2.5">
               <ModuleIconLens icon={GraduationCap} accent="blue" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
+              <span className="text-xs text-muted-foreground font-medium">
                 Learning Paths
               </span>
             </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <CardHeader className="justify-items-center px-6 py-7 text-center">
             <CardTitle>Sign in to see your skills</CardTitle>
@@ -154,7 +152,7 @@ export function LearningHomePage() {
         <div className="grid gap-6">
           {/* Physical Channel Selector Keys */}
           <div role="tablist" aria-label="Learning paths" className="grid gap-3 sm:grid-cols-3">
-            {paths.map((path, index) => {
+            {paths.map((path) => {
               const Icon = pathIcon(path.slug);
               const counts = countByStatus(path.skills);
               const pct = counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0;
@@ -179,9 +177,6 @@ export function LearningHomePage() {
                       size="sm"
                     />
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[10.5px] text-muted-foreground">
-                        CH 0{index + 1}
-                      </span>
                       <StatusLamp state={isActive ? "red" : pct === 100 ? "green" : "off"} size="xs" />
                     </div>
                   </div>
@@ -191,7 +186,7 @@ export function LearningHomePage() {
                       {path.title}
                     </span>
                     <StepLedStrip percent={pct} steps={8} />
-                    <span className="flex items-center justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <span className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                       <span>
                         {counts.done}/{counts.total} skills
                         {!path.isPublished && " · hidden"}
@@ -240,7 +235,7 @@ function PathPanel({
         <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-stretch">
           <OledDisplay className="flex flex-col justify-between gap-4 p-5">
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-white/45 uppercase">
+              <div className="flex items-center justify-between gap-2 text-xs text-white/45 font-medium">
                 <span>ACTIVE PATH</span>
                 <span className="text-[#60a5fa] tabular-nums">
                   {counts.done}/{counts.total} · {percent}%
@@ -251,7 +246,7 @@ function PathPanel({
             </div>
 
             <div className="space-y-2 border-t border-white/10 pt-3.5">
-              <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px] text-white/50 tabular-nums">
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-white/50 tabular-nums">
                 <span>COMPLETION</span>
                 <span>
                   {counts.waiting > 0 && `${counts.waiting} AWAITING MENTOR`}
@@ -268,7 +263,7 @@ function PathPanel({
               <>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {upNext.status === "needs_work" ? "Fix next" : "Up next"} · {upNext.stage}
                     </span>
                     <StatusLamp state={upNext.status === "needs_work" ? "red" : "blue"} size="xs" />
@@ -321,18 +316,18 @@ function PathPanel({
             <section key={group.stage} aria-labelledby={`stage-${group.stage}`} className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 id={`stage-${group.stage}`} className="flex items-center gap-2 text-base font-semibold">
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {String(stageIndex + 1).padStart(2, "0")}
                   </span>
                   {group.stage}
                   {stageComplete && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-success uppercase">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2 py-0.5 text-xs font-semibold text-success">
                       <StatusLamp state="green" size="xs" />
                       Done
                     </span>
                   )}
                 </h3>
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {stageDone}/{group.items.length}
                 </span>
               </div>
@@ -370,7 +365,7 @@ function PathPanel({
                           </span>
                           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <CheckTypeLabel checkType={skill.checkType} />
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                               {formatMinutes(skill.estimatedMinutes)}
                             </span>
                             {!skill.isPublished && (

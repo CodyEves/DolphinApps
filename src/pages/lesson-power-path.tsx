@@ -480,7 +480,7 @@ function ChapterCan() {
           <Choice<"yes" | "no"> label="Wire between 2 and 3" value={broken ? "yes" : "no"} options={[{ value: "no", label: "Good" }, { value: "yes", label: "Broken" }]} onChange={(v) => setBroken(v === "yes")} />
         </div>
         <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4">
-          <div className="rounded-md bg-zinc-900 px-4 py-2 font-mono text-2xl text-lime-300 tabular-nums" aria-live="polite">
+          <div className="rounded-md bg-zinc-900 px-4 py-2 text-2xl text-lime-300 tabular-nums" aria-live="polite">
             {reading}
           </div>
           <p className="min-w-0 flex-1 text-sm">{verdict}</p>

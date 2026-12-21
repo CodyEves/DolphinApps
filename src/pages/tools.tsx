@@ -15,7 +15,6 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import {
-  BraunGrille,
   HardwareFader,
   ModuleIconLens,
   OledDisplay,
@@ -111,7 +110,7 @@ export function ToolsPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeading
-        title="Shop tools & interlocks"
+        title="Shop tools"
         description="Read the SOP, pass the safety test, then get your hands-on sign-off. Your badge only powers a tool once you are signed off."
         actions={
           <Authenticated>
@@ -130,11 +129,10 @@ export function ToolsPage() {
           <div className="chassis-seam flex items-center justify-between border-b px-6 py-4">
             <div className="flex items-center gap-2.5">
               <ModuleIconLens icon={Wrench} accent="red" size="sm" />
-              <span className="font-mono text-xs tracking-[0.08em] text-muted-foreground uppercase">
-                Tool Interlock System
+              <span className="text-xs text-muted-foreground font-medium">
+                Shop tools
               </span>
             </div>
-            <BraunGrille className="h-5 w-20 rounded-[3px]" />
           </div>
           <CardHeader className="justify-items-center px-6 py-7 text-center">
             <CardTitle>Sign in to load shop tools</CardTitle>
@@ -159,32 +157,32 @@ export function ToolsPage() {
                 <OledDisplay className="p-4 sm:p-5">
                   <div className="grid grid-cols-3 gap-3 divide-x divide-white/10">
                     <div className="space-y-1 pr-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                      <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                         <StatusLamp state={readyCount > 0 ? "green" : "off"} size="xs" />
                         <span>Badge Ready</span>
                       </div>
-                      <p className="font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                      <p className="text-2xl font-semibold text-[#34d399] tabular-nums">
                         {readyCount}
                         <span className="text-sm text-white/40">/{totalCount}</span>
                       </p>
                     </div>
                     <div className="space-y-1 pl-3 pr-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                      <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                         <StatusLamp state={needsAckCount > 0 ? "amber" : "green"} size="xs" />
                         <span>SOPs Unread</span>
                       </div>
-                      <p className="font-mono text-2xl font-semibold text-white tabular-nums">
+                      <p className="text-2xl font-semibold text-white tabular-nums">
                         {String(needsAckCount).padStart(2, "0")}
                       </p>
                     </div>
                     <div className="space-y-1 pl-3">
-                      <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-white/45 uppercase">
+                      <div className="flex items-center gap-1.5 text-xs text-white/45 font-medium">
                         <StatusLamp state={lockedCount > 0 ? "red" : "off"} size="xs" />
                         <span>Locked Out</span>
                       </div>
                       <p
                         className={cn(
-                          "font-mono text-2xl font-semibold tabular-nums",
+                          "text-2xl font-semibold tabular-nums",
                           lockedCount > 0 ? "text-[#f87171]" : "text-white/75",
                         )}
                       >
@@ -206,7 +204,7 @@ export function ToolsPage() {
                   </div>
                   {totalCount > 0 && (
                     <div className="space-y-1">
-                      <div className="flex justify-between font-mono text-[11px] text-muted-foreground tabular-nums">
+                      <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
                         <span>SHOP FLOOR CLEARANCE</span>
                         <span>{readyPercent}%</span>
                       </div>
@@ -267,14 +265,14 @@ export function ToolsPage() {
                   <div className="chassis-seam flex items-center justify-between gap-2 border-b px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <StatusLamp state={lampState} size="xs" />
-                      <span className="font-mono text-[10.5px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {item.isLockedOut
-                          ? "LOCKED OUT"
+                          ? "Locked out"
                           : isSignedOff
-                            ? "BADGE ACTIVE"
+                            ? "Signed off"
                             : isExpired
-                              ? "EXPIRED"
-                              : item.category || "SHOP TOOL"}
+                              ? "Expired"
+                              : item.category || "Shop tool"}
                       </span>
                     </div>
                     {item.isLockedOut ? (
@@ -314,7 +312,7 @@ export function ToolsPage() {
                     </div>
 
                     {item.location && (
-                      <p className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                         <MapPin className="size-3.5 shrink-0" />
                         {item.location}
                       </p>
@@ -352,7 +350,7 @@ export function ToolsPage() {
 
                     {!item.isActive && <Badge variant="secondary">Inactive</Badge>}
 
-                    <p className="mt-auto border-t border-border/70 pt-3 font-mono text-[11px] text-muted-foreground">
+                    <p className="mt-auto border-t border-border/70 pt-3 text-xs text-muted-foreground tabular-nums">
                       {isSignedOff
                         ? mySignOff?.expiresAt
                           ? `SIGNED OFF · EXP ${formatDate(mySignOff.expiresAt)}`

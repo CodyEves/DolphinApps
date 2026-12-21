@@ -21,7 +21,6 @@ import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 
 import {
-  BraunGrille,
   ModuleIconLens,
   OledDisplay,
   StatusLamp,
@@ -124,7 +123,7 @@ function SopCard({ sop, showDept = false }: { sop: SopEntry; showDept?: boolean 
       <span className="chassis-seam flex items-center justify-between gap-2 border-b px-4 py-2.5">
         <span className="flex items-center gap-2">
           <StatusLamp state={sop.hazards > 0 ? "red" : approved ? "green" : "amber"} size="xs" />
-          <span className="font-mono text-xs tracking-wide text-muted-foreground">
+          <span className="text-xs tracking-wide text-muted-foreground tabular-nums">
             {sop.id}
             {showDept && <span className="font-sans"> · {sop.dept}</span>}
           </span>
@@ -162,18 +161,17 @@ export function SopCatalogPage() {
         <div className="chassis-seam flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-7">
           <div className="flex items-center gap-2.5">
             <StatusLamp state="green" size="xs" />
-            <span className="font-mono text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            <span className="text-xs font-medium text-muted-foreground">
               Operations Manual // Teams 5199 · 9271
             </span>
           </div>
-          <BraunGrille className="hidden h-5 w-24 rounded-[3px] sm:block" />
         </div>
 
         <div className="space-y-5 p-5 sm:p-7">
           <OledDisplay className="p-5 sm:p-6">
             <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
               <div className="space-y-2.5">
-                <p className="font-mono text-[11px] tracking-[0.08em] text-[#60a5fa] uppercase">
+                <p className="text-xs text-[#60a5fa] font-medium">
                   Standard Operating Procedures
                 </p>
                 <h1 className="max-w-[20ch] text-[1.875rem] leading-[1.1] font-semibold text-white sm:text-[2.5rem]">
@@ -187,26 +185,26 @@ export function SopCatalogPage() {
 
               <dl className="grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:grid-cols-4 lg:grid-cols-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
                 <div>
-                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">SOPs</dt>
-                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-white tabular-nums">
+                  <dt className="text-xs text-white/45 font-medium">SOPs</dt>
+                  <dd className="mt-0.5 text-2xl font-semibold text-white tabular-nums">
                     {sopCatalog.length}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">Sections</dt>
-                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-white tabular-nums">
+                  <dt className="text-xs text-white/45 font-medium">Sections</dt>
+                  <dd className="mt-0.5 text-2xl font-semibold text-white tabular-nums">
                     {sopDepartments.length}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">Approved</dt>
-                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-[#34d399] tabular-nums">
+                  <dt className="text-xs text-white/45 font-medium">Approved</dt>
+                  <dd className="mt-0.5 text-2xl font-semibold text-[#34d399] tabular-nums">
                     {approved}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10.5px] text-white/45 uppercase">Blanks</dt>
-                  <dd className="mt-0.5 font-mono text-2xl font-semibold text-[#fbbf24] tabular-nums">
+                  <dt className="text-xs text-white/45 font-medium">Blanks</dt>
+                  <dd className="mt-0.5 text-2xl font-semibold text-[#fbbf24] tabular-nums">
                     {blanks}
                   </dd>
                 </div>
@@ -272,10 +270,10 @@ export function SopCatalogPage() {
             )}
 
             <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="font-mono text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              <h2 className="text-xs font-semibold text-muted-foreground">
                 Manual Sections
               </h2>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {String(sopDepartments.length).padStart(2, "0")} DEPARTMENTS
               </span>
             </div>
@@ -299,12 +297,12 @@ export function SopCatalogPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="font-heading text-[15.5px] leading-5 font-semibold">{dept.name}</span>
-                          <span className="font-mono text-xs text-muted-foreground">
+                          <span className="text-xs text-muted-foreground tabular-nums">
                             {String(dept.number).padStart(2, "0")}
                           </span>
                         </span>
                         <span className="mt-1 block text-xs leading-5 text-muted-foreground">{dept.blurb}</span>
-                        <span className="mt-3 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-primary dark:text-[#60a5fa]">
+                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary dark:text-[#60a5fa] tabular-nums">
                           {items.length} SOP{items.length === 1 ? "" : "s"}
                           <ArrowRight className="size-3" aria-hidden />
                         </span>
@@ -321,7 +319,7 @@ export function SopCatalogPage() {
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {Object.entries(sopStyles).map(([style, description]) => (
                   <div key={style} className="milled-recess rounded-[10px] p-3">
-                    <dt className="font-mono text-xs font-semibold uppercase tracking-wide">{style}</dt>
+                    <dt className="text-xs font-semibold">{style}</dt>
                     <dd className="mt-1 text-xs leading-5 text-muted-foreground">{description}</dd>
                   </div>
                 ))}
@@ -355,13 +353,12 @@ export function SopDepartmentPage() {
       <header className="chassis-panel mb-7 flex items-center gap-4 rounded-[16px] p-5 sm:p-6">
         <ModuleIconLens icon={Icon} accent={deptAccent(dept.slug)} />
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+          <p className="text-xs text-muted-foreground font-medium">
             Section {String(dept.number).padStart(2, "0")} · {items.length} SOP{items.length === 1 ? "" : "s"}
           </p>
           <h1 className="text-[1.625rem] leading-tight font-semibold sm:text-[1.875rem]">{dept.name}</h1>
           <p className="max-w-[65ch] text-sm leading-6 text-muted-foreground">{dept.blurb}.</p>
         </div>
-        <BraunGrille className="hidden h-6 w-20 rounded-[3px] sm:block" />
       </header>
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -387,7 +384,7 @@ function DeptPager({ current }: { current: string }) {
     <nav aria-label="Other sections" className="mt-10 flex gap-3">
       {prev ? (
         <Link to={deptHref(prev)} className={linkClass}>
-          <span className="font-mono text-[11px] text-muted-foreground uppercase">Previous section</span>
+          <span className="text-xs text-muted-foreground font-medium">Previous section</span>
           <span className="truncate font-heading text-sm font-semibold">{prev.name}</span>
         </Link>
       ) : (
@@ -395,7 +392,7 @@ function DeptPager({ current }: { current: string }) {
       )}
       {next ? (
         <Link to={deptHref(next)} className={cn(linkClass, "items-end text-right")}>
-          <span className="font-mono text-[11px] text-muted-foreground uppercase">Next section</span>
+          <span className="text-xs text-muted-foreground font-medium">Next section</span>
           <span className="truncate font-heading text-sm font-semibold">{next.name}</span>
         </Link>
       ) : (

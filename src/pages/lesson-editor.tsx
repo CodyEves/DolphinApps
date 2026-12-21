@@ -1566,7 +1566,7 @@ export function LessonEditorPage() {
                 <Textarea
                   readOnly
                   value={markdownCheatSheet}
-                  className="min-h-96 resize-y font-mono text-sm"
+                  className="min-h-96 resize-y text-sm tabular-nums"
                 />
               </CardContent>
             )}
@@ -1607,7 +1607,7 @@ Review setup, PPE, clamping, speed selection, and cleanup.
 Answer: To keep the workpiece from spinning
 
 ### File Upload: Submit your signed checklist`}
-                    className="min-h-72 resize-y font-mono text-sm"
+                    className="min-h-72 resize-y text-sm tabular-nums"
                   />
                 </div>
                 <div className="space-y-4">

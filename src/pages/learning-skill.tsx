@@ -28,7 +28,7 @@ import {
   resourceKindMeta,
 } from "@/components/learning/learning-ui";
 import type { PathColor, ResourceKind } from "@/components/learning/learning-ui";
-import { BraunGrille, OledDisplay, StatusLamp } from "@/components/hardware-ui";
+import { OledDisplay, StatusLamp } from "@/components/hardware-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -101,7 +101,7 @@ export function LearningSkillPage() {
         <span className={cn("font-medium", palette.text)}>{path.title}</span>
         <span aria-hidden>/</span>
         <span>{skill.stage}</span>
-        <span className="ml-auto font-mono text-xs tabular-nums">
+        <span className="ml-auto text-xs tabular-nums">
           SKILL {String(position.index).padStart(2, "0")}/{String(position.total).padStart(2, "0")}
         </span>
       </nav>
@@ -111,11 +111,11 @@ export function LearningSkillPage() {
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/15 bg-white/8 px-2 py-0.5 font-mono text-[11px] font-medium text-[#60a5fa] uppercase">
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/15 bg-white/8 px-2 py-0.5 text-xs font-medium text-[#60a5fa]">
                   <StatusLamp state={progress?.status === "completed" ? "green" : "blue"} size="xs" />
                   {check.label}
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-xs text-white/60">
+                <span className="inline-flex items-center gap-1 text-xs text-white/60 tabular-nums">
                   <Clock className="size-3.5" aria-hidden />
                   {formatMinutes(skill.estimatedMinutes)}
                 </span>
@@ -134,7 +134,6 @@ export function LearningSkillPage() {
                 </Button>
               )}
             </div>
-            <BraunGrille className="hidden h-6 w-20 shrink-0 rounded-[3px] opacity-60 sm:block" />
           </div>
         </OledDisplay>
       </header>
