@@ -255,7 +255,7 @@ type ApiCallCtx = {
   }>;
 };
 
-async function onshapeRequest(
+export async function onshapeRequest(
   ctx: ApiCallCtx,
   config: TeamConfig,
   method: "GET" | "POST" | "DELETE",

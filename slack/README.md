@@ -241,6 +241,28 @@ The Slack app needs `lists:read` and `lists:write` (in `manifest.json`); after u
    **I'll Make This!** button; the new card has **I'll make this**, **Done** and **Set steps**.
 4. Publish the workflow.
 
+## Robot tracker (CAD checks and the morning summary)
+
+- **CAD check cards**: one per check, posted when the designer submits it. **I'll check it** claims it. **Mark what I
+  checked** opens a form with the checklist; ticked items get your name, and you can list something to fix, send it
+  back, or sign it off.
+- **Home tab > Robot**: your tasks with **Done**, checks that need you, and where each subsystem is.
+- **Morning summary**, about 9:30 AM: where each subsystem is, what's late or blocked, and what's due today. It
+  mentions the people on those tasks. It stays quiet when there are no tasks, checks or problems.
+
+### Setup (once)
+
+Nothing shows in Slack until these are set. Use either one or both. No new Slack permissions are needed; for a private
+channel, invite the Dolphin Apps bot first.
+
+```bash
+bunx convex env set --prod SLACK_CAD_CHECK_CHANNEL_ID "C..."   # CAD check cards
+bunx convex env set --prod SLACK_ROBOT_CHANNEL_ID "C..."       # morning summary
+```
+
+Add `_9271` (or `_5199`) to either name to give one team its own channel. Mentors need a trusted Slack link to mark
+checks from Slack, the same as opening the shop.
+
 ## Shop plans and nightly wrap-ups
 
 Students tell us about when they'll get to shop each day (or that they're not coming), and each subsystem posts one wrap-up per shop night. If a subsystem hasn't posted by the reminder time, the people from that subsystem who are in shop get a DM.

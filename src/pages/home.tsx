@@ -147,6 +147,15 @@ export function HomePage() {
       href: "/parts",
       art: "/art/app-parts.webp",
     },
+    ...(signedOut
+      ? []
+      : [
+          {
+            title: "Robot",
+            href: "/robot",
+            art: "/art/dolphin-rocket.svg",
+          },
+        ]),
     {
       title: "Batteries",
       href: "/batteries",
@@ -369,7 +378,7 @@ export function HomePage() {
           <ul
             className={cn(
               "grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4",
-              apps.length > 6 ? "lg:grid-cols-8" : "lg:grid-cols-6",
+              apps.length > 7 ? "lg:grid-cols-5" : apps.length === 7 ? "lg:grid-cols-7" : "lg:grid-cols-6",
             )}
           >
             {apps.map((app) => (

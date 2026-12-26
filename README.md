@@ -15,6 +15,7 @@ Dolphin Apps is the shared operations suite for robotics teams. It combines stud
 - Slack app: Sign in with Slack, a Home tab with shop sign-in/out, hours, leaderboard, and sign-offs (setup: `slack/README.md`)
 - Battery tracking: which battery ran which match, Battery Beak readings, analyzer runs, and lifetime full cycles (web + `/battery` in Slack)
 - Robot parts workspace with part numbers, BOMs, manufacturing status, and transmissions
+- Robot tracker: where every subsystem is from requirements to on the robot, CAD checks that record who checked each item, and tasks (web + Slack)
 - Orders: paste-a-link part requests, mentor approvals (web or Slack), one cart per vendor with free-shipping hints, "Mark placed" with real costs, deliveries, and season budgets
 - Mentor dashboard for team learning progress, missing work, pending reviews, and student next actions
 - Admin tools for users, learning content, badge definitions, reviews, and progress resets
@@ -110,6 +111,10 @@ bun run preview
 | `/parts` | Robot parts workspace |
 | `/parts/dashboard` | Parts, fab, order, and transmission overview |
 | `/parts/orders` | Orders: requests, new request, approvals, vendor carts, deliveries, budget (`?tab=` picks one) |
+| `/robot` | Robot tracker: every subsystem's steps, what needs attention, your turn |
+| `/robot/systems/:subsystemId` | One subsystem: tasks, CAD checks, target dates, last wrap-up |
+| `/robot/checks`, `/robot/checks/:checkId` | CAD checks: self-check, teammate check, sign-off |
+| `/robot/tasks` | Robot tasks by status, filtered by person, subsystem or kind of work |
 | `/batteries` | Battery fleet status, logging, CSV export (no sign-in to view) |
 | `/batteries/:batteryId` | One battery: last analyzer run, IR trend, full history |
 | `/interviews` | Interview scheduling board for mentors (no sign-in: mentor link `#key=` from `INTERVIEW_KEY`, or a mentor account) |
@@ -367,6 +372,31 @@ The data lives in `onshapeReleases`, `onshapeReleaseItems`, `onshapeTabs`, `onsh
 6. Optional: classroom settings → Webhooks → **Webhook signatures** → set the key as `ONSHAPE_5199_WEBHOOK_SIGNING_KEY`.
 7. Release a test part. It should show up in #releases within a few seconds.
 
+## Robot Tracker and CAD Checks
+
+One place to see where the robot is. Each subsystem moves through seven steps: Requirements, Layout, Detailed CAD,
+CAD check, Released, Made, On robot. Leads and mentors tick the first three and set target dates. The rest fill
+themselves in from CAD checks and the parts list, so nobody keeps a second list up to date.
+
+**CAD checks** cover a subsystem, or a piece of one, not every part:
+
+1. The designer starts one with an Onshape link and ticks the 16-item self-check.
+2. A teammate presses **I'll check it** and marks each item **I checked it**, **Needs fixing** or **N/A**.
+3. A lead or mentor signs it off. They can also mark items at any time after it's submitted, without claiming it.
+
+Every item shows who checked it and when. Nobody can check their own CAD, whatever their role. Sending it back lists
+what to fix; only failed items are checked again. A release from Onshape isn't blocked without a check, but the
+overview shows "released without a CAD check".
+
+**Scan the parts** looks for missing names and materials, repeated names and acrylic. It works on Part Studio links,
+costs one Onshape API call, and is limited to 3 per check.
+
+**In Slack** (setup: `slack/README.md`): a card per check with **I'll check it** and **Mark what I checked**, a
+**Robot** view on the Home tab, and a morning summary about 9:30 AM. All of it writes to the same records.
+
+Code: `convex/robot.ts` (board, steps, tasks), `convex/cadChecks.ts`, `convex/robotSlack.ts`, and
+`convex/lib/robotDomain.ts` (checklist and rules; edit the checklist here, and never reuse an item's key).
+
 ## Starting a New Season
 
 Every January each team starts a new robot. **Parts → Admin → Season → Start new season…** (admins only, one team
@@ -441,6 +471,9 @@ convex/
   parts.ts       Robot part records and lifecycle events
   orderRequests.ts  Order requests, approvals, carts, deliveries, budgets
   orderSlack.ts  Purchase approval buttons, #purchase-requests cards, workflow step
+  robot.ts       Robot tracker: subsystem steps, tasks, overview
+  cadChecks.ts   CAD checks and who checked what
+  robotSlack.ts  CAD check cards, Home tab Robot view, morning summary
   orderLookup.ts Product link lookup (name, price, SKU)
 
 src/

@@ -1,6 +1,7 @@
 import {
   BatteryCharging,
   BookOpenCheck,
+  Bot,
   CalendarDays,
   ChevronDown,
   Clock,
@@ -90,6 +91,13 @@ const apps: LauncherApp[] = [
     accent: "neutral",
   },
   {
+    href: "/robot",
+    title: "Robot",
+    description: "Progress, checks, tasks",
+    icon: Bot,
+    accent: "blue",
+  },
+  {
     href: "/batteries",
     art: "/art/app-batteries.webp",
     title: "Batteries",
@@ -158,6 +166,10 @@ function isActiveApp(pathname: string, href: string) {
     return pathname.startsWith("/batteries");
   }
 
+  if (href === "/robot") {
+    return pathname.startsWith("/robot");
+  }
+
   if (href === "/interviews") {
     return pathname.startsWith("/interviews");
   }
@@ -169,6 +181,7 @@ function isActiveApp(pathname: string, href: string) {
   return (
     pathname !== "/" &&
     !pathname.startsWith("/batteries") &&
+    !pathname.startsWith("/robot") &&
     !pathname.startsWith("/interviews") &&
     !pathname.toLowerCase().startsWith("/sop") &&
     !pathname.startsWith("/parts") &&

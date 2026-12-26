@@ -16,4 +16,10 @@ crons.interval(
   internal.shopComms.runCommsAutomation,
 );
 
+crons.interval(
+  "morning robot summary",
+  { minutes: 5 },
+  internal.robot.runMorningSummary,
+);
+
 export default crons;

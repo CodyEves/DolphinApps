@@ -16,6 +16,8 @@ import {
 import { STAFF_ROLES, slackLinkForSlackUser } from "./lib/slackIdentity";
 import { formatShort } from "./lib/shopPlanTimes";
 import { CORRECTION_WINDOW_DAYS } from "./attendanceCorrections";
+import type { RobotHome } from "./robot";
+import { robotHomeBlocks } from "./robotSlack";
 import type { PlanData } from "./shopComms";
 import { dayLabel } from "./shopComms";
 import { ACTION_PLAN_OPEN, ACTION_WRAPUP_OPEN } from "./shopCommsSlack";
@@ -463,15 +465,16 @@ export function buildUnlinkedHomeView(connectUrl: string | undefined) {
 }
 
 // ---------------------------------------------------------------------------
-// Home tab: a short "Home" view plus Hours / Shop queue / Qualifications /
+// Home tab: a short "Home" view plus Robot / Hours / Shop queue / Qualifications /
 // Leaderboard views picked with the buttons along the top.
 // ---------------------------------------------------------------------------
 
-export const HOME_TABS = ["home", "hours", "queue", "quals", "leaders"] as const;
+export const HOME_TABS = ["home", "robot", "hours", "queue", "quals", "leaders"] as const;
 export type HomeTab = (typeof HOME_TABS)[number];
 
 const TAB_LABELS: Record<HomeTab, string> = {
   home: "Home",
+  robot: "Robot",
   hours: "Hours",
   queue: "Shop queue",
   quals: "Qualifications",
@@ -486,14 +489,14 @@ function weekdays(dayKeys: string[]) {
   return dayKeys.map((day) => dayLabel(day).split(" ")[0]).join(", ");
 }
 
-function navBlock(tab: HomeTab, showQueue: boolean): Block {
+function navBlock(tab: HomeTab, showQueue: boolean, showRobot: boolean): Block {
   const dashboardUrl = appsUrl("/dashboard");
 
   return {
     type: "actions",
     block_id: "home_nav",
     elements: [
-      ...HOME_TABS.filter((item) => item !== "queue" || showQueue).map((item) => ({
+      ...HOME_TABS.filter((item) => (item !== "queue" || showQueue) && (item !== "robot" || showRobot)).map((item) => ({
         type: "button",
         action_id: `${ACTION_HOME_NAV}_${item}`,
         value: item,
@@ -652,6 +655,7 @@ function needsYouBlocks(
   data: Extract<HomeData, { linked: true }>,
   shopQueue: HomeQueue,
   plan: PlanData | null,
+  robot: RobotHome,
 ): Block[] {
   const items: Block[] = [];
 
@@ -675,6 +679,16 @@ function needsYouBlocks(
       type: "section",
       text: mrkdwn(`:large_blue_circle: *You have ${claimed} shop job${claimed === 1 ? "" : "s"} claimed.*`),
       accessory: shopButton(`${ACTION_HOME_NAV}_queue`, "Open queue", false, "queue"),
+    });
+  }
+
+  const checks = robot?.myChecks.length ?? 0;
+
+  if (checks > 0) {
+    items.push({
+      type: "section",
+      text: mrkdwn(`:mag: *${checks} CAD check${checks === 1 ? " needs" : "s need"} you.*`),
+      accessory: shopButton(`${ACTION_HOME_NAV}_robot`, "Open Robot", false, "robot"),
     });
   }
 
@@ -805,25 +819,28 @@ export function buildHomeView(
   shopQueue: HomeQueue = null,
   shopPlan: PlanData | null = null,
   tab: HomeTab = "home",
+  robot: RobotHome = null,
 ) {
-  const current: HomeTab = tab === "queue" && !shopQueue ? "home" : tab;
+  const current: HomeTab = (tab === "queue" && !shopQueue) || (tab === "robot" && !robot) ? "home" : tab;
   const blocks: Block[] = [];
 
   if (current === "home") {
     blocks.push(...brandBanner());
   }
 
-  blocks.push(navBlock(current, Boolean(shopQueue)), { type: "divider" });
+  blocks.push(navBlock(current, Boolean(shopQueue), Boolean(robot)), { type: "divider" });
 
   if (current === "home") {
     blocks.push(...rightNowBlocks(data, shopPlan));
-    const needs = needsYouBlocks(data, shopQueue, shopPlan);
+    const needs = needsYouBlocks(data, shopQueue, shopPlan, robot);
 
     if (needs.length) {
       blocks.push({ type: "divider" }, ...needs);
     }
 
     blocks.push({ type: "divider" }, ...thisWeekBlocks(data, shopPlan));
+  } else if (current === "robot") {
+    blocks.push(...robotHomeBlocks(robot));
   } else if (current === "hours") {
     blocks.push(...hoursTabBlocks(data));
   } else if (current === "queue") {
@@ -1012,6 +1029,7 @@ export const publishHome = internalAction({
       const shopPlan: PlanData | null = await ctx.runQuery(internal.shopComms.slackPlanData, {
         slackUserId: args.slackUserId,
       });
+      const robot: RobotHome = await ctx.runQuery(internal.robot.slackHomeData, { slackUserId: args.slackUserId });
       let tab: string = args.tab ?? (await ctx.runQuery(internal.slackHome.homeTabFor, { slackUserId: args.slackUserId }));
 
       if (!isHomeTab(tab)) tab = "home";
@@ -1019,7 +1037,7 @@ export const publishHome = internalAction({
         await ctx.runMutation(internal.slackHome.setHomeTab, { slackUserId: args.slackUserId, tab });
       }
 
-      view = buildHomeView(data, shopQueue, shopPlan, isHomeTab(tab) ? tab : "home");
+      view = buildHomeView(data, shopQueue, shopPlan, isHomeTab(tab) ? tab : "home", robot);
     } else {
       let connectUrl: string | undefined;
 

@@ -153,6 +153,21 @@ const PartsManufacturingPage = lazy(() =>
 const ShopQueuePage = lazy(() =>
   import("@/pages/shop-queue").then((module) => ({ default: module.ShopQueuePage })),
 );
+const RobotOverviewPage = lazy(() =>
+  import("@/pages/robot").then((module) => ({ default: module.RobotOverviewPage })),
+);
+const RobotSystemPage = lazy(() =>
+  import("@/pages/robot").then((module) => ({ default: module.RobotSystemPage })),
+);
+const RobotChecksPage = lazy(() =>
+  import("@/pages/robot-checks").then((module) => ({ default: module.RobotChecksPage })),
+);
+const RobotCheckPage = lazy(() =>
+  import("@/pages/robot-checks").then((module) => ({ default: module.RobotCheckPage })),
+);
+const RobotTasksPage = lazy(() =>
+  import("@/pages/robot-tasks").then((module) => ({ default: module.RobotTasksPage })),
+);
 const PartsTransmissionsPage = lazy(() =>
   import("@/pages/parts-app").then((module) => ({ default: module.TransmissionsRoute })),
 );
@@ -238,6 +253,11 @@ const router = createBrowserRouter([
       { path: "parts/orders", element: <PartsOrdersPage /> },
       { path: "parts/admin", element: <PartsAdminPage /> },
       { path: "parts/:partId", element: <PartDetailPage /> },
+      { path: "robot", element: <RobotOverviewPage /> },
+      { path: "robot/systems/:subsystemId", element: <RobotSystemPage /> },
+      { path: "robot/checks", element: <RobotChecksPage /> },
+      { path: "robot/checks/:checkId", element: <RobotCheckPage /> },
+      { path: "robot/tasks", element: <RobotTasksPage /> },
       { path: "batteries", element: <BatteriesPage /> },
       { path: "batteries/:batteryId", element: <BatteryDetailPage /> },
       { path: "shop", element: <ShopAttendancePage /> },

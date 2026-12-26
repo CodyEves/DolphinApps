@@ -51,6 +51,14 @@ import {
   learningQuizQuestionValidator,
   learningResourceValidator,
 } from "./lib/learningDomain";
+import {
+  checkItemValidator,
+  checkStatusValidator,
+  gateValidator,
+  scanValidator,
+  taskAreaValidator,
+  taskStatusValidator,
+} from "./lib/robotValidators";
 const shopScheduleEntry = v.object({
   dayOfWeek: v.number(),
   isActive: v.boolean(),
@@ -809,6 +817,94 @@ export default defineSchema({
     choices: v.record(v.string(), v.string()),
     createdAt: v.number(),
   }).index("by_name", ["name"]),
+
+  // ---- Robot tracker (convex/robot.ts, convex/cadChecks.ts) ---------------
+  /** A subsystem's target date for a design gate, and who marked it done (manual gates only). */
+  subsystemGates: defineTable({
+    seasonId: v.id("seasons"),
+    subsystemId: v.id("subsystems"),
+    gate: gateValidator,
+    /** Shop-local YYYY-MM-DD. */
+    dueDate: v.optional(v.string()),
+    doneAt: v.optional(v.number()),
+    doneByProfileId: v.optional(v.id("profiles")),
+    updatedAt: v.number(),
+  })
+    .index("by_seasonId", ["seasonId"])
+    .index("by_subsystemId_and_gate", ["subsystemId", "gate"]),
+
+  robotTasks: defineTable({
+    seasonId: v.id("seasons"),
+    /** Null for whole-robot work. */
+    subsystemId: v.union(v.id("subsystems"), v.null()),
+    title: v.string(),
+    details: v.string(),
+    area: taskAreaValidator,
+    status: taskStatusValidator,
+    urgent: v.boolean(),
+    /** Only while status is "blocked". */
+    blockedReason: v.string(),
+    assigneeProfileIds: v.array(v.id("profiles")),
+    /** Shop-local YYYY-MM-DD. */
+    dueDate: v.optional(v.string()),
+    createdByProfileId: v.id("profiles"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    doneAt: v.optional(v.number()),
+  }).index("by_seasonId_and_status", ["seasonId", "status"]),
+
+  /** One CAD check: a subsystem (or a piece of one) looked over before its parts are released. */
+  cadChecks: defineTable({
+    seasonId: v.id("seasons"),
+    subsystemId: v.id("subsystems"),
+    title: v.string(),
+    onshapeUrl: v.string(),
+    notes: v.string(),
+    status: checkStatusValidator,
+    items: v.array(checkItemValidator),
+    /** Goes up each time it's sent back and submitted again. */
+    round: v.number(),
+    designerProfileId: v.id("profiles"),
+    checkerProfileId: v.union(v.id("profiles"), v.null()),
+    approvedByProfileId: v.union(v.id("profiles"), v.null()),
+    /** Last automatic part scan (costs one Onshape API call each). */
+    scan: v.optional(scanValidator),
+    scanCount: v.optional(v.number()),
+    slackChannelId: v.optional(v.string()),
+    slackMessageTs: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    submittedAt: v.optional(v.number()),
+    approvedAt: v.optional(v.number()),
+  })
+    .index("by_seasonId", ["seasonId"])
+    .index("by_subsystemId", ["subsystemId"]),
+
+  cadCheckIssues: defineTable({
+    checkId: v.id("cadChecks"),
+    /** The checklist item it came from, if any. */
+    itemKey: v.optional(v.string()),
+    text: v.string(),
+    mustFix: v.boolean(),
+    fixed: v.boolean(),
+    createdByProfileId: v.id("profiles"),
+    createdAt: v.number(),
+    fixedByProfileId: v.optional(v.id("profiles")),
+    fixedAt: v.optional(v.number()),
+  }).index("by_checkId", ["checkId"]),
+
+  cadCheckEvents: defineTable({
+    checkId: v.id("cadChecks"),
+    profileId: v.id("profiles"),
+    text: v.string(),
+    occurredAt: v.number(),
+  }).index("by_checkId", ["checkId"]),
+
+  /** Last day the morning robot summary went out, per team. */
+  robotSummaryState: defineTable({
+    team: v.string(),
+    lastDayKey: v.string(),
+  }).index("by_team", ["team"]),
 
   websiteEdits: defineTable({
     pagePath: v.string(),

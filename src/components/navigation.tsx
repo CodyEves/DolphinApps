@@ -5,6 +5,7 @@ import {
   BatteryCharging,
   BookOpen,
   BookOpenCheck,
+  Bot,
   MessageSquareText,
   Clock,
   ClipboardCheck,
@@ -24,6 +25,7 @@ import {
   Wrench,
   CreditCard,
   LayoutGrid,
+  ListTodo,
   PencilLine,
   UserCheck,
 } from "lucide-react";
@@ -80,6 +82,12 @@ const partsNavItems: NavItem[] = [
   { href: "/parts/admin", label: "Parts Admin", icon: Settings, adminOnly: true },
 ];
 
+const robotNavItems: NavItem[] = [
+  { href: "/robot", label: "Overview", icon: Bot },
+  { href: "/robot/checks", label: "CAD checks", icon: ClipboardCheck },
+  { href: "/robot/tasks", label: "Tasks", icon: ListTodo },
+];
+
 const managementNavItems: NavItem[] = [
   { href: "/management", label: "Overview", icon: SlidersHorizontal, managementOnly: true },
   { href: "/management/reviews", label: "Reviews", icon: ClipboardCheck, reviewOnly: true },
@@ -132,6 +140,10 @@ function navItemsForPath(pathname: string) {
     return batteryNavItems;
   }
 
+  if (pathname.startsWith("/robot")) {
+    return robotNavItems;
+  }
+
   if (pathname.startsWith("/interviews")) {
     return interviewNavItems;
   }
@@ -151,7 +163,7 @@ function navItemsForPath(pathname: string) {
   return pathname.startsWith("/parts") ? partsNavItems : trainingNavItems;
 }
 
-const exactMatchHrefs = new Set(["/", "/parts", "/shop", "/tools", "/training", "/interviews"]);
+const exactMatchHrefs = new Set(["/", "/parts", "/shop", "/tools", "/training", "/interviews", "/robot"]);
 
 /**
  * NavLink's className callback is lost when it sits inside a TooltipTrigger
@@ -221,6 +233,10 @@ function appNameForPath(pathname: string, trainingTitle: string, partsTitle: str
 
   if (pathname.startsWith("/batteries")) {
     return "Batteries";
+  }
+
+  if (pathname.startsWith("/robot")) {
+    return "Robot";
   }
 
   if (pathname.startsWith("/interviews")) {

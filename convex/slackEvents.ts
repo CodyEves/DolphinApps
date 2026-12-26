@@ -11,6 +11,7 @@ import {
   type OrderInteractionPayload,
 } from "./orderSlack";
 import { handleReleaseInteraction, type ReleaseInteractionPayload } from "./onshapeSlack";
+import { handleRobotInteraction, type RobotInteractionPayload } from "./robotSlack";
 import { handleShopCommsInteraction, type ShopCommsInteractionPayload } from "./shopCommsSlack";
 import { SHOP_JOB_STEP, handleShopInteraction, handleShopWorkflowStep, type ShopInteractionPayload } from "./shopQueueSlack";
 import {
@@ -205,6 +206,13 @@ export const slackInteractions = httpAction(async (ctx, request) => {
 
   if (shopCommsResponse) {
     return shopCommsResponse;
+  }
+
+  // CAD checks and robot tasks (cards and the Home tab's Robot view): convex/robotSlack.ts.
+  const robotResponse = await handleRobotInteraction(ctx, payload as RobotInteractionPayload);
+
+  if (robotResponse) {
+    return robotResponse;
   }
 
   // ---- Button clicks ---------------------------------------------------
